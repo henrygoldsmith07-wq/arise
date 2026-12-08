@@ -399,7 +399,7 @@ export function recommendationFollowThrough(history){
   const byEx = new Map();
   for(const h of history||[]) for(const b of h.blocks||[]) {
     if(!byEx.has(b.exerciseId)) byEx.set(b.exerciseId, []);
-    const best = (b.sets||[]).map(s=> ({ w:Number(s.weightKg)||0, r:Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0 })).filter(x=> x.w>0&&x.r>0);
+    const best = (b.sets||[]).map(s=> ({ w:Number(s.weightKg)||0, r:Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0 })).filter(x=> x.w>0||x.r>0);
     if(best.length) byEx.get(b.exerciseId).push({ dateISO:h.dateISO, sets: best });
   }
   let followed=0, total=0; const gainsF=[], gainsN=[];
