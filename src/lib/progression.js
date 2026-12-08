@@ -4,7 +4,7 @@
 // no AI.
 
 import { DEFAULT_ARISE_PRIORS, resolveArisePriors, clamp } from './priors.js';
-import { nearestLoadToPlates, nearestAchievableLoad } from './plates.js';
+import { nearestLoadToPlates, nearestAchievableLoad, minimumAchievableJump } from './plates.js';
 import { EXERCISE_BY_ID } from './data.js';
 import { trainingAgeInfo, trainingBreakInfo, shortBreakInfo } from './progressionTrainingAge.js';
 import { e1rm, epleyToLoad, parseReps } from './trainingMath.js';
@@ -289,14 +289,28 @@ export function recommendNext({ exerciseId, history, targetReps = null, conserva
   // 20 kg cable is +25%), stretch the reps past the range ceiling first so the
   // jump lands on a set the lifter can actually hold, instead of an overload.
   if(load > 0 && plateConfig){
-    const probe = plateAware({ load: nextLoad || load, reps: lo, reason: '' }, plateConfig, exerciseId);
+    const probe = plateAware({ load: nextLoad || load, reps: lo, reason: '' }, plateConfig, exerciseId, load);
     const jumpPct = (probe.load - load) / load;
     const ceiling = hi + COARSE_JUMP_EXTRA_REPS;
-    if(jumpPct > COARSE_JUMP_PCT && probe.load - (nextLoad || load) >= 1.5 && reps < ceiling){
-      return { load, reps: reps + 1, coarseJump: { jumpKg: Math.round((probe.load - load) * 100) / 100, jumpPct: Math.round(jumpPct * 100), ceiling }, reason: `The next stack step (${load} → ${probe.load} kg) is a ${Math.round(jumpPct * 100)}% jump — stay at ${load} kg and add reps (${reps}→${reps + 1}, up to ${ceiling}) before stepping up.`, strategy: strat, personalised: prate, trainingAge, plateLoad: probe.plateLoad, plateEquipment: probe.plateEquipment, priorsVersion: cfg.version };
+    // A step this guard forced onto the next rung counts as coarse even when it
+    // is small in absolute kg (2 kg dumbbells at 4 kg is still +50%).
+    if(jumpPct > COARSE_JUMP_PCT && (probe.plateStepUp || probe.load - (nextLoad || load) >= 1.5) && reps < ceiling){
+      return { load, reps: reps + 1, coarseJump: { jumpKg: Math.round((probe.load - load) * 100) / 100, jumpPct: Math.round(jumpPct * 100), ceiling }, reason: `The next stack step (${load} → ${probe.load} kg) is a ${Math.round(jumpPct * 100)}% jump — stay at ${load} kg and add reps (${reps}→${reps + 1}, up to ${ceiling}) before stepping up.`, strategy: strat, personalised: prate, trainingAge, priorsVersion: cfg.version };
     }
   }
-  return plateAware({ load: nextLoad || load, reps: lo, reason: `You hit the top of ${lo}–${hi} at ${load > 0 ? `${load} kg` : `${reps} reps`} — increase ${load > 0 ? `${load} → ${nextLoad} kg` : `the difficulty`} and reset to ${lo} reps.`, strategy: strat, personalised: prate, trainingAge }, plateConfig, exerciseId);
+  const increase = plateAware({ load: nextLoad || load, reps: lo, reason: `You hit the top of ${lo}–${hi} at ${load > 0 ? `${load} kg` : `${reps} reps`} — increase ${load > 0 ? `${load} → ${nextLoad} kg` : `the difficulty`} and reset to ${lo} reps.`, strategy: strat, personalised: prate, trainingAge }, plateConfig, exerciseId, load);
+  // Nothing heavier exists in the configured kit: hold the load already lifted
+  // rather than prescribe a weight the user cannot load, or a lighter one. The
+  // rep target never drops below what the lifter already did.
+  if(increase.equipmentLimited){
+    const target = Math.max(reps, hi);
+    return {
+      ...increase,
+      reps: target,
+      reason: `You hit the top of ${lo}–${hi} at ${load} kg, but your ${increase.plateEquipment} kit tops out at ${increase.equipmentMaxKg}kg — stay at ${load} kg for ${target} reps; heavier kit or a harder variation is the only way up from here.`,
+    };
+  }
+  return increase;
 }
 
 // Set progression: add a set only after 2 consecutive sessions at the top of the rep
@@ -794,7 +808,7 @@ export function equipmentForExercise(exerciseId){
   return ex.progression === 'load' ? 'machine' : 'dumbbell';
 }
 
-function plateAware(result, plateConfig, exerciseId = null){
+function plateAware(result, plateConfig, exerciseId = null, currentLoad = null){
   if(!plateConfig || !(result?.load > 0)) return result;
   const equipment = exerciseId ? equipmentForExercise(exerciseId) : 'barbell';
   // Legacy barbell-only path uses nearestLoadToPlates directly; newer equipment types use dispatcher.
@@ -803,6 +817,39 @@ function plateAware(result, plateConfig, exerciseId = null){
     : nearestAchievableLoad(target, { equipment, config: plateConfig });
   const plateLoad = nearest(result.load);
   if(!plateLoad) return result;
+  // A scheduled increase that the rack rounds back onto (or below) the load the
+  // lifter already has is not an increase: on a coarse rack it reproduced the
+  // same weight forever. Take the smallest real step up instead; the caller
+  // still defers it to extra reps when that step is a big jump.
+  const current = Number(currentLoad);
+  if(current > 0 && result.load > current && !(plateLoad.loadKg > current)){
+    const jump = minimumAchievableJump(current, { equipment, config: plateConfig });
+    const next = jump?.nextLoadKg > current ? nearest(jump.nextLoadKg) : null;
+    const rounded = equipment === 'barbell'
+      ? `Plate setup rounds ${plateLoad.targetKg}kg to ${plateLoad.loadKg}kg (${plateLoad.direction})`
+      : `Available ${equipment} loads round ${plateLoad.targetKg}kg to ${plateLoad.loadKg}kg (${plateLoad.direction})`;
+    if(next && next.loadKg > current){
+      return {
+        ...result,
+        load: next.loadKg,
+        plateLoad: next,
+        plateEquipment: equipment,
+        plateStepUp: true,
+        reason: `${result.reason} ${rounded} — no increase there, so the next step up (${next.loadKg}kg) is scheduled.`,
+      };
+    }
+    // Nothing heavier exists in the configured kit: hold at the load already
+    // lifted. Prescribing the unavailable target (or the lower rack maximum)
+    // would hand the user a weight they cannot load, or one they have moved past.
+    return {
+      ...result,
+      load: current,
+      plateEquipment: equipment,
+      equipmentLimited: true,
+      equipmentMaxKg: plateLoad.loadKg,
+      reason: `${result.reason} ${rounded} — your ${equipment} kit tops out at ${plateLoad.loadKg}kg, so ignore the increase: stay at ${current}kg and add reps until you have heavier kit.`,
+    };
+  }
   if(plateLoad.exact) return { ...result, plateLoad, plateEquipment: equipment };
   const suffix = equipment === 'barbell'
     ? ` Plate setup rounds ${plateLoad.targetKg}kg to ${plateLoad.loadKg}kg (${plateLoad.direction}).`
