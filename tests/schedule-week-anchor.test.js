@@ -87,8 +87,8 @@ function customProgram(daysPerWeek, weeks) {
   };
 }
 
-test('five- and six-day custom weeks stay inside their own week', () => {
-  for (const daysPerWeek of [5, 6]) {
+test('longer custom weeks stay inside their own week and never run backwards', () => {
+  for (const daysPerWeek of [5, 6, 8, 14]) {
     const program = customProgram(daysPerWeek, 3);
     const sched = scheduleProgram({ programId: program.id, startDateISO: START, program });
     for (const wk of program.weeks) {
