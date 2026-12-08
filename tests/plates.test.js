@@ -34,9 +34,11 @@ describe('plate-aware loadability', ()=>{
     const rounded = recommendNext({ exerciseId: 'bench-press-barbell', history, targetReps: '8–12', plateConfig: { barWeightKg: 20, platesKg: [5] } });
     const generic = recommendNext({ exerciseId: 'bench-press-barbell', history, targetReps: '8–12' });
     assert.equal(generic.load, 105);
-    assert.equal(rounded.load, 100);
-    assert.equal(rounded.plateLoad.direction, 'under');
-    assert.match(rounded.reason, /Plate setup rounds/);
+    // 105 kg rounds to the 100 kg already lifted, which is no increase: the
+    // prescription takes the smallest real plate step (110 kg) instead.
+    assert.equal(rounded.load, 110);
+    assert.equal(rounded.plateLoad.direction, 'exact');
+    assert.match(rounded.reason, /Plate setup rounds 105kg to 100kg \(under\)/);
   });
 });
 
