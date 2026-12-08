@@ -268,24 +268,26 @@ export function scheduleProgram({ programId, startDateISO, program = null }) {
   // west of UTC (the ISO date is a calendar date, not a local timestamp).
   const start = new Date(startDateISO + 'T00:00:00Z');
   const sessions = [];
-  let cursor = new Date(start);
-    for (const wk of prog.weeks) {
-    for (const w of wk.workouts) {
+  // Date every session from its own week anchor. Carrying a cursor across the
+  // week boundary left a 4-day week (Mon/Wed/Fri/Sun) on day 8, one day past
+  // the next week's start, so each week drifted a day later than the last.
+  for (const wk of prog.weeks) {
+    const weekStart = new Date(start);
+    weekStart.setUTCDate(start.getUTCDate() + (wk.week - 1) * 7);
+    for (const [dayIndex, w] of wk.workouts.entries()) {
+      const date = new Date(weekStart);
+      date.setUTCDate(weekStart.getUTCDate() + 2 * dayIndex);
       sessions.push({
         id: `${programId}-w${wk.week}-d${w.day}`,
         programId,
         week: wk.week,
         day: w.day,
         title: w.title,
-        dateISO: toISO(cursor),
+        dateISO: toISO(date),
         blocks: w.blocks.map(b=> ({ ...b, version: prog.version || 1 })),
         status: 'planned',
       });
-      cursor.setUTCDate(cursor.getUTCDate() + 2);
     }
-    const nextWeekStart = new Date(start);
-    nextWeekStart.setUTCDate(start.getUTCDate() + wk.week * 7);
-    if (cursor < nextWeekStart) cursor = nextWeekStart;
   }
   // Explicit revision metadata: sync converges on newest updatedAt, then
   // highest rev — recency is never inferred from nested session content.
