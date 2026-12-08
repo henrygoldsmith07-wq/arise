@@ -30,9 +30,26 @@ test('a 5 kg rack at 20 kg defers the 25 kg step with extra reps first', () => {
   assert.ok(r.coarseJump.jumpPct > COARSE_JUMP_PCT * 100, r.reason);
 });
 
+test('a forced 50 % rung at 4 kg defers to reps instead of jumping to 6 kg', () => {
+  const r = rec(4, 12, { barWeightKg: 20 });
+  assert.equal(r.load, 4, r.reason);
+  assert.equal(r.reps, 13);
+  assert.ok(r.coarseJump, r.reason);
+  assert.equal(r.coarseJump.jumpPct, 50);
+});
+
+test('a rack with nothing heavier holds the logged load and says so', () => {
+  const r = rec(15, 12, { barWeightKg: 20, dumbbellsKg: [5, 10, 15] });
+  assert.equal(r.load, 15, r.reason);
+  assert.equal(r.reps, 12);
+  assert.equal(r.equipmentLimited, true);
+  assert.equal(r.plateLoad, undefined);
+  assert.match(r.reason, /tops out at 15kg/);
+});
+
 test('a sweep over 2–60 kg never schedules an increase at or below the logged load', () => {
   const racks = [{ config: rack(2, 80), max: 60 }, { config: rack(4, 80), max: 60 }, { config: rack(5, 80), max: 60 }, { config: { barWeightKg: 20 }, max: 60 }];
-  let increases = 0, holds = 0;
+  let increases = 0, holds = 0, limited = 0;
   for(const { config, max } of racks){
     for(let load = 2; load <= max; load += 2){
       const r = rec(load, 12, config);
@@ -41,6 +58,10 @@ test('a sweep over 2–60 kg never schedules an increase at or below the logged 
         assert.equal(r.load, load, `${load} kg moved on a coarse-jump hold: ${r.reason}`);
         assert.ok(r.reps > 12, r.reason);
         holds++;
+      } else if(r.equipmentLimited){
+        assert.equal(r.load, load, `${load} kg moved on an equipment-limited hold: ${r.reason}`);
+        assert.equal(r.reps, 12, r.reason);
+        limited++;
       } else {
         assert.ok(r.load > load, `${load} kg stalled at ${r.load}: ${r.reason}`);
         assert.ok(mentionsKg(r.reason, r.load), r.reason);
@@ -48,5 +69,5 @@ test('a sweep over 2–60 kg never schedules an increase at or below the logged 
       }
     }
   }
-  assert.ok(increases > 0 && holds > 0, `sweep covered ${increases} increases and ${holds} coarse-jump holds`);
+  assert.ok(increases > 0 && holds > 0 && limited > 0, `sweep covered ${increases} increases, ${holds} coarse-jump holds and ${limited} equipment-limited holds`);
 });

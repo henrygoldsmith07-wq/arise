@@ -292,11 +292,16 @@ export function recommendNext({ exerciseId, history, targetReps = null, conserva
     const probe = plateAware({ load: nextLoad || load, reps: lo, reason: '' }, plateConfig, exerciseId, load);
     const jumpPct = (probe.load - load) / load;
     const ceiling = hi + COARSE_JUMP_EXTRA_REPS;
-    if(jumpPct > COARSE_JUMP_PCT && probe.load - (nextLoad || load) >= 1.5 && reps < ceiling){
+    // A step this guard forced onto the next rung counts as coarse even when it
+    // is small in absolute kg (2 kg dumbbells at 4 kg is still +50%).
+    if(jumpPct > COARSE_JUMP_PCT && (probe.plateStepUp || probe.load - (nextLoad || load) >= 1.5) && reps < ceiling){
       return { load, reps: reps + 1, coarseJump: { jumpKg: Math.round((probe.load - load) * 100) / 100, jumpPct: Math.round(jumpPct * 100), ceiling }, reason: `The next stack step (${load} → ${probe.load} kg) is a ${Math.round(jumpPct * 100)}% jump — stay at ${load} kg and add reps (${reps}→${reps + 1}, up to ${ceiling}) before stepping up.`, strategy: strat, personalised: prate, trainingAge, plateLoad: probe.plateLoad, plateEquipment: probe.plateEquipment, priorsVersion: cfg.version };
     }
   }
-  return plateAware({ load: nextLoad || load, reps: lo, reason: `You hit the top of ${lo}–${hi} at ${load > 0 ? `${load} kg` : `${reps} reps`} — increase ${load > 0 ? `${load} → ${nextLoad} kg` : `the difficulty`} and reset to ${lo} reps.`, strategy: strat, personalised: prate, trainingAge }, plateConfig, exerciseId, load);
+  const increase = plateAware({ load: nextLoad || load, reps: lo, reason: `You hit the top of ${lo}–${hi} at ${load > 0 ? `${load} kg` : `${reps} reps`} — increase ${load > 0 ? `${load} → ${nextLoad} kg` : `the difficulty`} and reset to ${lo} reps.`, strategy: strat, personalised: prate, trainingAge }, plateConfig, exerciseId, load);
+  // Nothing heavier exists in the configured kit: hold the load already lifted
+  // rather than prescribe a weight the user cannot load, or a lighter one.
+  return increase.equipmentLimited ? { ...increase, reps: hi } : increase;
 }
 
 // Set progression: add a set only after 2 consecutive sessions at the top of the rep
@@ -820,15 +825,19 @@ function plateAware(result, plateConfig, exerciseId = null, currentLoad = null){
         load: next.loadKg,
         plateLoad: next,
         plateEquipment: equipment,
+        plateStepUp: true,
         reason: `${result.reason} ${rounded} — no increase there, so the next step up (${next.loadKg}kg) is scheduled.`,
       };
     }
-    // Nothing heavier exists in the configured kit: keep the scheduled increase
-    // rather than answering it with less weight than the lifter already has.
+    // Nothing heavier exists in the configured kit: hold at the load already
+    // lifted. Prescribing the unavailable target (or the lower rack maximum)
+    // would hand the user a weight they cannot load, or one they have moved past.
     return {
       ...result,
+      load: current,
       plateEquipment: equipment,
-      reason: `${result.reason} ${rounded} — no heavier ${equipment} load is configured, so the scheduled ${result.load}kg stands.`,
+      equipmentLimited: true,
+      reason: `${result.reason} ${rounded} — your ${equipment} kit tops out at ${plateLoad.loadKg}kg, so ignore the increase: stay at ${current}kg and add reps until you have heavier kit.`,
     };
   }
   if(plateLoad.exact) return { ...result, plateLoad, plateEquipment: equipment };
