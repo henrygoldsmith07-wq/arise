@@ -274,9 +274,14 @@ export function scheduleProgram({ programId, startDateISO, program = null }) {
   for (const wk of prog.weeks) {
     const weekStart = new Date(start);
     weekStart.setUTCDate(start.getUTCDate() + (wk.week - 1) * 7);
+    // Two-day spacing fits four sessions in a week; a longer custom week is
+    // spread across the same seven days so week N+1 never starts before
+    // week N has finished.
+    const count = wk.workouts.length;
     for (const [dayIndex, w] of wk.workouts.entries()) {
+      const offset = count <= 4 ? 2 * dayIndex : Math.round((6 * dayIndex) / (count - 1));
       const date = new Date(weekStart);
-      date.setUTCDate(weekStart.getUTCDate() + 2 * dayIndex);
+      date.setUTCDate(weekStart.getUTCDate() + offset);
       sessions.push({
         id: `${programId}-w${wk.week}-d${w.day}`,
         programId,

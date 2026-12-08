@@ -70,3 +70,38 @@ test('the schedule is strictly increasing in date', () => {
     }
   }
 });
+
+function customProgram(daysPerWeek, weeks) {
+  return {
+    id: `custom-${daysPerWeek}x`,
+    version: 1,
+    mesocycle: { weeks },
+    weeks: Array.from({ length: weeks }, (_, w) => ({
+      week: w + 1,
+      workouts: Array.from({ length: daysPerWeek }, (_, i) => ({
+        day: i + 1,
+        title: `Day ${i + 1}`,
+        blocks: [{ exerciseId: 'push-up', sets: 3, reps: '10' }],
+      })),
+    })),
+  };
+}
+
+test('five- and six-day custom weeks stay inside their own week', () => {
+  for (const daysPerWeek of [5, 6]) {
+    const program = customProgram(daysPerWeek, 3);
+    const sched = scheduleProgram({ programId: program.id, startDateISO: START, program });
+    for (const wk of program.weeks) {
+      const weekStart = addDaysISO(START, (wk.week - 1) * 7);
+      const weekEnd = addDaysISO(START, (wk.week - 1) * 7 + 6);
+      const dates = weekDates(sched, wk.week);
+      assert.equal(dates[0], weekStart, `${program.id} week ${wk.week} starts off-anchor`);
+      assert.ok(dates.every(d => d >= weekStart && d <= weekEnd), `${program.id} week ${wk.week} escaped ${weekStart}..${weekEnd}`);
+    }
+    const dates = sched.sessions.map(s => s.dateISO);
+    for (let i = 1; i < dates.length; i++) {
+      assert.ok(dates[i] >= dates[i - 1], `${program.id} session ${i} (${dates[i]}) runs before ${dates[i - 1]}`);
+    }
+    assert.ok(dates[daysPerWeek] > dates[daysPerWeek - 1], `${program.id} week 2 starts before week 1 ends`);
+  }
+});
