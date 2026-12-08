@@ -47,6 +47,21 @@ test('a rack with nothing heavier holds the logged load and says so', () => {
   assert.match(r.reason, /tops out at 15kg/);
 });
 
+test('an equipment-limited hold never asks for fewer reps than were logged', () => {
+  const r = rec(15, 13, { barWeightKg: 20, dumbbellsKg: [5, 10, 15] });
+  assert.equal(r.load, 15, r.reason);
+  assert.equal(r.reps, 13);
+  assert.match(r.reason, /stay at 15 kg for 13 reps/);
+});
+
+test('a coarse-jump hold carries no plate check for the heavier step', () => {
+  const r = rec(20, 12, rack(5, 80));
+  assert.equal(r.load, 20, r.reason);
+  assert.equal(r.plateLoad, undefined);
+  assert.equal(r.plateEquipment, undefined);
+  assert.match(r.reason, /20 → 25 kg/);
+});
+
 test('a sweep over 2–60 kg never schedules an increase at or below the logged load', () => {
   const racks = [{ config: rack(2, 80), max: 60 }, { config: rack(4, 80), max: 60 }, { config: rack(5, 80), max: 60 }, { config: { barWeightKg: 20 }, max: 60 }];
   let increases = 0, holds = 0, limited = 0;
