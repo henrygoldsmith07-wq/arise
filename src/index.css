@@ -79,6 +79,33 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   svg { forced-color-adjust: auto; }
 }
 
+/* ── Dawn Ledger (2026-12-11, docs/DESIGN.md) ──────────────────────────
+   The ascent rule: a horizon track with an amber fill whose top edge
+   slopes up — the logo's peak, drawn from real fractions only (sessions
+   done, sets completed, XP into level). Decoration over numbers the same
+   element already states in text; never the sole carrier of meaning. */
+.ascent-track {
+  position: relative;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 -2px 0 var(--line);
+}
+.ascent-fill {
+  height: 100%;
+  background: var(--ascent-fill);
+  clip-path: polygon(0 100%, 100% 0, 100% 100%);
+}
+/* Set rows ruled in like ledger lines: hairline under each row, grouping
+   by the rule instead of a box per set. */
+.ledger-row {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+/* The display serif never overrides the dyslexia preference. */
+:root.dyslexia .font-display { font-family: var(--font-sans); }
+
 /* Large-text mode also bumps the smallest annotation type, which reads as
    decorative at 10px but carries real numbers (CI bands, audit trails). */
 :root.large-text .text-\[10px\] { font-size: 0.75rem; }

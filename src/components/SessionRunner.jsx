@@ -781,28 +781,27 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             aria-pressed={gymMode}
             title={gymMode ? 'Gym mode: focus on — one exercise at a time' : 'Gym mode: focus off'}
             className={`min-h-11 min-w-11 grid place-items-center rounded-full border text-base ${gymMode ? 'bg-ink text-bg border-ink' : 'border-line bg-surface2'}`}
-          >🏋️</button>
+          ><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11" /></svg></button>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums">{completedSets}/{totalSets} sets • {fmtWeight(volume, unit)} volume</span>
           {pace && (
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>🏁 ≈{pace.remainingMin} min</span>
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>≈{pace.remainingMin} min left</span>
           )}
         </div>
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-surface2">
-          <div className="h-full bg-success bar-anim" style={{ width: `${totalSets ? Math.round(completedSets/totalSets*100) : 0}%` }} />
+        <div aria-hidden className="ascent-track absolute inset-x-0 bottom-0 h-1.5" style={{ borderRadius: 0 }}>
+          <div className="ascent-fill bar-anim" style={{ width: `${totalSets ? Math.round(completedSets/totalSets*100) : 0}%` }} />
         </div>
       </div>
 
       <div className="flex-1 overflow-auto px-4 pt-5 pb-6 space-y-3 max-w-3xl w-full mx-auto">
         {gymMode && (
           <div className="rounded-xl bg-surface2 px-3 py-2 flex items-center gap-2">
-            <span className="text-base" aria-hidden>🎯</span>
             <span className="text-xs"><strong>Focus mode:</strong> one exercise at a time. Swipe a row right to complete it, left to mark it failed, or long-press it to open the load keypad.</span>
           </div>
         )}
 
         {getDayNote(gymPrefs, session) && (
           <p className="rounded-xl border border-line bg-surface px-3 py-2.5 text-xs flex items-start gap-2" data-testid="runner-day-note">
-            <span aria-hidden>📝</span><span><strong>Day note:</strong> {getDayNote(gymPrefs, session)}</span>
+            <span><strong>Day note:</strong> {getDayNote(gymPrefs, session)}</span>
           </p>
         )}
 

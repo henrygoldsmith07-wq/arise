@@ -25,15 +25,24 @@
    luminance jump so white cards separate cleanly from the canvas. */
 :root {
   color-scheme: light;
-  --bg: #f4f4f6;
-  --surface: #ffffff;
-  --surface-2: #ececef;
-  --line: #dcdce1;
-  --ink: #131316;
-  --ink-2: #4d4d55;
-  --ink-3: #6a6a74;
-  --accent: #131316;
-  --on-accent: #ffffff;
+  /* Arise Dawn Ledger (2026-12-11, docs/DESIGN.md): the neutral ramp is one
+     WARM family taken from the logo's ground (#171513) and amber peak —
+     warm paper canvas, warm charcoal ink. The one brand accent is amber
+     "ascent", spent only on active states and progress. */
+  --bg: #f7f2e7;
+  --surface: #fffdf7;
+  --surface-2: #efe7d7;
+  --line: #ddd2bd;
+  --ink: #211a13;
+  --ink-2: #51473a;
+  --ink-3: #746a5c;
+  --accent: #211a13;
+  --on-accent: #fffdf7;
+  /* Ascent amber: --ascent carries text/active labels (AA on --bg and
+     --surface), --ascent-fill is the graphic fill (≥3:1 against tracks). */
+  --ascent: #92400e;
+  --ascent-fill: #b45309;
+  --ascent-soft: #f7ead2;
   /* Semantic accents — used sparingly on a monochrome base to signal state:
      success (goal met / correct), speak (conversation), review (due).
      Each doubles as text and as a fill, so the light-mode values are set dark
@@ -50,10 +59,10 @@
   --danger: #b3403f;
   --danger-soft: #fbe9e9;
   /* elevation: restrained, tinted toward ink so shadows never look muddy */
-  --shadow-sm: 0 1px 2px rgba(19, 19, 22, 0.06), 0 1px 1px rgba(19, 19, 22, 0.04);
-  --shadow-md: 0 6px 20px -6px rgba(19, 19, 22, 0.14), 0 2px 6px -2px rgba(19, 19, 22, 0.08);
-  --shadow-nav: 0 -1px 0 var(--line), 0 -6px 20px -12px rgba(19, 19, 22, 0.16);
-  --shadow-lg: 0 -12px 40px -12px rgba(19, 19, 22, 0.28), 0 -1px 0 var(--line);
+  --shadow-sm: 0 1px 2px rgba(33, 26, 19, 0.06), 0 1px 1px rgba(33, 26, 19, 0.04);
+  --shadow-md: 0 6px 20px -6px rgba(33, 26, 19, 0.14), 0 2px 6px -2px rgba(33, 26, 19, 0.08);
+  --shadow-nav: 0 -1px 0 var(--line), 0 -6px 20px -12px rgba(33, 26, 19, 0.16);
+  --shadow-lg: 0 -12px 40px -12px rgba(33, 26, 19, 0.28), 0 -1px 0 var(--line);
   /* radii — one scale, so cards/buttons/sheets agree across apps */
   --radius-sm: 8px;
   --radius: 12px;
@@ -64,15 +73,18 @@
 .dark,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0b0b0d;
-  --surface: #17171a;
-  --surface-2: #242428;
-  --line: #34343a;
-  --ink: #f4f4f5;
-  --ink-2: #b2b2ba;
-  --ink-3: #8f8f99;
-  --accent: #f4f4f5;
-  --on-accent: #0b0b0d;
+  --bg: #141210;
+  --surface: #201b17;
+  --surface-2: #2c2620;
+  --line: #3d352c;
+  --ink: #f5eee3;
+  --ink-2: #c9bda9;
+  --ink-3: #a89a85;
+  --accent: #f5eee3;
+  --on-accent: #141210;
+  --ascent: #fbbf24;
+  --ascent-fill: #f59e0b;
+  --ascent-soft: #33260f;
   --success: #37c47e;
   --success-soft: #16311f;
   --speak: #6fa0ff;
@@ -124,6 +136,13 @@
    system fallback below); the stack is declared here so it stays uniform. */
 @theme inline {
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  /* Display face for short headlines and the one big number per screen
+     only (docs/DESIGN.md). System serif stack: the app loads no webfonts
+     (offline-first; CSP allows no third-party font host). */
+  --font-display: "Charter", "Iowan Old Style", Palatino, "Palatino Linotype", Georgia, serif;
+  --color-ascent: var(--ascent);
+  --color-ascentfill: var(--ascent-fill);
+  --color-ascentsoft: var(--ascent-soft);
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface2: var(--surface-2);
@@ -382,64 +401,7 @@ button { -webkit-tap-highlight-color: transparent; }
    contain-intrinsic-size reserves height so the scrollbar stays stable. */
 .cv-list > * { content-visibility: auto; contain-intrinsic-size: auto 64px; }
 
-/* Home's primary action has its own speaking colour and a compact mode
-   vocabulary, so the studio is scannable without abandoning its calm base. */
-.home-hero {
-  position: relative;
-  overflow: hidden;
-  border-left: 4px solid var(--speak);
-  background: var(--surface);
-}
-.home-hero::after {
-  content: "";
-  position: absolute;
-  width: 132px;
-  height: 132px;
-  right: -70px;
-  top: -70px;
-  border: 1px solid var(--speak);
-  border-radius: 50%;
-  opacity: 0.2;
-  pointer-events: none;
-}
-.home-hero > * { position: relative; z-index: 1; }
-.home-brand-lockup {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.625rem;
-}
-.home-brand-lockup .home-brand-copy { line-height: 1.1; }
-.home-mode-card {
-  position: relative;
-  display: flex;
-  min-height: 126px;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.35rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-  padding: 0.875rem;
-  text-align: left;
-  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
-}
-.home-mode-card:hover { border-color: var(--mode-color); background: var(--mode-soft); }
-.home-mode-card:active { transform: scale(0.985); }
-.home-mode-card-speak { --mode-color: var(--speak); --mode-soft: var(--speak-soft); }
-.home-mode-card-review { --mode-color: var(--review); --mode-soft: var(--review-soft); }
-.home-mode-card-build { --mode-color: var(--success); --mode-soft: var(--success-soft); }
-.home-mode-icon {
-  display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  place-items: center;
-  border-radius: 0.75rem;
-  background: var(--mode-soft);
-  color: var(--mode-color);
-}
-.home-mode-arrow {
-  position: absolute;
-  right: 0.75rem;
-  top: 0.9rem;
-  color: var(--mode-color);
-}
+/* The Le Studio "home mode" cards (speak/review/build colour jobs) were
+   deleted 2026-12-11: Arise never used them, and their three decorative
+   accent hues broke the one-accent lock (docs/DESIGN.md). Arise's own
+   hero/ascent styles live in src/index.css. */

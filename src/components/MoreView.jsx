@@ -233,6 +233,10 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   // until the user confirms. Cancel discards the preview entirely. The parse /
   // preview / apply logic lives in restoreService (tested), not here.
   const [importPreview, setImportPreview] = useState(null);
+  // Raw Strong CSV held back because its weight column is unlabelled: the
+  // user picks kg or lb first, then the file imports. Nothing is applied
+  // while this is set.
+  const [strongUnitText, setStrongUnitText] = useState(null);
 
   const queueImportPreview = async (inner)=>{
     const preview = previewBackupPayload(inner, store);
@@ -264,20 +268,40 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   // Import from other apps: their documented CSV exports, mapped into Arise's
   // portable schema. Rows become sessions through the same merge as any
   // import; unmapped exercise names are reported, never dropped silently.
+  const applyAppCsv = async (text, weightUnit)=>{
+    const { parseAppCsv, rowsToHistory } = await import('../lib/appCsvImport.js');
+    const result = await importAppCsv({ text, store, byId: EXERCISE_BY_ID, parse: parseAppCsv, rowsToHistory, weightUnit });
+    if(result.needsUnitChoice){
+      setStrongUnitText(text);
+      return;
+    }
+    if(!result.ok){
+      flashMsg(`No usable rows found (${result.skipped} skipped${result.unmappedExercises.length ? `; unknown exercises: ${result.unmappedExercises.slice(0, 5).join(', ')}` : ''}).`, 6000);
+      return;
+    }
+    setStore(result.store);
+    const fromOtherApp = result.source === 'hevy' || result.source === 'strong';
+    flashMsg(`Imported ${result.rowCount} ${fromOtherApp ? 'exercises' : 'rows'} into ${result.sessionCount} sessions${result.source === 'strong' ? ' (from Strong)' : ''}${result.warmupsDropped ? ` (${result.warmupsDropped} warm-up set${result.warmupsDropped === 1 ? '' : 's'} left out)` : ''}${result.weightUnit === 'lb' ? ' · pounds converted to kilograms' : ''}${result.unmappedExercises.length ? ` · skipped unknown exercises: ${result.unmappedExercises.slice(0, 5).join(', ')}` : ''}${result.skipped ? ` · ${result.skipped} row${result.skipped === 1 ? '' : 's'} skipped in total` : ''}.`, 6000);
+  };
+
   const onPickAppCsv = async (e)=>{
     const file = e.target.files?.[0];
     if(!file) return;
     const text = await file.text();
     e.target.value='';
     try{
-      const { parseAppCsv, rowsToHistory } = await import('../lib/appCsvImport.js');
-      const result = await importAppCsv({ text, store, byId: EXERCISE_BY_ID, parse: parseAppCsv, rowsToHistory });
-      if(!result.ok){
-        flashMsg(`No usable rows found (${result.skipped} skipped${result.unmappedExercises.length ? `; unknown exercises: ${result.unmappedExercises.slice(0, 5).join(', ')}` : ''}).`, 6000);
-        return;
-      }
-      setStore(result.store);
-      flashMsg(`Imported ${result.rowCount} ${result.source === 'hevy' ? 'exercises' : 'rows'} into ${result.sessionCount} sessions${result.warmupsDropped ? ` (${result.warmupsDropped} warm-up sets left out)` : ''}${result.unmappedExercises.length ? ` · skipped unknown exercises: ${result.unmappedExercises.slice(0, 5).join(', ')}` : ''}${result.skipped ? ` · ${result.skipped} row${result.skipped === 1 ? '' : 's'} skipped in total` : ''}.`, 6000);
+      await applyAppCsv(text, null);
+    }catch(err){
+      flashMsg(String(err.message || err), 6000);
+    }
+  };
+
+  const chooseStrongUnit = async (unit)=>{
+    const text = strongUnitText;
+    setStrongUnitText(null);
+    if(!text) return;
+    try{
+      await applyAppCsv(text, unit);
     }catch(err){
       flashMsg(String(err.message || err), 6000);
     }
@@ -585,6 +609,17 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <label className="check-control flex min-h-11 items-center gap-1.5"><input type="radio" name="strategy" checked={importStrategy==='replace'} onChange={()=> setImportStrategy('replace')} /><span aria-hidden className="check-mark check-mark--radio" /> Replace</label>
             <span className="text-ink3">Merge de-dupes by session id; Replace overwrites.</span>
           </div>
+          {strongUnitText && (
+            <div role="dialog" aria-label="Strong weight unit" className="rounded-lg bg-surface2 p-3 text-xs space-y-2">
+              <p className="font-bold">Strong did not label its weights</p>
+              <p className="text-ink3">This export says plain &ldquo;Weight&rdquo;, so Arise cannot tell kilograms from pounds. Nothing has been imported yet. Pick the unit Strong was set to when it exported:</p>
+              <div className="flex flex-wrap gap-2">
+                <button onClick={()=> chooseStrongUnit('kg')} data-testid="strong-unit-kg" className="btn btn-primary min-h-11 rounded-lg px-4">Weights are kilograms</button>
+                <button onClick={()=> chooseStrongUnit('lb')} data-testid="strong-unit-lb" className="btn btn-secondary min-h-11 rounded-lg px-4">Weights are pounds</button>
+                <button onClick={()=> setStrongUnitText(null)} data-testid="strong-unit-cancel" className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
+              </div>
+            </div>
+          )}
           {importPreview && (
             <div role="dialog" aria-label="Import preview" className="rounded-lg bg-surface2 p-3 text-xs space-y-2">
               <p className="font-bold">Review this backup before applying</p>

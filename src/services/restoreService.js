@@ -47,8 +47,13 @@ export function applyImportPreview({ preview, store, strategy, importFile = pars
 // Import rows exported by other gym apps: mapped through the documented CSV
 // schemas into portable sessions. Unmapped exercises are reported, never
 // silently dropped.
-export async function importAppCsv({ text, store, byId, parse, rowsToHistory }){
-  const parsed = parse(text, { byId });
+export async function importAppCsv({ text, store, byId, parse, rowsToHistory, weightUnit = null }){
+  const parsed = parse(text, { byId, weightUnit });
+  if(parsed.needsUnitChoice){
+    // Strong left its weights unlabelled: nothing is applied until the user
+    // picks kg or lb and the file is re-parsed with that choice.
+    return { ok: false, needsUnitChoice: true, source: parsed.source || 'strong', skipped: parsed.skipped, unmappedExercises: parsed.unmappedExercises || [] };
+  }
   if(!parsed.rows.length){
     return { ok: false, skipped: parsed.skipped, unmappedExercises: parsed.unmappedExercises || [] };
   }
@@ -63,5 +68,7 @@ export async function importAppCsv({ text, store, byId, parse, rowsToHistory }){
     skipped: parsed.skipped,
     source: parsed.source || 'csv',
     warmupsDropped: parsed.warmupsDropped || 0,
+    weightUnit: parsed.weightUnit || null,
+    weightUnitSource: parsed.weightUnitSource || null,
   };
 }

@@ -20,27 +20,26 @@ const PAGE = `<!doctype html>
 <style>
   :root { color-scheme: light dark; }
   body { margin: 0; min-height: 100dvh; display: grid; place-items: center;
-         font-family: Inter, system-ui, sans-serif; background: #fafafa; color: #17171a; }
+         font-family: Inter, system-ui, sans-serif; background: #f7f2e7; color: #211a13; }
   @media (prefers-color-scheme: dark) {
-    body { background: #131316; color: #f5f5f4; }
-    .card { background: #1c1c20 !important; border-color: #34343a !important; }
+    body { background: #141210; color: #f5eee3; }
+    .card { background: #201b17 !important; border-color: #3d352c !important; }
   }
   .card { max-width: 26rem; margin: 1rem; padding: 2rem; text-align: center;
-          border: 1px solid #e5e5e3; border-radius: 1.25rem; background: #fff; }
-  .emoji { font-size: 2rem; }
+          border: 1px solid #ddd2bd; border-radius: 1.25rem; background: #fffdf7; }
   h1 { font-size: 1.125rem; font-weight: 800; margin: .75rem 0 .25rem; }
   p { font-size: .8125rem; opacity: .72; line-height: 1.5; margin: .25rem 0; }
   .button { display: inline-block; margin-top: 1rem; padding: .65rem 1.25rem; border: 0; border-radius: .75rem;
-           background: #17171a; color: #fff; font-weight: 700; font-size: .8125rem; cursor: pointer; text-decoration: none; }
+           background: #211a13; color: #fffdf7; font-weight: 700; font-size: .8125rem; cursor: pointer; text-decoration: none; }
   .button:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
   @media (prefers-color-scheme: dark) {
-    .button { background: #f5f5f4; color: #17171a; }
+    .button { background: #f5eee3; color: #211a13; }
   }
 </style>
 </head>
 <body>
   <main class="card">
-    <div class="emoji" aria-hidden="true">📴</div>
+    <img src="./logo.svg" alt="" width="56" height="56" style="border-radius:14px">
     <h1>You're offline</h1>
     <p>This page needs the network, but the app itself keeps working from its
        cached shell — your training data is stored on this device.</p>

@@ -594,11 +594,11 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
       {/* ── Arise Level: the habit layer, grouped with the rest of the XP UI.
           P2.9 keeps Progress opening on interpretation, not a level badge. ── */}
       <div className="rounded-xl border border-line bg-surface p-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-        <div className="w-11 h-11 rounded-lg bg-ink text-bg grid place-items-center font-black shrink-0">{xp.level}</div>
+        <div className="w-11 h-11 rounded-lg bg-ink text-bg grid place-items-center font-display text-xl font-bold shrink-0">{xp.level}</div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold truncate">Arise Level {xp.level} — {xp.title}</p>
           <p className="text-xs text-ink3">{xp.xpIntoLevel}/{xp.xpForNext} XP to level {xp.level + 1} • {history.length} sessions {adherence.total ? `• ${adherence.done}/${adherence.total} planned done` : ''}</p>
-          <div className="mt-2 h-1.5 rounded-full bg-surface2 max-w-48 overflow-hidden"><div className="h-full bg-ink transition-all" style={{width:`${xp.progressPct}%`}} /></div>
+          <div className="ascent-track mt-2 h-2.5 max-w-48" role="progressbar" aria-label={`Progress to level ${xp.level + 1}`} aria-valuemin={0} aria-valuemax={xp.xpForNext} aria-valuenow={xp.xpIntoLevel}><div className="ascent-fill bar-anim" style={{width:`${xp.progressPct}%`}} /></div>
           <p className="text-[11px] text-ink3 mt-1">{xp.framing}</p>
         </div>
         <div className="col-span-2 flex gap-4 text-xs border-t border-line pt-2">

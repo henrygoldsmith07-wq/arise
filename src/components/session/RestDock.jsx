@@ -72,10 +72,14 @@ export function RestDock({ endsAt, clock, label, onChange, exerciseId, exerciseN
         <span className="ml-auto text-4xl font-black tabular-nums leading-none" aria-live="off">{fmtRest(left)}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           {voiceSupported() && (
-            <button onClick={say} aria-label="Speak remaining rest time" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">🗣️</button>
+            <button onClick={say} aria-label="Speak remaining rest time" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none" /><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" /></svg>
+            </button>
           )}
           <button onClick={()=> setVoiceRest(v=> !v)} aria-pressed={voiceRest} aria-label={voiceRest ? 'Rest voice announcements on' : 'Rest voice announcements off'}
-            title="Announce each minute aloud" className={`min-h-11 min-w-11 px-1.5 rounded-full text-sm leading-none ${voiceRest ? 'bg-bg text-ink' : 'bg-bg/15'}`}>🔁</button>
+            title="Announce each minute aloud" className={`min-h-11 min-w-11 px-1.5 rounded-full text-sm leading-none ${voiceRest ? 'bg-bg text-ink' : 'bg-bg/15'}`}>
+            <svg viewBox="0 0 24 24" className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M17 2.5l3.5 3.5L17 9.5" /><path d="M3.5 11V10a3.5 3.5 0 0 1 3.5-3.5h13.5" /><path d="M7 21.5L3.5 18 7 14.5" /><path d="M20.5 13v1a3.5 3.5 0 0 1-3.5 3.5H3.5" /></svg>
+          </button>
           <button onClick={()=> setMini(true)} aria-label="Shrink rest timer" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">▼</button>
         </div>
       </div>
