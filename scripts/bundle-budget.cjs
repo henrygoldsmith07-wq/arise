@@ -300,7 +300,11 @@ const CHUNK_BUDGET_KB = 34;
 // logic, not dependency growth. Boot preload FELL from 234.8 to 232.3 kB after
 // extracting the two gymPrefs helpers out of the App boot graph; largest lazy
 // chunk stays on its unchanged 34 kB budget (measured 33.96). Measured 411.1.
-const TOTAL_BUDGET_KB = 412;
+// total 412 → 414 kB with the Strong CSV import (strongCsvImport.js, routed
+// through the existing app-CSV importer; the parser stays in the lazy More
+// graph): measured total 412.6, boot 54.1 / 120 and largest-lazy 34.0 / 34
+// UNCHANGED — neither gate the user feels on load moved.
+const TOTAL_BUDGET_KB = 414;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;

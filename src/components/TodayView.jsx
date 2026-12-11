@@ -198,9 +198,8 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
         <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">{today ? 'Today' : 'Up next'}{prog ? ` — ${prog.name}` : ''}</p>
-              <h2 className="text-2xl font-black tracking-tight truncate">{heroSession.title}</h2>
-              <p className="text-xs text-ink3">{heroSession.dateISO}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
+              <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight truncate">{heroSession.title}</h2>
+              <p className="text-xs text-ink3">{today ? 'Today' : 'Up next'}{prog ? ` — ${prog.name}` : ''} · {heroSession.dateISO}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
               <p className="text-[11px] text-ink2 mt-0.5">{coach.nextSession.objective}</p>
               <DayNote store={store} setStore={setStore} session={heroSession} />
               {rideWarning && <p role="status" data-testid="leg-ride-warning" className="text-[11px] text-ink2 mt-1.5 rounded-lg bg-surface2 px-2 py-1.5">{rideWarning.message}</p>}
@@ -227,9 +226,9 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           {weekPhase && (
             <div className={`rounded-lg px-3 py-2 text-xs font-bold ${weekPhase.kind === 'deload' ? 'bg-reviewsoft text-review' : weekPhase.kind === 'recovery' ? 'bg-surface2 text-ink2' : 'bg-surface2 text-ink2'}`} role="status">
               {weekPhase.kind === 'deload'
-                ? `🔄 Deload week — planned volume reduction${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
+                ? `Deload week — planned volume reduction${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
                 : weekPhase.kind === 'recovery'
-                  ? `🧘 Recovery week — lighter prescriptions${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
+                  ? `Recovery week — lighter prescriptions${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
                   : `Build week ${weekPhase.week ?? ''} — full prescriptions`.trim()}
             </div>
           )}
@@ -256,7 +255,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           )}
           {timePlan?.changed && (
             <div className="rounded-lg bg-surface2 px-3 py-2 space-y-1" role="status" data-testid="today-time-fit">
-              <p className="text-xs font-bold">⏱ Fitted to {timeBudget} minutes — {timePlan.reason}</p>
+              <p className="text-xs font-bold">Fitted to {timeBudget} minutes — {timePlan.reason}</p>
               <p className="text-[11px] text-ink3 leading-snug">
                 {timePlan.originalDurationMin} min planned → {timePlan.estimatedDurationMin} min now.
                 {timePlan.omittedExerciseIds.length > 0 && <> Set aside: {timePlan.omittedExerciseIds.map(id=> EXERCISE_BY_ID[id]?.name || id).join(', ')}.</>}
@@ -297,6 +296,17 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
               );
             })}
           </ul>
+          {/* Ascent rule (docs/DESIGN.md): the programme's real completion
+              fraction under today's lifts — a horizon filling toward its
+              peak as sessions are logged. The text states the same numbers. */}
+          {sched?.sessions?.length > 0 && (
+            <div>
+              <div className="ascent-track h-2.5" role="progressbar" aria-label="Programme sessions completed" aria-valuemin={0} aria-valuemax={sched.sessions.length} aria-valuenow={sched.sessions.filter(s=> s.status==='done').length}>
+                <div className="ascent-fill bar-anim" style={{ width: `${Math.round(sched.sessions.filter(s=> s.status==='done').length / sched.sessions.length * 100)}%` }} />
+              </div>
+              <p className="text-[11px] text-ink3 mt-1 tabular-nums">{sched.sessions.filter(s=> s.status==='done').length} of {sched.sessions.length} programme sessions done</p>
+            </div>
+          )}
           {/* Long plans stay scannable: the first four lifts answer "what is
               this session?"; the rest are one tap deep, never lost. */}
           {shownSession.blocks.length > 4 && (
@@ -374,7 +384,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     ) : (
       <section className="px-4 pt-5" aria-label="No program scheduled">
         <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
-          <h2 className="text-2xl font-black tracking-tight">{prog ? 'Program complete' : 'No program scheduled'}</h2>
+          <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight">{prog ? 'Program complete' : 'No program scheduled'}</h2>
           <p className="text-sm text-ink3">{prog ? 'You finished every scheduled session — pick your next program in Train.' : 'Pick a program in Train — it becomes a dated schedule so you always know what’s next.'}</p>
           {sched && <NextBlockFromEdits schedule={sched} store={store} setStore={setStore} />}
           <button onClick={onOpenTrain} className="btn btn-primary w-full min-h-12 rounded-lg">Choose a program</button>
@@ -398,7 +408,6 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
 
       {showTrustBadge && (
         <p className="rounded-lg bg-surface2 px-3 py-2 text-[11px] text-ink2 leading-snug flex items-start gap-2" data-testid="today-trust-badge">
-          <span aria-hidden>🔒</span>
           <span>Your data stays on this device — no account, nothing uploaded. Exporting or setting up sync is always your choice, from More.</span>
         </p>
       )}
@@ -433,7 +442,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">What's different</p>
           {blockAdapted.length > 0 && (
             <div className="rounded-lg border border-review/30 bg-reviewsoft px-3 py-2" role="status" data-testid="today-adaptation-reasons">
-              <p className="text-xs font-bold text-review">⚡ Adjusted from your training</p>
+              <p className="text-xs font-bold text-review">Adjusted from your training</p>
               <ul className="mt-1 space-y-1">
                 {blockAdapted.map((c, i) => (
                   <li key={`${c.id}-${i}`} className="text-[11px] text-ink2 leading-snug">

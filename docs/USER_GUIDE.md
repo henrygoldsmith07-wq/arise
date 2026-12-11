@@ -113,6 +113,8 @@ On Train, the weekday card lets you pick which days you lift. Upcoming sessions 
 
 **Export for Hevy.** More → Data → Export for Hevy turns your Arise workouts into a CSV in Hevy's own layout. Choose how far back to go (or everything since your last export), then share or download the file. Workouts you imported from Hevy stay out unless you tick them in, so Hevy never gets its own sessions back as duplicates. Lifts Hevy has no name for are listed first; Hevy will show them as custom exercises. Nothing is uploaded, and if Hevy won't take the file any spreadsheet will open it.
 
+**Import from Strong or Hevy.** More → Data → **Import from other apps (CSV)** brings your history over from Hevy's export or Strong's own data export (Strong: Settings → Export Strong Data). Workouts keep their real names and dates, and the result message tells you what was left out: warm-up sets are not imported (they would fake a low working load), drop sets stay marked as drop sets, and lift names Arise does not know are listed rather than guessed. Strong files that do not label their weight unit ask you once whether the numbers are kilograms or pounds before anything is imported; strongly-typed files convert on their own. Importing the same file twice does not duplicate sessions. The file never leaves your device.
+
 ## Reading your progress
 
 Mistyped a set? Progress → **Edit logged workouts** lets you fix the load, reps or RPE, delete a set, or delete a whole session. It stays on your device.

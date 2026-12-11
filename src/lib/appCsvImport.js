@@ -12,6 +12,7 @@
 // the same preview/confirm import flow as any other import.
 
 import { isHevyCsv, parseHevyCsv, hevyRowsToHistory, stableImportId } from './hevyCsvImport.js';
+import { isStrongCsv, parseStrongCsv, strongRowsToHistory } from './strongCsvImport.js';
 import { parseDateOnlyUTC } from './dateOnly.js';
 
 // Column aliases per logical field. Match is case-insensitive, first hit wins.
@@ -124,8 +125,9 @@ function normaliseDate(v){
  * Parse a gym-app CSV into portable rows.
  * @returns {{ rows: Array, unmappedExercises: string[], skipped: number, totalRows: number }}
  */
-export function parseAppCsv(text, { byId = null } = {}){
+export function parseAppCsv(text, { byId = null, weightUnit = null } = {}){
   if(isHevyCsv(text)) return parseHevyCsv(text, { byId });
+  if(isStrongCsv(text)) return parseStrongCsv(text, { byId, weightUnit });
   const lines = String(text || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
   if(!lines.length) return { rows: [], unmappedExercises: [], skipped: 0, totalRows: 0 };
   const delim = detectDelimiter(lines[0]);
@@ -166,6 +168,7 @@ export function parseAppCsv(text, { byId = null } = {}){
 
 /** Convert parsed rows into Arise history entries (one per day). */
 export function rowsToHistory(rows, { byId = null } = {}){
+  if(rows.length && rows[0].source === 'strong') return strongRowsToHistory(rows);
   if(rows.length && rows[0].workoutKey) return hevyRowsToHistory(rows);
   const byDate = new Map();
   for(const r of rows){
