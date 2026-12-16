@@ -801,15 +801,17 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
                   {trendBand.intervalAvailable && <span className="inline-flex items-center gap-1"><span className="inline-block w-5 h-2 bg-ink3/20" />95% confidence interval</span>}
                 </div>
                 <span className="sr-only">{trendBand.summary}</span>
-                <table className="sr-only">
-                  <caption>Estimated 1RM per session</caption>
-                  <thead><tr><th scope="col">Session</th><th scope="col">Date</th><th scope="col">e1RM ({unitsPref}) <JargonHelp term="e1RM"/></th></tr></thead>
-                  <tbody>
-                    {trendBand.rows.map(row=> (
-                      <tr key={row.session}><th scope="row">{row.session}</th><td>{row.date}</td><td>{fmtWeight(row.e1rm, unitsPref)}</td></tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="sr-only">
+                  <table>
+                    <caption>Estimated 1RM per session</caption>
+                    <thead><tr><th scope="col">Session</th><th scope="col">Date</th><th scope="col">Estimated one-rep max ({unitsPref})</th></tr></thead>
+                    <tbody>
+                      {trendBand.rows.map(row=> (
+                        <tr key={row.session}><th scope="row">{row.session}</th><td>{row.date}</td><td>{fmtWeight(row.e1rm, unitsPref)}</td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
                 <figcaption className="text-[10px] text-ink3 mt-1">
                   Points are observed session e1RM estimates; the solid line is the fitted linear trend{trendBand.intervalAvailable ? '; shading is the 95% confidence interval around that fitted trend.' : '. More sessions are needed for a confidence interval.'}
                 </figcaption>
