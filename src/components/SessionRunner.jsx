@@ -765,11 +765,11 @@ export default function SessionRunner({ session, history = [], availableEquipmen
       {/* App-level announcer output lives in App's <LiveAnnouncer/>; this
           span keeps the in-runner completion notice. Rest minute marks are
           routed through the throttled announcer instead of per-second state. */}
-      <div className="relative shrink-0 flex items-center gap-3 px-4 py-3 border-b border-line bg-surface">
+      <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
         <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close session">✕</button>
-        <div className="min-w-0">
+        <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">{session.mode === 'short' ? 'Short session' : 'Session'}</p>
-          <p className="font-bold truncate">{session.title} • {session.dateISO}</p>
+          <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
         </div>
         <div className="ml-auto flex items-center gap-2 shrink-0">
           <button
@@ -788,7 +788,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
           )}
         </div>
         <div aria-hidden className="ascent-track absolute inset-x-0 bottom-0 h-1.5" style={{ borderRadius: 0 }}>
-          <div className="ascent-fill bar-anim" style={{ width: `${totalSets ? Math.round(completedSets/totalSets*100) : 0}%` }} />
+          <div className="ascent-fill bar-anim" style={{ transform: `scaleX(${totalSets ? completedSets/totalSets : 0})` }} />
         </div>
       </div>
 
@@ -807,7 +807,6 @@ export default function SessionRunner({ session, history = [], availableEquipmen
 
         {!gymMode && (
         <div className="rounded-xl bg-surface2 px-3 py-2.5 text-xs flex items-center gap-2">
-          <span className="text-base" aria-hidden>⚡</span>
           <span><strong>Fast logging:</strong> previous reps and load are prefilled. Edit them directly, then tap <strong>Done</strong> once the set is complete.</span>
         </div>
         )}
@@ -817,7 +816,6 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             acceptances in the evidence ledger. Hidden once any set is logged. */}
         {applyAllAvailable && (
           <div className="rounded-xl border border-line bg-surface px-3 py-2 flex items-center gap-2">
-            <span className="text-base" aria-hidden>🎯</span>
             <span className="text-xs flex-1 min-w-0"><strong>Engine targets ready</strong> — one tap fills every un-started exercise with this week's prescription.</span>
             <button onClick={applyAllRecommendations} className="btn btn-primary shrink-0 min-h-11 rounded-lg px-3 text-xs font-bold">Apply all</button>
           </div>
@@ -832,7 +830,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
               onChange={e=> setSkipQuery(e.target.value)}
               placeholder="Skip to exercise…"
               aria-label="Skip to exercise"
-              className="w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm"
+              className="w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm"
             />
             {skipQuery && (
               skipTarget ? (
@@ -982,8 +980,8 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                 <div className="flex gap-1.5 flex-wrap w-full sm:w-auto sm:shrink-0 sm:justify-end sm:max-w-[190px]">
                   {b.restSec ? <button onClick={()=> startRest(restForBlock(gymPrefs, b), ex?.name || b.exerciseId, b.exerciseId)} className="relative min-h-11 text-xs font-bold px-3 py-1.5 rounded-full border border-line bg-surface2 before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-['']">Start rest</button> : null}
                   {voiceSupportedInput && (
-                    <button onClick={()=> toggleDictation(bi)} aria-pressed={dictating===bi} title="Dictate a set — say the load, then the reps"
-                      className={`relative min-h-11 min-w-11 text-xs font-bold px-3 py-1.5 rounded-full border before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${dictating===bi ? 'bg-ink text-bg border-ink' : 'border-line bg-surface2'}`}>🎙️</button>
+                    <button onClick={()=> toggleDictation(bi)} aria-pressed={dictating===bi} aria-label="Dictate a set" title="Dictate a set — say the load, then the reps"
+                      className={`relative min-h-11 min-w-11 grid place-items-center text-xs font-bold px-3 py-1.5 rounded-full border before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${dictating===bi ? 'bg-ink text-bg border-ink' : 'border-line bg-surface2'}`}><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" /></svg></button>
                   )}
                   <button onClick={()=> { if(swapOpen!==bi){ swapOpenedAtRef.current = Date.now(); try{ recordEvent('swap-open', { sessionId:session.id, exerciseId:blocks[bi]?.exerciseId, mode: gymMode ? 'gym' : 'standard' }); }catch{} } setSwapOpen(swapOpen===bi ? null : bi); }} aria-expanded={swapOpen===bi} className="text-xs font-bold px-3 py-1.5 rounded-full border border-line bg-surface2 min-h-11">Swap</button>
                   <button onClick={()=> addSet(bi)} className="text-xs font-bold px-3 py-1.5 rounded-full bg-ink text-bg min-h-11">+ Set</button>
@@ -1000,7 +998,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                   <p className="text-[11px] text-ink3">Choose a close movement that matches your kit. Unfinished rows use the alternative’s previous performance when available.</p>
                   {options.length ? options.map(option=> (
                     <button key={option.id} onClick={()=> swapBlock(bi,option)} className="w-full text-left rounded-lg border border-line bg-surface px-3 py-2 flex items-center gap-2 hover:border-ink3">
-                      <span className="min-w-0"><span className="block text-xs font-bold truncate">{option.name}</span><span className="block text-[11px] text-ink3 truncate">{option.reason} · {option.equipment.join(', ')}</span></span>
+                      <span className="min-w-0"><span className="block text-xs font-bold break-words">{option.name}</span><span className="block text-[11px] text-ink3 truncate">{option.reason} · {option.equipment.join(', ')}</span></span>
                       <span className="ml-auto text-[10px] font-bold text-ink3 shrink-0">Use</span>
                     </button>
                   )) : <p className="text-xs text-ink3">No matching alternative for the selected kit.</p>}
@@ -1008,11 +1006,11 @@ export default function SessionRunner({ session, history = [], availableEquipmen
               )}
 
               <div className="space-y-2.5">
-                <div className="grid grid-cols-[26px_minmax(0,1fr)_minmax(0,1fr)] gap-1 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1 sm:hidden" aria-hidden>
+                <div className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] gap-1 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1 sm:hidden" aria-hidden>
                   <span>#</span><span className="col-span-2">Load {unit}</span>
                 </div>
                 <p className="sm:hidden text-[11px] text-ink3 -mt-1 px-1">RIR = reps left in the tank<JargonHelp term="RIR" /></p>
-                <div className="hidden sm:grid grid-cols-[26px_minmax(0,1fr)_minmax(0,1fr)_64px_42px_auto_26px] gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1">
+                <div className="hidden sm:grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_64px_42px_auto_26px] gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1">
                   <span>#</span><span>Load {unit}</span><span>Reps</span><span className="flex items-center normal-case">RIR<JargonHelp term="RIR" /></span><span>{b.unilateral?'L/R':''}</span><span>Done</span><span></span>
                 </div>
                 {(()=>{ const adv = supportsWeighted ? nextSetAdvice(b, { equipment: ex?.equipment?.[0] || 'machine', config: plateConfig }) : null; return adv ? (
@@ -1087,8 +1085,8 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                 ))}
                 {(supportsAssisted || b.unilateral) && b.sets.length>0 && (
                   <div className="grid grid-cols-2 gap-2">
-                    {supportsAssisted && <label className="text-[11px]">Assisted {unit} off (all sets) <WeightInput value={b.sets[0]?.assistedKg||''} unit={unit} onChange={v=> { setBlocks(prev=> prev.map((blk,idx)=> idx!==bi?blk:{...blk, sets: blk.sets.map(x=> ({...x, assistedKg:v}))})); }} inputMode="decimal" placeholder={unit === 'lb' ? 'e.g. 20' : 'e.g. 10'} className="ml-1 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs w-20" /></label>}
-                    <label className="text-[11px]">ROM (all sets) <input value={b.sets[0]?.rom||''} onChange={e=> { const v=e.target.value; setBlocks(prev=> prev.map((blk,idx)=> idx!==bi?blk:{...blk, sets: blk.sets.map(x=> ({...x, rom:v}))})); }} placeholder="full / partial" className="ml-1 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs w-24" /></label>
+                    {supportsAssisted && <label className="text-[11px]">Assisted {unit} off (all sets) <WeightInput value={b.sets[0]?.assistedKg||''} unit={unit} onChange={v=> { setBlocks(prev=> prev.map((blk,idx)=> idx!==bi?blk:{...blk, sets: blk.sets.map(x=> ({...x, assistedKg:v}))})); }} inputMode="decimal" placeholder={unit === 'lb' ? 'e.g. 20' : 'e.g. 10'} className="ml-1 min-h-11 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs w-20" /></label>}
+                    <label className="text-[11px]">ROM (all sets) <input value={b.sets[0]?.rom||''} onChange={e=> { const v=e.target.value; setBlocks(prev=> prev.map((blk,idx)=> idx!==bi?blk:{...blk, sets: blk.sets.map(x=> ({...x, rom:v}))})); }} placeholder="full / partial" className="ml-1 min-h-11 rounded-lg border border-line bg-surface2 px-2 py-1 text-xs w-24" /></label>
                   </div>
                 )}
                 {!b.sets.length && <p className="text-xs text-ink3">No sets — add one.</p>}

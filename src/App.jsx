@@ -719,22 +719,22 @@ export default function App(){
         <div className="mx-4 mt-2 rounded-xl border border-review/30 bg-reviewsoft px-3 py-2 flex items-center gap-2 text-xs">
           <span className="font-bold text-review">Update available</span>
           <span className="text-ink2">{updateDeferred ? 'Update will apply after this workout — no rush.' : 'New version cached — reload to apply.'}</span>
-          <button onClick={applyUpdate} className="ml-auto btn btn-primary min-h-8 rounded-xl px-3 text-xs">Update</button>
+          <button onClick={applyUpdate} className="ml-auto btn btn-primary min-h-11 rounded-lg px-3 text-xs">Update</button>
         </div>
       )}
       {idbError && !persistFailed && (
         <div className="mx-4 mt-2 rounded-xl border border-review/40 bg-reviewsoft px-3 py-2 flex flex-wrap items-center gap-2 text-xs" role="alert">
           <span className="font-bold text-review">Storage unavailable</span>
           <span className="text-ink2 flex-1 min-w-40">IndexedDB could not be opened on this device. Your data is being held in memory only and will be lost when you close this tab.</span>
-          <button onClick={()=> setTab('more')} className="btn btn-primary min-h-8 rounded-xl px-3 text-xs">Back up now</button>
+          <button onClick={()=> setTab('more')} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Back up now</button>
         </div>
       )}
       {persistFailed && (
         <div className="mx-4 mt-2 rounded-xl border border-review/40 bg-reviewsoft px-3 py-2 flex flex-wrap items-center gap-2 text-xs" role="alert">
           <span className="font-bold text-review">Storage write failed</span>
           <span className="text-ink2 flex-1 min-w-40">Keep this tab open. Your latest in-memory changes may not be durable yet.</span>
-          <button onClick={retryPersistence} className="btn btn-primary min-h-8 rounded-xl px-3 text-xs">Retry</button>
-          <button onClick={()=> setTab('more')} className="btn btn-secondary min-h-8 rounded-xl px-3 text-xs">Back up</button>
+          <button onClick={retryPersistence} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Retry</button>
+          <button onClick={()=> setTab('more')} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Back up</button>
         </div>
       )}
       {quotaPrompt && (
@@ -745,12 +745,12 @@ export default function App(){
               ? 'Writes may start failing. Export a backup now — a safety snapshot was taken automatically.'
               : 'Writes may start failing. Export a backup now — the automatic safety snapshot could not be confirmed.'
             : 'Past 80% of this browser’s storage quota. An export now keeps you safe.'}</span>
-          <button onClick={()=> setTab('more')} className="btn btn-primary min-h-8 rounded-xl px-3 text-xs">Back up now</button>
-          <button onClick={()=> setQuotaPrompt(null)} className="btn btn-secondary min-h-8 rounded-xl px-2.5 text-xs" aria-label="Dismiss storage prompt">✕</button>
+          <button onClick={()=> setTab('more')} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Back up now</button>
+          <button onClick={()=> setQuotaPrompt(null)} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-xs" aria-label="Dismiss storage prompt">✕</button>
         </div>
       )}
       {recoveryOpen && store.activeWorkout && !activeSession && (
-        <div className="mx-4 mt-2 rounded-2xl border border-review/30 bg-reviewsoft px-4 py-3 space-y-2" role="alert">
+        <div className="mx-4 mt-2 rounded-xl border border-review/30 bg-reviewsoft px-4 py-3 space-y-2" role="alert">
           <div className="flex items-start gap-3">
             <span className="text-base" aria-hidden>↩</span>
             <div className="min-w-0 flex-1">
@@ -759,30 +759,30 @@ export default function App(){
             </div>
           </div>
           <div className="flex gap-2">
-            <button onClick={resumeDraft} className="btn btn-primary min-h-10 rounded-xl flex-1">Resume</button>
-            <button onClick={discardDraft} className="btn btn-secondary min-h-10 rounded-xl">Discard draft</button>
+            <button onClick={resumeDraft} className="btn btn-primary min-h-11 rounded-lg flex-1">Resume</button>
+            <button onClick={discardDraft} className="btn btn-secondary min-h-11 rounded-lg">Discard draft</button>
           </div>
         </div>
       )}
       {consentOpen && !activeSession && (
-        <div className="mx-4 mt-2 rounded-2xl border border-line bg-surface px-4 py-3 space-y-2" role="dialog" aria-label="Local measurement consent">
+        <div className="mx-4 mt-2 rounded-xl border border-line bg-surface px-4 py-3 space-y-2" role="dialog" aria-label="Local measurement consent">
           <p className="text-sm font-bold">Choose local measurements</p>
           <p className="text-xs text-ink3">Arise can measure logging time, session abandonment and recommendation acceptance. These events stay on this device and are included only when you export a backup.</p>
           <div className="flex gap-2">
-            <button onClick={()=> chooseMeasurementConsent(true)} className="btn btn-primary min-h-10 rounded-xl flex-1">Allow local measurements</button>
-            <button onClick={()=> chooseMeasurementConsent(false)} className="btn btn-secondary min-h-10 rounded-xl">No thanks</button>
+            <button onClick={()=> chooseMeasurementConsent(true)} className="btn btn-primary min-h-11 rounded-lg flex-1">Allow local measurements</button>
+            <button onClick={()=> chooseMeasurementConsent(false)} className="btn btn-secondary min-h-11 rounded-lg">No thanks</button>
           </div>
         </div>
       )}
       {toast && (
-        <div role="status" className={`fixed bottom-20 inset-x-4 z-30 mx-auto max-w-md rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-review/40 bg-reviewsoft' : 'border-success/30 bg-successsoft'}`}>
+        <div role="status" className={`fixed bottom-20 inset-x-4 z-30 mx-auto max-w-md rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-danger/40 bg-dangersoft' : 'border-success/30 bg-successsoft'}`}>
           <span aria-hidden className="text-base leading-none mt-0.5">{toast.kind === 'error' ? '!' : '✓'}</span>
           <div className="min-w-0 flex-1">
-            <p className={`text-sm font-bold truncate ${toast.kind === 'error' ? 'text-review' : 'text-success'}`}>{toast.title}</p>
+            <p className={`text-sm font-bold break-words ${toast.kind === 'error' ? 'text-danger' : 'text-success'}`}>{toast.title}</p>
             <p className="text-xs text-ink2">{toast.detail}</p>
             {toast.note && <p className="text-[11px] text-ink3 mt-0.5">{toast.note}</p>}
           </div>
-          <button onClick={()=> setToast(null)} aria-label="Dismiss" className="shrink-0 -mt-1 -mr-1 w-8 h-8 grid place-items-center rounded-full text-ink3 hover:text-ink">✕</button>
+          <button onClick={()=> setToast(null)} aria-label="Dismiss" className="shrink-0 -mt-1.5 -mr-1.5 w-11 h-11 grid place-items-center rounded-full text-ink3 hover:text-ink">✕</button>
         </div>
       )}
       {tab==='today' && (
@@ -870,9 +870,8 @@ export default function App(){
 
       {!store.onboarding && !onboardingOpen && !isDemo && (
         <div className="fixed bottom-20 inset-x-4 z-10 rounded-2xl border border-review/30 bg-reviewsoft px-4 py-3 flex items-center gap-3">
-          <span className="text-sm">👋</span>
           <span className="text-sm flex-1"><span className="font-bold">Set up Arise</span> — 30 seconds so recommendations actually match your kit.</span>
-          <button onClick={()=> setOnboardingOpen(true)} className="btn btn-primary min-h-9 rounded-xl px-3 text-xs">Set up</button>
+          <button onClick={()=> setOnboardingOpen(true)} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Set up</button>
         </div>
       )}
     </AppShell>

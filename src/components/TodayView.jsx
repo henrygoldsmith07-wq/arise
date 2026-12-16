@@ -5,7 +5,7 @@ import ProgrammeLifecycle, { NextBlockFromEdits } from './ProgrammeLifecycle.jsx
 import WhyExplainer from './WhyExplainer.jsx';
 import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { PROGRAM_BY_ID, EXERCISE_BY_ID, LOCATIONS, EQUIPMENT } from '../lib/data.js';
-import { isoToday, replanSchedule, shortWorkoutMode, readinessTrimPlan } from '../lib/programming.js';
+import { isoToday, replanSchedule, shortWorkoutMode, readinessTrimPlan, programmePauseState, resumeProgramme } from '../lib/programming.js';
 import { readinessOn } from '../lib/readinessLog.js';
 import { backupRecency as computeBackupRecency, backupRecencyLabel, readBackupState } from '../lib/backupState.js';
 import WhatChangedPanel from './WhatChangedPanel.jsx';
@@ -55,6 +55,16 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
   const applyReplan = ()=>{
     const result = replanSchedule(sched, store.history || [], { today: isoToday() });
     if(result.changed) setStore({ ...store, activeSchedule: result.schedule });
+  };
+
+  // Programme pause: while paused, Today celebrates the break instead of
+  // pushing the hero session or the missed-session debt card. Resuming
+  // folds overdue sessions forward (resumeProgramme → replanSchedule).
+  const pause = programmePauseState(sched, isoToday());
+  const [resumeMsg, setResumeMsg] = useState('');
+  const resumePaused = ()=>{
+    setStore(prev=> ({ ...prev, activeSchedule: resumeProgramme(prev.activeSchedule, prev.history || [], { today: isoToday() }).schedule }));
+    setResumeMsg('Welcome back — your programme continues from where you left off.');
   };
 
   // "Skip and continue": mark overdue rows done-with-skip so the programme
@@ -192,14 +202,23 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
   const rideWarning = heroSession ? legRideWarning(heroSession, heroSession.dateISO, sched?.keyRideDays) : null;
   return (
     <>
-    {heroSession ? (
+    {pause.paused ? (
+      <section className="px-4 pt-5" aria-label="Programme paused" data-testid="programme-paused">
+        <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
+          <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight">Programme paused</h2>
+          <p className="text-sm text-ink3">Paused until {pause.pausedUntilISO}. No sessions count as missed while you&rsquo;re away, and your programme keeps its order — resuming folds anything overdue forward.</p>
+          <button type="button" onClick={resumePaused} className="btn btn-primary w-full min-h-12 rounded-lg text-sm">Resume programme</button>
+          <p className="text-[11px] text-ink3">Want to move anyway? A quick workout below still counts toward your progress.</p>
+        </div>
+      </section>
+    ) : heroSession ? (
       // ── Hero: today's workout dominates the page ──
       <section className="px-4 pt-5" aria-label="Today's workout">
         <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight truncate">{heroSession.title}</h2>
-              <p className="text-xs text-ink3">{today ? 'Today' : 'Up next'}{prog ? ` — ${prog.name}` : ''} · {heroSession.dateISO}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
+              <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight break-words">{heroSession.title}</h2>
+              <p className="text-xs text-ink3">{today ? 'Today' : 'Up next'}{prog ? ` — ${prog.name}` : ''}{'\u00a0'}· <span className="whitespace-nowrap">{heroSession.dateISO}{sched ? `${'\u00a0'}· Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</span></p>
               <p className="text-[11px] text-ink2 mt-0.5">{coach.nextSession.objective}</p>
               <DayNote store={store} setStore={setStore} session={heroSession} />
               {rideWarning && <p role="status" data-testid="leg-ride-warning" className="text-[11px] text-ink2 mt-1.5 rounded-lg bg-surface2 px-2 py-1.5">{rideWarning.message}</p>}
@@ -289,7 +308,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
               return (
                 <li key={i} className="flex items-center gap-2 px-3 py-2 text-sm" data-testid="today-block">
                   <span className="text-ink3 tabular-nums w-14 shrink-0 text-xs">{b.sets}× {b.reps}</span>
-                  <span className="font-medium truncate">{ex?.name || b.exerciseId}</span>
+                  <span className="font-medium min-w-0 break-words">{ex?.name || b.exerciseId}</span>
                   {b.userSwapFrom && <span className="text-[10px] font-bold uppercase text-success shrink-0">your swap</span>}
                   <span className="ml-auto text-xs text-ink3 shrink-0">{b.loadHint}</span>
                 </li>
@@ -302,7 +321,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           {sched?.sessions?.length > 0 && (
             <div>
               <div className="ascent-track h-2.5" role="progressbar" aria-label="Programme sessions completed" aria-valuemin={0} aria-valuemax={sched.sessions.length} aria-valuenow={sched.sessions.filter(s=> s.status==='done').length}>
-                <div className="ascent-fill bar-anim" style={{ width: `${Math.round(sched.sessions.filter(s=> s.status==='done').length / sched.sessions.length * 100)}%` }} />
+                <div className="ascent-fill bar-anim" style={{ transform: `scaleX(${Math.round(sched.sessions.filter(s=> s.status==='done').length / sched.sessions.length * 100) / 100})` }} />
               </div>
               <p className="text-[11px] text-ink3 mt-1 tabular-nums">{sched.sessions.filter(s=> s.status==='done').length} of {sched.sessions.length} programme sessions done</p>
             </div>
@@ -318,7 +337,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
                   return (
                     <li key={`rest-${i}`} className="flex items-center gap-2 px-3 py-2 text-sm">
                       <span className="text-ink3 tabular-nums w-14 shrink-0 text-xs">{b.sets}× {b.reps}</span>
-                      <span className="font-medium truncate">{ex?.name || b.exerciseId}</span>
+                      <span className="font-medium min-w-0 break-words">{ex?.name || b.exerciseId}</span>
                       <span className="ml-auto text-xs text-ink3 shrink-0">{b.loadHint}</span>
                     </li>
                   );
@@ -383,7 +402,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
       </section>
     ) : (
       <section className="px-4 pt-5" aria-label="No program scheduled">
-        <div className="rounded-2xl border border-line bg-surface p-4 space-y-3">
+        <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
           <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight">{prog ? 'Program complete' : 'No program scheduled'}</h2>
           <p className="text-sm text-ink3">{prog ? 'You finished every scheduled session — pick your next program in Train.' : 'Pick a program in Train — it becomes a dated schedule so you always know what’s next.'}</p>
           {sched && <NextBlockFromEdits schedule={sched} store={store} setStore={setStore} />}
@@ -393,6 +412,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     )}
 
     <div className="px-4 py-5 space-y-3">
+      {resumeMsg && <p role="status" className="text-[11px] text-ink2 leading-snug">{resumeMsg}</p>}
       <button type="button" onClick={()=> setQuickOpen(true)} data-testid="quick-workout-open"
         className="btn btn-ghost w-full min-h-11 rounded-lg text-xs font-bold">+ Quick workout — log something unplanned</button>
       {quickOpen && <Suspense fallback={null}><QuickWorkoutSheet store={store} onClose={()=> setQuickOpen(false)} onStart={(session)=> { setQuickOpen(false); onStartSession(session); }} /></Suspense>}
@@ -417,16 +437,16 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           "Skip" marks the row done-with-skip so the programme moves on;
           "Replan" folds missed sessions forward in order. Nothing silently
           rearranges the programme. ── */}
-      {recovery.needed && (
+      {!pause.paused && recovery.needed && (
         <div className="rounded-xl border border-review/30 bg-reviewsoft px-3 py-3 space-y-2">
           <p className="text-xs font-bold text-review">{recovery.missedSessions.length === 1 ? `You missed ${recovery.missedSessions[0].title}${recovery.missedSessions[0].dateISO ? ` (${recovery.missedSessions[0].dateISO})` : ''}.` : `${recovery.missedSessions.length} sessions are overdue.`}</p>
           <p className="text-[11px] text-ink3">Missing sessions is data, not failure. Choose how to move on — nothing doubles up and nothing is “made up” with a brutal workout.</p>
           <div className="flex flex-wrap gap-2">
             {recovery.missedSessions.length === 1 && (
-              <button onClick={()=> onStartSession(recovery.missedSessions[0])} className="btn btn-primary min-h-10 rounded-lg px-3 text-xs">Do it today</button>
+              <button onClick={()=> onStartSession(recovery.missedSessions[0])} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Do it today</button>
             )}
-            <button onClick={applyReplan} className="btn btn-secondary min-h-10 rounded-lg px-3 text-xs">Replan this week</button>
-            <button onClick={skipMissed} className="btn btn-secondary min-h-10 rounded-lg px-3 text-xs">Skip and continue</button>
+            <button onClick={applyReplan} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Replan this week</button>
+            <button onClick={skipMissed} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Skip and continue</button>
           </div>
           <p className="text-[11px] text-ink3">{recovery.recommendation}</p>
         </div>
@@ -436,7 +456,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           decision, in the order the spec asks for — what changed, why, and
           what happens next. Everything below renders `coach`; no new engine
           calls, no invented reasons. One card, divided — not four. ── */}
-      {heroSession && <div className="rounded-xl border border-line bg-surface divide-y divide-line">
+      {heroSession && !pause.paused && <div className="rounded-xl border border-line bg-surface divide-y divide-line">
       {heroSession && (
         <section className="p-3 space-y-2" aria-label="What's different">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">What's different</p>
@@ -562,12 +582,11 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           when recovery is needed the recovery card carries the guidance —
           showing it again here would be duplicated advice. This card earns
           its place on rest days and programme-complete states only. ── */}
-      {!today && !recovery.needed && (
+      {!pause.paused && !today && !recovery.needed && (
         <section className="rounded-xl border border-line bg-surface p-3 flex items-center gap-3" aria-label="Suggested next step">
-          <span aria-hidden className="text-base">🧭</span>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Next best action</p>
-            <p className="text-sm font-bold truncate">{nba.title}</p>
+            <p className="text-sm font-bold break-words">{nba.title}</p>
             <p className="text-xs text-ink3">{nba.detail}</p>
           </div>
         </section>
@@ -579,7 +598,6 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
       {backupRecency.overdue && (
         <section className="rounded-xl border border-review/40 bg-reviewsoft p-3" aria-label="Backup overdue">
           <div className="flex items-start gap-3">
-            <span aria-hidden className="text-base">💾</span>
             <div className="min-w-0 flex-1">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Backup overdue</p>
               <p className="text-sm font-bold">{backupRecencyLabel(backupRecency)}</p>
@@ -610,7 +628,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
         <summary className="cursor-pointer p-4 flex items-start justify-between gap-3">
           <span className="min-w-0">
             <span className="block text-[11px] font-bold uppercase tracking-wider text-ink3">Scheduled training</span>
-            {prog && <span className="block text-sm font-semibold truncate">{prog.tagline}</span>}
+            {prog && <span className="block text-sm font-semibold break-words">{prog.tagline}</span>}
             {sched && (
               <span className="block text-[11px] text-ink3 mt-0.5">{adherence.toDateRate == null ? 'No sessions due yet' : `${Math.round(adherence.toDateRate * 100)}% adherence so far`} • {adherence.missed} missed • {adherence.upcoming} upcoming</span>
             )}
@@ -632,8 +650,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           Progress. Hidden in simple mode (essentials-first display gate). */}
       {!simple && (
       <button onClick={onOpenProgress} className="w-full min-h-11 rounded-xl border border-line bg-surface px-3 flex items-center gap-2 text-left text-xs">
-        <span aria-hidden>📊</span>
-        <span className="min-w-0 flex-1 truncate"><span className="font-bold">Level & strength trends</span> <span className="text-ink3">— habits earn XP; strength only when sessions show it</span></span>
+        <span className="min-w-0 flex-1 break-words"><span className="font-bold">Level & strength trends</span> <span className="text-ink3">— habits earn XP; strength only when sessions show it</span></span>
         <span aria-hidden className="text-ink3">›</span>
       </button>
       )}
@@ -666,7 +683,6 @@ function DayNote({ store, setStore, session }){
   );
   return (
     <button type="button" onClick={()=> { setText(note); setEditing(true); }} data-testid="day-note" className="-mx-1 px-1 min-h-11 flex items-center gap-1.5 text-left text-[11px] text-ink2 rounded-lg">
-      <span aria-hidden>📝</span>
       <span className={note ? '' : 'text-ink3 underline underline-offset-2'}>{note || 'Add a note for this day'}</span>
     </button>
   );

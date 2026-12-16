@@ -27,7 +27,7 @@ export default function AppearanceAccessibilitySettings({ store, setStore }){
             const active = resolveExperience(prefs) === level;
             return (
               <button key={level} onClick={()=> setPreference(experiencePatch(level))} aria-pressed={active}
-                className={`flex-1 min-h-10 rounded-lg border px-2 py-1.5 text-xs ${active ? 'bg-ink text-bg border-ink font-bold' : 'bg-surface border-line text-ink3'}`}>
+                className={`flex-1 min-h-11 rounded-lg border px-2 py-1.5 text-xs ${active ? 'bg-ink text-bg border-ink font-bold' : 'bg-surface border-line text-ink3'}`}>
                 <span className="block font-bold">{EXPERIENCE_INFO[level].label}</span>
                 <span className={`block text-[10px] leading-snug ${active ? 'text-bg/80' : 'text-ink3'}`}>{EXPERIENCE_INFO[level].hint}</span>
               </button>
@@ -43,7 +43,7 @@ export default function AppearanceAccessibilitySettings({ store, setStore }){
             const active = (prefs.theme ?? null) === option.id;
             return (
               <button key={option.label} onClick={()=> setPreference({ theme:option.id })} aria-pressed={active}
-                className={`flex-1 min-h-10 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>
+                className={`flex-1 min-h-11 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>
                 {option.label}
               </button>
             );

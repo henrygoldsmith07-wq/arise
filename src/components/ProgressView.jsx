@@ -1,7 +1,7 @@
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import JargonHelp from './JargonHelp.jsx';
 import { useDialogs } from './Dialog.jsx';
-import { trainedDays, monthGrid, shiftMonth } from '../lib/trainingCalendar.js';
+import { sessionsByDay, monthGrid, shiftMonth } from '../lib/trainingCalendar.js';
 import { buildQuickSession } from '../lib/quickWorkout.js';
 import { deriveXp } from '../lib/xp.js';
 const CoachPanel = lazy(() => import('./CoachPanel.jsx'));
@@ -331,7 +331,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
       {dialogs.node}
       {/* ── Empty state teaches and leads somewhere — never an empty dashboard ── */}
       {!history.length && (
-        <section className="rounded-xl border border-line bg-surface p-4 space-y-2" aria-label="Getting started">
+        <section className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Getting started">
           <p className="text-lg font-black tracking-tight">Complete your first workout to start measuring progress.</p>
           <p className="text-xs text-ink3">Arise measures what you actually do: strength trends need a few comparable sessions, consistency compares against your own programme, and every claim comes with its evidence. Nothing here scores you against anyone else.</p>
           {onStart && <button onClick={onStart} className="btn btn-primary min-h-11 rounded-lg px-4">Start workout</button>}
@@ -422,7 +422,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
               <ul className="mt-1.5 space-y-1.5">
                 {plateauRows.map(row=> (
                   <li key={row.exerciseId} className="flex items-baseline gap-2 text-xs">
-                    <span className="font-bold text-ink truncate">{EXERCISE_BY_ID[row.exerciseId]?.name || row.exerciseId}</span>
+                    <span className="min-w-0 font-bold text-ink break-words">{EXERCISE_BY_ID[row.exerciseId]?.name || row.exerciseId}</span>
                     <span className={`ml-auto shrink-0 text-[10px] font-bold uppercase tracking-wide ${row.result.kind === 'genuine' ? 'text-review' : 'text-ink3'}`}>{stallKindLabel(row.result.kind)}</span>
                   </li>
                 ))}
@@ -453,7 +453,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
                 return (
                   <div key={row.exerciseId} className="rounded-lg bg-surface2 px-3 py-2.5">
                     <div className="flex items-center gap-2">
-                      <p className="text-xs font-bold truncate">{ex?.name || row.exerciseId}</p>
+                      <p className="min-w-0 text-xs font-bold break-words">{ex?.name || row.exerciseId}</p>
                       <span className={`ml-auto text-[10px] font-bold uppercase tracking-wide ${row.result.kind === 'genuine' ? 'text-review' : 'text-ink3'}`}>{stallKindLabel(row.result.kind)}</span>
                     </div>
                     <p className="text-[11px] mt-1">{row.result.reason}</p>
@@ -528,10 +528,9 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {/* ── Next best action: one piece of guidance, never a nag ── */}
       <section className="rounded-xl border border-line bg-surface p-3 flex items-center gap-3" aria-label="Suggested next step">
-        <span aria-hidden className="text-base">🧭</span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Next best action</p>
-          <p className="text-sm font-bold truncate">{nba.title}</p>
+          <p className="text-sm font-bold break-words">{nba.title}</p>
           <p className="text-xs text-ink3">{nba.detail}</p>
         </div>
       </section>
@@ -544,7 +543,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
         </div>
         {milestones.next ? (
           <>
-            <div className="h-1.5 rounded-full bg-surface2 overflow-hidden"><div className="h-full bg-ink transition-all" style={{ width: `${milestones.pctToNext}%` }} /></div>
+            <div className="h-1.5 rounded-full bg-surface2 overflow-hidden"><div className="h-full w-full origin-left bg-ink bar-anim" style={{ transform: `scaleX(${milestones.pctToNext/100})` }} /></div>
             <p className="text-xs text-ink3">{milestones.toNext} more to “{milestones.next.emoji} {milestones.next.label}”</p>
           </>
         ) : <p className="text-xs text-ink3">Every milestone on the ladder — remarkable consistency.</p>}
@@ -575,7 +574,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
         )}
         {store.activeSchedule && <p className="text-[11px] text-ink3">Programme: {programmeAdherence.completed} completed • {programmeAdherence.missed} missed • {programmeAdherence.upcoming} upcoming. Future sessions do not lower the rate yet.</p>}
         {store.activeSchedule && programmeAdherence.missed > 0 && <p className="text-xs text-ink2 bg-reviewsoft rounded-lg px-3 py-2">Missed sessions are recoverable in order. Open Today to re-plan the schedule rather than doubling the next workout.</p>}
-        {history.length > 0 && <TrainingCalendar history={history} today={today} />}
+        {history.length > 0 && <TrainingCalendar history={history} unitsPref={unitsPref} onRepeat={onRepeat} today={today} />}
       </section>
 
       {/* ── Monthly digest: last month, facts only ── */}
@@ -596,9 +595,9 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
       <div className="rounded-xl border border-line bg-surface p-3 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
         <div className="w-11 h-11 rounded-lg bg-ink text-bg grid place-items-center font-display text-xl font-bold shrink-0">{xp.level}</div>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold truncate">Arise Level {xp.level} — {xp.title}</p>
+          <p className="text-sm font-bold break-words">Arise Level {xp.level} — {xp.title}</p>
           <p className="text-xs text-ink3">{xp.xpIntoLevel}/{xp.xpForNext} XP to level {xp.level + 1} • {history.length} sessions {adherence.total ? `• ${adherence.done}/${adherence.total} planned done` : ''}</p>
-          <div className="ascent-track mt-2 h-2.5 max-w-48" role="progressbar" aria-label={`Progress to level ${xp.level + 1}`} aria-valuemin={0} aria-valuemax={xp.xpForNext} aria-valuenow={xp.xpIntoLevel}><div className="ascent-fill bar-anim" style={{width:`${xp.progressPct}%`}} /></div>
+          <div className="ascent-track mt-2 h-2.5 max-w-48" role="progressbar" aria-label={`Progress to level ${xp.level + 1}`} aria-valuemin={0} aria-valuemax={xp.xpForNext} aria-valuenow={xp.xpIntoLevel}><div className="ascent-fill bar-anim" style={{transform:`scaleX(${xp.progressPct/100})`}} /></div>
           <p className="text-[11px] text-ink3 mt-1">{xp.framing}</p>
         </div>
         <div className="col-span-2 flex gap-4 text-xs border-t border-line pt-2">
@@ -713,9 +712,9 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
             <ul className="mt-1 space-y-1">
               {imbalance.lifts.slice(0, 4).map(([name, v])=> (
                 <li key={name} className="flex items-center gap-2 text-xs">
-                  <span className="w-24 font-semibold truncate">{name}</span>
-                  <span className="tabular-nums text-ink2">{v.left} L / {v.right} R</span>
-                  <span className="ml-auto text-ink3">{v.imbalancePct}% — weak {v.weaker}</span>
+                  <span className="min-w-0 flex-1 font-semibold break-words">{name}</span>
+                  <span className="shrink-0 tabular-nums text-ink2">{v.left} L / {v.right} R</span>
+                  <span className="ml-auto shrink-0 text-ink3">{v.imbalancePct}% — weak {v.weaker}</span>
                 </li>
               ))}
             </ul>
@@ -765,7 +764,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
         <div className="flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold">Exercise history</h3>
           {!!exerciseOptions.length && (
-            <select value={exerciseId || ''} onChange={e=> setSelectedExerciseId(e.target.value)} className="max-w-[58%] rounded-lg border border-line bg-surface2 px-2 py-2 text-xs font-semibold">
+            <select value={exerciseId || ''} onChange={e=> setSelectedExerciseId(e.target.value)} className="max-w-[58%] min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs font-semibold">
               {exerciseOptions.map(id=> <option key={id} value={id}>{EXERCISE_BY_ID[id]?.name || id}</option>)}
             </select>
           )}
@@ -1020,7 +1019,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
             <button
               type="button"
               onClick={()=> { setExperimentFormOpen(o=> !o); setExperimentMsg(null); }}
-              className="ml-auto text-[11px] font-bold underline underline-offset-2"
+              className="ml-auto text-[11px] font-bold underline underline-offset-2 min-h-11 px-2 inline-flex items-center"
               data-testid="experiment-new"
             >{experimentFormOpen ? 'Close' : '+ New'}</button>
           ) : <span className="ml-auto text-[11px] text-ink3">Your own A/B test, tracked honestly</span>}
@@ -1039,7 +1038,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
           <div className="mt-2 rounded-lg bg-surface2 px-3 py-2" data-testid="experiment-suggestion">
             <p className="text-xs font-bold">Suggested next: {experimentSuggestion.name}</p>
             <p className="text-[11px] text-ink2 mt-0.5">{experimentSuggestion.question}</p>
-            <button type="button" onClick={()=> setExperimentFormOpen(true)} className="mt-1.5 text-[11px] font-bold underline underline-offset-2">Set it up</button>
+            <button type="button" onClick={()=> setExperimentFormOpen(true)} className="mt-1.5 text-[11px] font-bold underline underline-offset-2 min-h-11 px-1 inline-flex items-center">Set it up</button>
           </div>
         ) : null}
         {!experimentEvaluations.length && !experimentSuggestion ? (
@@ -1056,7 +1055,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
               return (
                 <li key={experiment.id} className="rounded-lg bg-surface2 px-3 py-2">
                   <div className="flex items-center gap-2">
-                    <p className="text-xs font-bold truncate">{experiment.name}</p>
+                    <p className="min-w-0 text-xs font-bold break-words">{experiment.name}</p>
                     <span className={`ml-auto shrink-0 text-[10px] font-bold px-2 py-0.5 rounded-full border ${experiment.status === 'completed' ? 'border-success text-success' : 'border-line text-ink3'}`}>{statusLabel}</span>
                   </div>
                   <p className="text-[11px] text-ink2 mt-0.5">{experiment.question}</p>
@@ -1100,27 +1099,32 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 // exactly when it already runs its evaluation. (max-h-80 scroll kept.)
 const HISTORY_PAGE = 15;
 
-function SessionHistoryList({ history, unitsPref = 'kg', onRepeat = null }){
+function SessionHistoryList({ history, loadHistory, unitsPref = 'kg', onRepeat = null }){
   const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE);
   const visible = useMemo(()=> [...history].slice(-visibleCount).reverse(), [history, visibleCount]);
   const remaining = Math.max(0, history.length - visibleCount);
   return (
     <div>
-      <p className="text-[11px] text-ink3 mt-1" role="status">Showing {visible.length} of {history.length} sessions</p>
+      {(!loadHistory || remaining > 0) && <p className="text-[11px] text-ink3 mt-1" role="status">Showing {visible.length} of {history.length} sessions</p>}
       <ul className="mt-2 space-y-2 max-h-80 overflow-auto pr-1">
         {visible.map(h=> (
-          <li key={h.id} className="relative rounded-lg bg-surface2 px-3 py-2">
+          <li key={h.id} className="relative flow-root rounded-lg bg-surface2 px-3 py-2">
             {onRepeat && (h.blocks || []).length > 0 && (
-              <button type="button" onClick={()=> { const session = buildQuickSession({ exerciseIds: [...new Set(h.blocks.map(b=> b.exerciseId))], history, ...(h.title ? { title: h.title } : {}) }); if(session) onRepeat(session); }}
+              <button type="button" onClick={()=> { const session = buildQuickSession({ exerciseIds: [...new Set(h.blocks.map(b=> b.exerciseId))], history: loadHistory || history, ...(h.title ? { title: h.title } : {}) }); if(session) onRepeat(session); }}
                 aria-label={`Repeat ${h.title || 'workout'} from ${h.dateISO}`} className="float-right ml-2 min-h-11 rounded-full border border-line bg-surface px-3 text-xs font-bold">Repeat</button>
             )}
-            <p className="text-sm font-bold">{h.title} <span className="text-xs text-ink3">• {h.dateISO}{h.week != null && h.day != null ? ` • W${h.week} D${h.day}` : ''}{h.gym ? ` • ${h.gym}` : ''}</span></p>
-            <p className="text-xs text-ink3">{h.blocks.map(b=> `${EXERCISE_BY_ID[b.exerciseId]?.name || b.exerciseId}: ${b.sets.map(s=> `${s.reps}${s.weightKg?`@${fmtWeight(s.weightKg, unitsPref)}`:''}${s.side?` ${s.side}`:''}${s.rom?` ${s.rom}`:''}`).join(', ')}`).join(' • ')}</p>
+            <p className="text-sm font-bold">{h.title || 'Workout'} <span className="text-xs text-ink3">• {h.dateISO}{h.week != null && h.day != null ? ` • W${h.week} D${h.day}` : ''}{h.gym ? ` • ${h.gym}` : ''}</span></p>
+            {h.blocks.map((b, i)=> (
+              <p key={i} className="text-xs text-ink3 mt-1 break-words">
+                <span className="font-bold text-ink2">{EXERCISE_BY_ID[b.exerciseId]?.name || b.exerciseId}</span>{' '}
+                {b.sets.map(s=> `${s.reps}${s.weightKg ? ` @ ${fmtWeight(s.weightKg, unitsPref)}` : ''}${s.side ? ` ${s.side}` : ''}${s.rom ? ` ${s.rom}` : ''}`).join(', ')}
+              </p>
+            ))}
           </li>
         ))}
       </ul>
       {remaining > 0 && (
-        <button onClick={()=> setVisibleCount(c=> c + HISTORY_PAGE)} className="mt-2 w-full btn btn-secondary min-h-10 rounded-lg text-xs font-bold">
+        <button onClick={()=> setVisibleCount(c=> c + HISTORY_PAGE)} className="mt-2 w-full btn btn-secondary min-h-11 rounded-lg text-xs font-bold">
           Load {Math.min(HISTORY_PAGE, remaining)} older sessions ({remaining} hidden)
         </button>
       )}
@@ -1130,23 +1134,41 @@ function SessionHistoryList({ history, unitsPref = 'kg', onRepeat = null }){
 
 // Training calendar (Hevy/Strong-style): the days you trained, a month at a
 // time. Read-only; history stays the source of truth.
-function TrainingCalendar({ history, today }){
-  const days = useMemo(()=> trainedDays(history), [history]);
+function TrainingCalendar({ history, today, unitsPref, onRepeat }){
+  const [selected, select] = useState(null);
+  const days = useMemo(()=> sessionsByDay(history), [history]);
   const [ym, setYm] = useState(()=> ({ year: Number(String(today).slice(0, 4)), month: Number(String(today).slice(5, 7)) }));
+  const weekdays = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const dates = monthGrid(ym.year, ym.month).flat();
+  const sessions = days.get(selected);
+  function move(n){
+    select(null);
+    setYm(shiftMonth(ym, n));
+  }
   const title = new Date(Date.UTC(ym.year, ym.month - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <div className="pt-1" data-testid="training-calendar">
       <div className="flex items-center gap-1">
-        <button type="button" onClick={()=> setYm(shiftMonth(ym, -1))} aria-label="Previous month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">‹</button>
-        <p className="flex-1 text-center text-xs font-bold">{title}</p>
-        <button type="button" onClick={()=> setYm(shiftMonth(ym, 1))} aria-label="Next month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">›</button>
+        <button type="button" onClick={()=> move(-1)} aria-label="Previous month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">‹</button>
+        <p aria-live="polite" className="flex-1 text-center text-xs font-bold">{title}</p>
+        <button type="button" onClick={()=> move(1)} aria-label="Next month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">›</button>
       </div>
-      <div className="mt-1 grid grid-cols-7 gap-1" role="list" aria-label={`Training days in ${title}`}>
-        {monthGrid(ym.year, ym.month).flat().map((d, i)=> d ? (
-          <span key={d} role="listitem" aria-label={`${d}${days.has(d) ? ', trained' : ''}`}
-            className={`h-7 grid place-items-center rounded-md text-[11px] tabular-nums ${days.has(d) ? 'bg-success/25 text-ink font-bold' : 'text-ink3'} ${d === today ? 'ring-1 ring-ink' : ''}`}>{Number(d.slice(8))}</span>
-        ) : <span key={`x${i}`} aria-hidden />)}
+      <p className="text-xs text-ink3 text-center" role="status">
+        {sessions ? `${sessions.length} session${sessions.length === 1 ? '' : 's'} on ${Number(selected.slice(8))} ${title}` : dates.some(d=> days.has(d)) ? 'Choose a training day to see your sets.' : 'No sessions logged this month.'}
+      </p>
+      <div className="training-month mt-2">
+        <div className="training-days grid grid-cols-7 text-center text-xs tabular-nums">
+          {weekdays.map(day=> <span key={day} aria-hidden className="text-ink3">{day}</span>)}
+          {dates.map((d, i)=> days.has(d) ? (
+            <button key={d} type="button" aria-label={`${d}, trained`} aria-pressed={selected === d}
+              onClick={()=> select(selected === d ? null : d)}
+              className={`min-h-11 min-w-11 rounded-lg font-bold underline underline-offset-4 ${selected === d ? 'bg-ink text-surface' : 'bg-success/25 text-ink'} ${d === today ? 'ring-1 ring-ink' : ''}`}>
+              <span className="compact-weekday">{weekdays[i % 7]} </span>{Number(d.slice(8))}
+            </button>
+          ) : <span key={i} className={`grid place-items-center text-ink3 ${d && d === today ? 'ring-1 ring-ink rounded-lg' : ''}`}>{d && Number(d.slice(8))}</span>)}
+        </div>
       </div>
+      {sessions && <SessionHistoryList key={selected} history={sessions} loadHistory={history} unitsPref={unitsPref} onRepeat={onRepeat} />}
     </div>
   );
 }
@@ -1179,7 +1201,7 @@ function ExperimentForm({ history = [], exerciseOptions = [], initial = null, on
               key={preset.id}
               type="button"
               onClick={()=> { setName(preset.label); setQuestion(preset.question); setMetric(preset.metric || 'strength'); }}
-              className="rounded-full border border-line bg-surface px-2.5 py-1.5 text-[10px] font-bold text-ink2 hover:border-ink3 min-h-8"
+              className="rounded-full border border-line bg-surface px-2.5 py-1.5 text-[10px] font-bold text-ink2 hover:border-ink3 min-h-11"
             >{preset.label}</button>
           ))}
         </div>
@@ -1221,8 +1243,8 @@ function ExperimentForm({ history = [], exerciseOptions = [], initial = null, on
       </div>
       {!hasHistory ? <p className="text-[11px] text-ink3">Log at least one session first — the baseline comes from history that already exists.</p> : null}
       <div className="flex gap-3">
-        <button type="submit" disabled={!canSubmit} className="btn btn-primary min-h-10 rounded-lg px-4 text-xs font-bold disabled:opacity-50" data-testid="experiment-submit">Start experiment</button>
-        <button type="button" onClick={onCancel} className="text-[11px] font-bold underline underline-offset-2">Never mind</button>
+        <button type="submit" disabled={!canSubmit} className="btn btn-primary min-h-11 rounded-lg px-4 text-xs font-bold disabled:opacity-50" data-testid="experiment-submit">Start experiment</button>
+        <button type="button" onClick={onCancel} className="text-[11px] font-bold underline underline-offset-2 min-h-11 px-2 inline-flex items-center">Never mind</button>
       </div>
     </form>
   );

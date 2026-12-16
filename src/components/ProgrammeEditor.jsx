@@ -204,7 +204,7 @@ export default function ProgrammeEditor({ store, setStore, availableEquipment = 
           <section key={day.key} role="tabpanel" aria-label={day.title} data-testid={`programme-day-${day.key}`} className="rounded-xl bg-surface2 p-3 space-y-2">
             <div className="flex items-center gap-2">
               <div className="min-w-0">
-                <h4 className="text-base font-black truncate">{day.title}</h4>
+                <h4 className="text-base font-black break-words">{day.title}</h4>
                 <p className="text-[11px] text-ink3">{day.upcoming} upcoming session{day.upcoming === 1 ? '' : 's'}{day.renamed ? ` · was ${day.templateTitle}` : ''}</p>
               </div>
               {day.edited && <span className={`${EDITED} ml-auto`}>Edited</span>}

@@ -376,6 +376,66 @@ export function replanSchedule(schedule, history = [], { today = isoToday(), spa
   };
 }
 
+// ── Programme pause ─────────────────────────────────────────────────────────
+// A pause is a dated promise to yourself, not a rearrangement: sessions keep
+// their ids, order and prescriptions, nothing is marked missed while paused,
+// and resuming folds any overdue sessions forward through the same
+// replanSchedule the missed-session card uses. Ladder (a premium coach-led
+// rival) offers no pause at all; Fitbod's public guidance is "miss a workout,
+// adapt, no need to catch up". This is the smallest honest version of that.
+
+export const PAUSE_WEEKS = Object.freeze([1, 2, 4]);
+
+/** Active pause state for a schedule on `today` (expired pauses read as over). */
+export function programmePauseState(schedule, today = isoToday()){
+  const until = schedule?.pausedUntilISO || null;
+  const paused = Boolean(until && String(until) > String(today));
+  return {
+    paused,
+    pausedAtISO: schedule?.pausedAtISO || null,
+    pausedUntilISO: paused ? until : null,
+  };
+}
+
+/** Pause for `weeks` (clamped to PAUSE_WEEKS). Returns a new schedule. */
+export function pauseProgramme(schedule, { weeks = 1, today = isoToday() } = {}){
+  if(!schedule?.sessions?.length) return { schedule, changed: false, reason: 'No active schedule to pause.' };
+  const w = PAUSE_WEEKS.includes(Number(weeks)) ? Number(weeks) : 1;
+  const until = addDays(today, w * 7);
+  return {
+    schedule: {
+      ...schedule,
+      pausedAtISO: today,
+      pausedUntilISO: until,
+      rev: (Number(schedule.rev) >= 0 ? Number(schedule.rev) : 0) + 1,
+      updatedAt: new Date().toISOString(),
+    },
+    changed: true,
+    reason: `Paused until ${until}.`,
+  };
+}
+
+/**
+ * Resume now: clear the pause marker, then fold overdue sessions forward
+ * with replanSchedule so the programme order and spacing survive. Done
+ * sessions (and their history) are never touched by either step.
+ */
+export function resumeProgramme(schedule, history = [], { today = isoToday() } = {}){
+  if(!schedule) return { schedule, changed: false, moved: [], reason: 'No active schedule.' };
+  const cleared = { ...schedule };
+  delete cleared.pausedAtISO;
+  delete cleared.pausedUntilISO;
+  const result = replanSchedule(cleared, history, { today });
+  return {
+    schedule: result.schedule,
+    changed: result.changed || Boolean(schedule.pausedUntilISO),
+    moved: result.moved,
+    reason: result.changed
+      ? `Welcome back — ${result.reason}`
+      : 'Welcome back — your programme continues as planned.',
+  };
+}
+
 export function blockDurationMinutes(block, config = null){
   const cfg = resolveArisePriors(config).programming.shortWorkout;
   const timed = parseTimeMinutes(block.reps);

@@ -44,7 +44,7 @@ export default function TeachingPanel({ exerciseId, variant = 'dialog' }){
         <div className="flex items-center gap-3">
           <ExerciseIllustration exerciseId={t.id} size="sm" />
           <div className="min-w-0">
-            <p className="text-sm font-bold truncate">{t.name}</p>
+            <p className="text-sm font-bold break-words">{t.name}</p>
             <p className="text-[11px] text-ink3">{t.muscle} · {t.level}</p>
           </div>
           <button ref={a11y.closeRef} onClick={()=> setOpen(false)} aria-label="Close how to do it" className="ml-auto w-11 h-11 grid place-items-center rounded-full border border-line">✕</button>

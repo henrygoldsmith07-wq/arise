@@ -102,7 +102,8 @@ describe('More surface: Advanced disclosure keeps research/diagnostics out of th
 
   it('search jump opens the Advanced gate before scrolling', ()=>{
     assert.match(more, /closest\?\.\('details'\)/, 'jumpToSetting opens the enclosing details');
-    assert.match(more, /el\.scrollIntoView/);
+    assert.match(more, /scrollIntoViewWithReducedMotion\(el/, 'jump scrolls via the reduced-motion helper, never raw smooth');
+    assert.ok(!more.includes("el.scrollIntoView({ behavior:'smooth'"));
     assert.match(more, /settings-flash/);
   });
 });

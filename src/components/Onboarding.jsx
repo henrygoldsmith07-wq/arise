@@ -263,8 +263,8 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
           <div className="flex flex-wrap gap-1.5">
             {EQUIPMENT_PRESETS.map(preset=> (
               <button key={preset.id} onClick={()=> setEquipment([...preset.equipment])} type="button"
-                className="rounded-full border border-line bg-surface2 px-2.5 py-1 text-[11px] font-bold text-ink3 hover:border-ink3 hover:text-ink min-h-8">
-                <span aria-hidden>{preset.icon}</span> {preset.label}
+                className="rounded-full border border-line bg-surface2 px-2.5 py-1 text-[11px] font-bold text-ink3 hover:border-ink3 hover:text-ink min-h-11">
+                {preset.label}
               </button>
             ))}
           </div>
@@ -280,7 +280,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               <label key={eq.id} className={`check-control relative flex items-center gap-2 rounded-xl border p-3 cursor-pointer ${equipment.includes(eq.id) ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>
                 <input type="checkbox" checked={equipment.includes(eq.id)} onChange={()=> toggleEq(eq.id)} />
                 <span aria-hidden className="check-mark" />
-                <span className="text-sm font-semibold"><span aria-hidden>{eq.icon}</span> {eq.label}</span>
+                <span className="text-sm font-semibold">{eq.label}</span>
               </label>
             ))}
           </div>
@@ -300,7 +300,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             <p className="text-xs font-bold uppercase tracking-wider text-ink3">Your level</p>
             <div className="mt-2 flex gap-2">
               {LEVELS.map(l=> (
-                <button key={l} onClick={()=> setLevel(l)} className={`flex-1 min-h-10 rounded-lg border text-sm font-bold ${level===l ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{l}</button>
+                <button key={l} onClick={()=> setLevel(l)} className={`flex-1 min-h-11 rounded-lg border text-sm font-bold ${level===l ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{l}</button>
               ))}
             </div>
           </div>
@@ -308,7 +308,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             <p className="text-xs font-bold uppercase tracking-wider text-ink3">Days per week</p>
             <div className="mt-2 flex gap-2">
               {[2,3,4,5].map(n=> (
-                <button key={n} onClick={()=> setDays(n)} className={`flex-1 min-h-10 rounded-lg border text-sm font-bold ${days===n ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{n}×</button>
+                <button key={n} onClick={()=> setDays(n)} className={`flex-1 min-h-11 rounded-lg border text-sm font-bold ${days===n ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{n}×</button>
               ))}
             </div>
             <p className="text-xs text-ink3 mt-2">Used to rank programs. Your schedule still follows the program you pick in Train.</p>
@@ -317,7 +317,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             <p className="text-xs font-bold uppercase tracking-wider text-ink3">Time per session</p>
             <div className="mt-2 grid grid-cols-4 gap-2">
               {[20,30,45,60].map(n=> (
-                <button key={n} onClick={()=> setMinutes(n)} className={`min-h-10 rounded-lg border text-sm font-bold ${minutes===n ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{n} min</button>
+                <button key={n} onClick={()=> setMinutes(n)} className={`min-h-11 rounded-lg border text-sm font-bold ${minutes===n ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{n} min</button>
               ))}
             </div>
             <p className="text-xs text-ink3 mt-2">Shorter caps preserve the highest-value blocks and reduce sets when needed.</p>
@@ -359,12 +359,12 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               </div>
               <div className="flex gap-2">
                 {[20,15,0].map(weight=> (
-                  <button key={weight} onClick={()=> setBarWeightKg(weight)} className={`flex-1 min-h-9 rounded-lg border text-xs font-bold ${barWeightKg===weight ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{weight ? `${weightInputValue(weight, unit)} ${unit} bar` : 'No fixed bar'}</button>
+                  <button key={weight} onClick={()=> setBarWeightKg(weight)} className={`flex-1 min-h-11 rounded-lg border text-xs font-bold ${barWeightKg===weight ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}>{weight ? `${weightInputValue(weight, unit)} ${unit} bar` : 'No fixed bar'}</button>
                 ))}
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {DEFAULT_PLATE_DENOMINATIONS_KG.map(kg=> (
-                  <button key={kg} onClick={()=> togglePlate(kg)} aria-pressed={plateDenominationsKg.includes(kg)} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${plateDenominationsKg.includes(kg) ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink3'}`}>{weightInputValue(kg, unit)} {unit}</button>
+                  <button key={kg} onClick={()=> togglePlate(kg)} aria-pressed={plateDenominationsKg.includes(kg)} className={`rounded-full border px-2.5 py-1 text-[11px] font-bold min-h-11 ${plateDenominationsKg.includes(kg) ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink3'}`}>{weightInputValue(kg, unit)} {unit}</button>
                 ))}
               </div>
             </div>
@@ -378,7 +378,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             <div className="rounded-lg bg-surface2 p-3 space-y-1.5">
               <label htmlFor="onboarding-dumbbells" className="text-xs font-bold">Your dumbbell weights ({unit})</label>
               <input id="onboarding-dumbbells" value={dumbbellsInput} onChange={e=> setDumbbellsInput(e.target.value)} inputMode="decimal" placeholder={unit === 'lb' ? 'e.g. 10, 20, 30' : 'e.g. 5, 10, 15'}
-                className="w-full min-h-10 rounded-lg border border-line bg-surface px-3 text-sm" />
+                className="w-full min-h-11 rounded-lg border border-line bg-surface px-3 text-sm" />
               <p className="text-[11px] text-ink3">Comma-separated pairs. Dumbbell targets get rounded to weights you actually own.</p>
             </div>
           )}
@@ -386,7 +386,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             <div className="rounded-lg bg-surface2 p-3 space-y-1.5">
               <label htmlFor="onboarding-machine-increment" className="text-xs font-bold">Machine / cable increment ({unit})</label>
               <input id="onboarding-machine-increment" type="number" min="0.25" step="0.5" inputMode="decimal" value={machineIncrementInput} onChange={e=> setMachineIncrementInput(e.target.value)} placeholder={unit === 'lb' ? '5' : '2.5'}
-                className="w-full min-h-10 rounded-lg border border-line bg-surface px-3 text-sm" />
+                className="w-full min-h-11 rounded-lg border border-line bg-surface px-3 text-sm" />
               <p className="text-[11px] text-ink3">Enter the smallest stack jump on your machine — targets snap to real pin positions.</p>
               {(()=>{ const w = coarseStackWarning(toKg(machineIncrementInput)); return w ? (
                 <p role="status" data-testid="coarse-stack-warning" className="text-[11px] text-review font-semibold">A {weightInputValue(w.incrementKg, unit)} {unit} step is about {w.pct}% of a typical {weightInputValue(w.typicalLoadKg, unit)} {unit} upper-body load, so each progression would be a big jump. Arise will add reps first; add-on micro-plates ({weightInputValue(w.suggestedKg, unit)} {unit} or less) make smoother progress.</p>
@@ -432,7 +432,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
         <div className="px-6 pt-6 pb-3 border-b border-line">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold tracking-tight">{cur.title}</h2>
-            <button onClick={onClose} className="w-9 h-9 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close">✕</button>
+            <button onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close">✕</button>
           </div>
           <div className="mt-3 flex gap-1.5" aria-hidden>
             {steps.map((_,i)=> <span key={i} className={`h-1.5 flex-1 rounded-full ${i<=step ? 'bg-ink' : 'bg-line'}`} />)}
@@ -447,19 +447,24 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
           {step === 0 && onLoadDemo && (
             <p className="text-[11px] text-ink3 mt-1">
               Just looking?{' '}
-              <button onClick={onLoadDemo} className="underline font-bold text-ink">Explore with sample data</button> — a
+              <button onClick={onLoadDemo} className="underline font-bold text-ink min-h-11 px-1 inline-flex items-center">Explore with sample data</button> — a
               fully populated demo you can exit any time.
             </p>
           )}
         </div>
         <div className="flex-1 overflow-auto p-6">{cur.body}</div>
-        <div className="p-4 border-t border-line flex gap-2 bg-surface2">
-          <button disabled={step===0} onClick={()=> setStep(s=> Math.max(0,s-1))} className="btn btn-secondary flex-1 min-h-11 rounded-lg disabled:opacity-40">Back</button>
-          {step < steps.length-1 ? (
-            <button onClick={()=> setStep(s=> Math.min(steps.length-1,s+1))} className="btn btn-primary flex-1 min-h-11 rounded-lg">Next</button>
-          ) : (
-            <button onClick={complete} disabled={saving} aria-busy={saving} className="btn btn-primary flex-1 min-h-11 rounded-lg">Save & continue</button>
+        <div className="p-4 border-t border-line bg-surface2 space-y-2">
+          {step === steps.length-1 && (
+            <button onClick={complete} disabled={saving} className="btn btn-secondary w-full min-h-11 rounded-lg">Skip these — build my programme with sensible defaults</button>
           )}
+          <div className="flex gap-2">
+            <button disabled={step===0} onClick={()=> setStep(s=> Math.max(0,s-1))} className="btn btn-secondary flex-1 min-h-11 rounded-lg disabled:opacity-40">Back</button>
+            {step < steps.length-1 ? (
+              <button disabled={step===2 && !equipment.length} onClick={()=> setStep(s=> Math.min(steps.length-1,s+1))} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Next</button>
+            ) : (
+              <button onClick={complete} disabled={saving} aria-busy={saving} className="btn btn-primary flex-1 min-h-11 rounded-lg">Save & continue</button>
+            )}
+          </div>
         </div>
       </div>
     </div>

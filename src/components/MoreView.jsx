@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { downloadJson, portableCsv, deletionPreview, buildPartialExportPayload } from '../lib/export.js';
+import { MAX_IMPORT_BYTES } from '../lib/exportPolicy.js';
 import { applyImportPreview as applyImport, importAppCsv, previewBackupFile, previewBackupPayload } from '../services/restoreService.js';
 import { buildCoachExport, renderCoachMarkdown } from '../lib/coachExport.js';
 import { shareTextAsFile, saveBlob } from '../lib/nativeShare.js';
@@ -12,6 +13,7 @@ import { LOCATIONS, GOALS } from '../lib/data.js';
 import { setRestPreset } from '../lib/gymMode.js';
 import { EXERCISE_BY_ID } from '../lib/data.js';
 import { buildSupportBundle } from '../lib/supportDiagnostics.js';
+import { scrollIntoViewWithReducedMotion } from '../lib/a11y.js';
 import { buildSalvagePayload } from '../lib/salvageExport.js';
 import { dataLifecycleService } from '../services/dataLifecycleService.js';
 import {
@@ -84,7 +86,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
     if(!el) return;
     const gate = el.closest?.('details');
     if(gate) gate.open = true;
-    el.scrollIntoView({ behavior:'smooth', block:'start' });
+    scrollIntoViewWithReducedMotion(el, { behavior:'smooth', block:'start' });
     el.classList.add('settings-flash');
     setTimeout(()=> el.classList.remove('settings-flash'), 1800);
   };
@@ -130,6 +132,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   const onPickEncrypted = async (e)=>{
     const file = e.target.files?.[0];
     if(!file) return;
+    if(file.size > MAX_IMPORT_BYTES){ flashMsg('That file is larger than 5 MB — import refused before it was read.', 6000); e.target.value=''; return; }
     try{
       const bytes = new Uint8Array(await file.arrayBuffer());
       const pass = await dialogs.prompt({
@@ -250,6 +253,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   const onPickFile = async (e)=>{
     const file = e.target.files?.[0];
     if(!file) return;
+    if(file.size > MAX_IMPORT_BYTES){ flashMsg('That file is larger than 5 MB — import refused before it was read.', 6000); e.target.value=''; return; }
     const text = await file.text();
     e.target.value='';
     try{
@@ -287,6 +291,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   const onPickAppCsv = async (e)=>{
     const file = e.target.files?.[0];
     if(!file) return;
+    if(file.size > MAX_IMPORT_BYTES){ flashMsg('That file is larger than 5 MB — import refused before it was read.', 6000); e.target.value=''; return; }
     const text = await file.text();
     e.target.value='';
     try{
@@ -408,14 +413,14 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           onChange={e=> setSearchQuery(e.target.value)}
           placeholder="Search settings… (e.g. voice, wake, policy)"
           aria-label="Search settings"
-          className="w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm"
+          className="w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm"
         />
         {searchQuery && (
           searchMatches.length ? (
             <div className="absolute inset-x-0 top-full mt-1 z-20 rounded-lg border border-line bg-surface shadow-lg overflow-hidden">
               {searchMatches.map(m=> (
                 <button key={m.id} onClick={()=>{ jumpToSetting(m.id); setSearchQuery(''); }}
-                  className="w-full text-left px-3 py-2.5 text-xs font-semibold hover:bg-surface2 border-b border-line last:border-b-0">
+                  className="w-full text-left px-3 py-2.5 text-xs font-semibold hover:bg-surface2 border-b border-line last:border-b-0 min-h-11">
                   {m.title}
                 </button>
               ))}
@@ -456,7 +461,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <div className="flex gap-1.5" role="group" aria-label="Weight units">
               {[['kg','Kilograms'],['lb','Pounds']].map(([value, label]) => (
                 <button key={value} onClick={()=> setPreference({ units:value })} aria-pressed={(prefs.units || 'kg') === value}
-                  className={`flex-1 min-h-10 rounded-lg border px-2 py-1.5 text-xs font-bold ${(prefs.units || 'kg') === value ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink3'}`}>
+                  className={`flex-1 min-h-11 rounded-lg border px-2 py-1.5 text-xs font-bold ${(prefs.units || 'kg') === value ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink3'}`}>
                   {label}
                 </button>
               ))}
@@ -522,7 +527,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               <ul className="mt-2 space-y-1">
                 {restPresetEntries.map(([exerciseId, seconds])=> (
                   <li key={exerciseId} className="flex items-center gap-2 text-xs">
-                    <span className="truncate">{exerciseName(exerciseId)}</span>
+                    <span className="min-w-0 break-words">{exerciseName(exerciseId)}</span>
                     <span className="ml-auto font-bold tabular-nums shrink-0">{seconds < 60 ? `${seconds}s` : `${seconds / 60}m`}</span>
                     <button onClick={()=> { const nextTs = { ...((store.gymPrefs?.restPresetUpdatedAt && typeof store.gymPrefs.restPresetUpdatedAt === 'object') ? store.gymPrefs.restPresetUpdatedAt : {}) }; delete nextTs[exerciseId]; setStore({ ...store, gymPrefs: { ...(store.gymPrefs||{}), restPresets: setRestPreset(store.gymPrefs, exerciseId, 0), restPresetUpdatedAt: nextTs, updatedAt: new Date().toISOString() } }); }} aria-label={`Clear rest preset for ${exerciseName(exerciseId)}`} className="shrink-0 w-11 h-11 grid place-items-center rounded-full border border-line text-ink3">✕</button>
                   </li>
@@ -564,8 +569,8 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               <p className="font-bold">Time for a backup</p>
               <p className="text-ink3">It's been over a week since your last full backup. A recoverable local file is your safety copy.</p>
               <div className="flex gap-2">
-                <button onClick={exportNow} disabled={store.demo === true} className="btn btn-primary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Export now</button>
-                <button onClick={dismissBackupReminder} className="underline font-semibold">Remind me next week</button>
+                <button onClick={exportNow} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Export now</button>
+                <button onClick={dismissBackupReminder} className="underline font-semibold min-h-11 px-2 inline-flex items-center">Remind me next week</button>
               </div>
             </div>
           )}
@@ -574,8 +579,8 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               <p className="font-bold">Stored data needed repair on startup.</p>
               <p className="text-ink3">A broken copy was kept in quarantine and the readable parts were restored. Nothing was lost silently. Details: {integrity.errors.join(' ')}</p>
               <div className="flex flex-wrap gap-x-4 gap-y-1">
-                <button onClick={exportSalvage} disabled={store.demo === true} className="underline font-semibold disabled:opacity-40">Export salvaged history</button>
-                <button onClick={()=> { dataLifecycleService.dismissIntegrityNotice(); setNoticeDismissed(true); }} className="underline font-semibold">Dismiss</button>
+                <button onClick={exportSalvage} disabled={store.demo === true} className="underline font-semibold min-h-11 px-2 inline-flex items-center disabled:opacity-40">Export salvaged history</button>
+                <button onClick={()=> { dataLifecycleService.dismissIntegrityNotice(); setNoticeDismissed(true); }} className="underline font-semibold min-h-11 px-1 inline-flex items-center">Dismiss</button>
               </div>
             </div>
           )}
@@ -586,20 +591,20 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             </p>
           )}
           <div className="flex flex-wrap gap-2">
-            <button onClick={exportNow} disabled={store.demo === true} className="btn btn-primary min-h-10 rounded-lg px-4 disabled:opacity-40">Export JSON</button>
-            <button onClick={exportEncrypted} disabled={store.demo === true} className="btn btn-primary min-h-10 rounded-lg px-4 disabled:opacity-40">Export encrypted</button>
-            <button onClick={exportCsv} disabled={store.demo === true} className="btn btn-secondary min-h-10 rounded-lg px-4 disabled:opacity-40">Export CSV</button>
-            <button onClick={()=> setNotesOpen(true)} data-testid="notes-open" className="btn btn-secondary min-h-10 rounded-lg px-4" title="Search session notes and machine setups">Training notes</button>
-            <button onClick={()=> setHevyOpen(true)} disabled={store.demo === true} data-testid="hevy-export-open" className="btn btn-secondary min-h-10 rounded-lg px-4 disabled:opacity-40" title="Your workouts in Hevy's own CSV layout">Export for Hevy</button>
-            <label className="btn btn-secondary min-h-10 rounded-lg px-4 cursor-pointer">
+            <button onClick={exportNow} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-4 disabled:opacity-40">Export JSON</button>
+            <button onClick={exportEncrypted} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-4 disabled:opacity-40">Export encrypted</button>
+            <button onClick={exportCsv} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40">Export CSV</button>
+            <button onClick={()=> setNotesOpen(true)} data-testid="notes-open" className="btn btn-secondary min-h-11 rounded-lg px-4" title="Search session notes and machine setups">Training notes</button>
+            <button onClick={()=> setHevyOpen(true)} disabled={store.demo === true} data-testid="hevy-export-open" className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40" title="Your workouts in Hevy's own CSV layout">Export for Hevy</button>
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer">
               Import backup
               <input ref={fileRef} type="file" accept=".arise,.json,application/json" className="hidden" onChange={onPickFile} />
             </label>
-            <label className="btn btn-secondary min-h-10 rounded-lg px-4 cursor-pointer">
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer">
               Import encrypted
               <input type="file" accept=".arisebak,application/octet-stream" className="hidden" onChange={onPickEncrypted} />
             </label>
-            <label className="btn btn-secondary min-h-10 rounded-lg px-4 cursor-pointer" title="Import a CSV exported from another gym app">
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer" title="Import a CSV exported from another gym app">
               Import from other apps (CSV)
               <input type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={onPickAppCsv} />
             </label>
@@ -660,8 +665,8 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
                 <p className="text-ink3">Ignored for your safety (device-local settings): {importPreview.deniedFields.join(', ')}</p>
               )}
               <div className="flex gap-2">
-                <button onClick={async ()=> { if(importStrategy==='replace'){ const ok = await dialogs.confirm({ title:'Replace this device with the backup?', description:'Replace overwrites ALL data on this device with the backup — your current history, programs and settings are gone. Export a backup first if in doubt.', confirmLabel:'Replace everything', cancelLabel:'Go back', destructive:true }); if(!ok) return; } applyImportPreview(); }} className="btn btn-primary min-h-9 rounded-lg px-4">Apply {importStrategy}</button>
-                <button onClick={()=> setImportPreview(null)} className="btn btn-secondary min-h-9 rounded-lg px-4">Cancel</button>
+                <button onClick={async ()=> { if(importStrategy==='replace'){ const ok = await dialogs.confirm({ title:'Replace this device with the backup?', description:'Replace overwrites ALL data on this device with the backup — your current history, programs and settings are gone. Export a backup first if in doubt.', confirmLabel:'Replace everything', cancelLabel:'Go back', destructive:true }); if(!ok) return; } applyImportPreview(); }} className="btn btn-primary min-h-11 rounded-lg px-4">Apply {importStrategy}</button>
+                <button onClick={()=> setImportPreview(null)} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
               </div>
             </div>
           )}
@@ -686,21 +691,21 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <summary className="font-semibold cursor-pointer">Share more — coach summary, slices of data, printing</summary>
             <p className="text-ink3 mt-1.5">Coach export aggregates only by default: best sets and weekly volume. Tick extra sections; nothing identity-bearing is included, and a coach export never contains your backups, events or credentials.</p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={coachSections.performance} onChange={(e)=> setCoachSections({ ...coachSections, performance: e.target.checked })} /> Per-exercise bests</label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={coachSections.weekly} onChange={(e)=> setCoachSections({ ...coachSections, weekly: e.target.checked })} /> Weekly volume</label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={coachSections.readiness} onChange={(e)=> setCoachSections({ ...coachSections, readiness: e.target.checked })} /> Readiness scores</label>
-              <label className="flex items-center gap-1.5"><input type="checkbox" checked={coachSections.detail} onChange={(e)=> setCoachSections({ ...coachSections, detail: e.target.checked })} /> Full set detail</label>
+              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.performance} onChange={(e)=> setCoachSections({ ...coachSections, performance: e.target.checked })} /> Per-exercise bests</label>
+              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.weekly} onChange={(e)=> setCoachSections({ ...coachSections, weekly: e.target.checked })} /> Weekly volume</label>
+              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.readiness} onChange={(e)=> setCoachSections({ ...coachSections, readiness: e.target.checked })} /> Readiness scores</label>
+              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.detail} onChange={(e)=> setCoachSections({ ...coachSections, detail: e.target.checked })} /> Full set detail</label>
             </div>
-            <button onClick={exportCoach} disabled={store.demo === true} className="btn btn-primary min-h-8 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Download coach summary (.md)</button>
-            <button onClick={()=> { if(store.demo === true) return; import('../lib/printReport.js').then(({ printProgressReport }) => printProgressReport(store, { units: store.preferences?.units === 'lb' ? 'lb' : 'kg' })); }} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Print / save as PDF</button>
-            <button onClick={shareCoach} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Share…</button>
+            <button onClick={exportCoach} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Download coach summary (.md)</button>
+            <button onClick={()=> { if(store.demo === true) return; import('../lib/printReport.js').then(({ printProgressReport }) => printProgressReport(store, { units: store.preferences?.units === 'lb' ? 'lb' : 'kg' })); }} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Print / save as PDF</button>
+            <button onClick={shareCoach} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Share…</button>
             <div className="flex flex-wrap gap-2 mt-2">
               <span className="self-center text-[11px] text-ink3">Partial export:</span>
-              <button onClick={()=> exportPartial('history')} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">History only</button>
-              <button onClick={()=> exportPartial('settings')} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Settings only</button>
-              <button onClick={()=> exportPartial('events')} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Events only</button>
+              <button onClick={()=> exportPartial('history')} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">History only</button>
+              <button onClick={()=> exportPartial('settings')} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Settings only</button>
+              <button onClick={()=> exportPartial('events')} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Events only</button>
             </div>
-            <button onClick={exportEvents} disabled={store.demo === true} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Export events</button>
+            <button onClick={exportEvents} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Export events</button>
           </details>
         </section>
 
@@ -742,7 +747,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
                   : storageInfo.persisted === false
                     ? 'This data is best-effort: the browser may remove it if space runs out. '
                     : null}
-                {storageInfo.persisted === false && <button onClick={persistStorageNow} className="underline font-semibold">Request persistent storage</button>}
+                {storageInfo.persisted === false && <button onClick={persistStorageNow} className="underline font-semibold min-h-11 px-1 inline-flex items-center">Request persistent storage</button>}
               </p>
             </div>
           )}
@@ -778,7 +783,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
                   onClick={async ()=> {
                     await onLoadDemo?.();
                   }}
-                  className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs"
+                  className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs"
                 >
                   Load demo data
                 </button>
@@ -790,8 +795,8 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <div className="flex items-center gap-2"><p className="text-xs font-bold">Local measurements</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.telemetryEnabled===true?'enabled':store.preferences?.telemetryEnabled===false?'disabled':'choice needed'}</span></div>
             <p className="text-[11px] text-ink3">Measures set logging time, session abandonment and recommendation acceptance. It never leaves this device.</p>
             <div className="flex gap-2">
-              <button onClick={()=> setTelemetryConsent(true)} className="btn btn-primary min-h-9 rounded-lg px-3 text-xs">Allow local measurements</button>
-              <button onClick={()=> setTelemetryConsent(false)} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">Keep private</button>
+              <button onClick={()=> setTelemetryConsent(true)} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Allow local measurements</button>
+              <button onClick={()=> setTelemetryConsent(false)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Keep private</button>
             </div>
             {store.preferences?.telemetryEnabled === true && (
               <div className="space-y-1.5 pt-1">
@@ -810,7 +815,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
                     <p className="text-ink3 mt-0.5">{store.preferences.consentReview.lastReviewedAt
                       ? `You last reviewed these choices ${Math.round((Date.now() - Date.parse(store.preferences.consentReview.lastReviewedAt)) / 86400000)} days ago.`
                       : "You haven't reviewed these choices yet."}</p>
-                    <button onClick={()=> setStore(acknowledgeConsentReview(store))} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] mt-1">Mark reviewed</button>
+                    <button onClick={()=> setStore(acknowledgeConsentReview(store))} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] mt-1">Mark reviewed</button>
                   </div>
                 )}
               </div>
@@ -850,14 +855,14 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <summary className="text-sm font-semibold cursor-pointer">Pulse connector</summary>
             <p className="text-xs text-ink3 mt-2">When enabled, completed sessions and weekly volume can be pushed to Pulse. Requires a Pulse adapter — configure via <code>window.__PULSE_ADAPTER__</code> (see <code>src/lib/pulse.js</code>). Data is only sent when you allow it.</p>
             <p className="text-xs text-ink3 mt-1">Current: {store.preferences?.pulseEnabled ? 'enabled' : 'disabled'}.</p>
-            <button onClick={()=> setPulseConsent(!store.preferences?.pulseEnabled)} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs mt-2">{store.preferences?.pulseEnabled?'Disable Pulse sharing':'Enable Pulse sharing'}</button>
+            <button onClick={()=> setPulseConsent(!store.preferences?.pulseEnabled)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs mt-2">{store.preferences?.pulseEnabled?'Disable Pulse sharing':'Enable Pulse sharing'}</button>
           </details>
           <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
             <div className="flex items-center gap-2"><p className="text-xs font-bold">Optional health-platform summary</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.healthSummaryEnabled?'enabled':'disabled'}</span></div>
             <p className="text-[11px] text-ink3">Import only a small summary such as steps, sleep, weight or resting heart rate. No raw health history is required.</p>
             <div className="flex flex-wrap gap-2">
-              <button onClick={()=> setHealthConsent(!store.preferences?.healthSummaryEnabled)} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">{store.preferences?.healthSummaryEnabled?'Disable health summary':'Enable health summary'}</button>
-              <button onClick={importHealthSummary} disabled={!healthAdapter || !store.preferences?.healthSummaryEnabled} className="btn btn-primary min-h-9 rounded-lg px-3 text-xs disabled:opacity-40">Import summary</button>
+              <button onClick={()=> setHealthConsent(!store.preferences?.healthSummaryEnabled)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">{store.preferences?.healthSummaryEnabled?'Disable health summary':'Enable health summary'}</button>
+              <button onClick={importHealthSummary} disabled={!healthAdapter || !store.preferences?.healthSummaryEnabled} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">Import summary</button>
             </div>
             <p className="text-[11px] text-ink3">{healthAdapter?'Adapter detected — ready to import.':'No health adapter detected — this remains optional.'}</p>
             {store.healthSummary && <p className="text-[11px]">Latest: {Object.entries(store.healthSummary).filter(([k])=> !['version','source','asOf','importedAt'].includes(k)).map(([k,v])=> `${k} ${v}`).join(' · ')} <span className="text-ink3">({store.healthSummary.source})</span></p>}
@@ -937,11 +942,11 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               <h4 className="text-sm font-bold">Diagnostics</h4>
               <p className="text-xs text-ink3">Inspect what is recorded on this device and share a support bundle when reporting a problem. Both stay local until you send them yourself.</p>
               <div className="flex flex-wrap gap-2">
-                <button onClick={()=> { setShowTelemetry(v=>!v); }} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">{showTelemetry?'Hide':'Show'} local telemetry</button>
-                <button onClick={()=> { clearTelemetry(); clearErrorEvents(); setStore(clearEventHistoryStore(store), { collectionMode:'replace' }); flashMsg('Local telemetry and crash logs cleared.', 2000); }} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">Clear telemetry</button>
-                <button onClick={()=> { setShowErrors(v=>!v); }} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">{showErrors?'Hide':'Show'} crash logs</button>
-                <button onClick={()=> { clearErrorEvents(); flashMsg('Crash logs cleared.', 2000); }} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">Clear crash logs</button>
-                <button onClick={exportSupportBundle} disabled={store.demo === true} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs disabled:opacity-40">Support diagnostics</button>
+                <button onClick={()=> { setShowTelemetry(v=>!v); }} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">{showTelemetry?'Hide':'Show'} local telemetry</button>
+                <button onClick={()=> { clearTelemetry(); clearErrorEvents(); setStore(clearEventHistoryStore(store), { collectionMode:'replace' }); flashMsg('Local telemetry and crash logs cleared.', 2000); }} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Clear telemetry</button>
+                <button onClick={()=> { setShowErrors(v=>!v); }} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">{showErrors?'Hide':'Show'} crash logs</button>
+                <button onClick={()=> { clearErrorEvents(); flashMsg('Crash logs cleared.', 2000); }} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Clear crash logs</button>
+                <button onClick={exportSupportBundle} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">Support diagnostics</button>
               </div>
               {showTelemetry && (
                 <pre className="text-[11px] overflow-auto rounded-lg bg-surface2 border border-line p-3">{JSON.stringify(telemetrySummary(), null, 2)}</pre>
@@ -954,7 +959,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               <h4 className="text-sm font-bold">Expert settings</h4>
               <p className="text-xs text-ink3">The one destructive operation on this device, kept well away from everyday buttons. Ordinary backup, export and sync stay in Data above.</p>
               <div className="mt-2">
-                <button onClick={eraseAllData} className="text-xs font-bold text-danger underline underline-offset-2">Erase all Arise data from this device</button>
+                <button onClick={eraseAllData} className="text-xs font-bold text-danger underline underline-offset-2 min-h-11 px-1 inline-flex items-center">Erase all Arise data from this device</button>
                 <p className="text-[11px] text-ink3 mt-1">History, schedule, readiness, settings, event ledger and crash logs on this device. Exports and snapshots you keep elsewhere are untouched.</p>
               </div>
             </div>

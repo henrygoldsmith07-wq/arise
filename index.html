@@ -34,14 +34,16 @@
     <link rel="apple-touch-startup-image" media="(prefers-color-scheme: dark) and (device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="/splash-dark-1170x2532.png" />
     <link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)" href="/splash-light-1170x2532.png" />
     <style>
-      #root .boot{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:Inter,system-ui,sans-serif;text-align:center;padding:24px}
+      #root .boot{min-height:62vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;text-align:center;padding:24px}
+      #root .boot p{color:#51473a} html.dark #root .boot p{color:#c9bda9}
+      @media (prefers-reduced-motion: reduce){ #root .spin{animation:none} }
       #root .spin{width:22px;height:22px;border-radius:50%;border:2.5px solid rgba(128,128,128,.25);border-top-color:currentColor;animation:spin .8s linear infinite}
       @keyframes spin{to{transform:rotate(360deg)}}
       html.dark body{background:#141210;color:#f5eee3} html:not(.dark) body{background:#f7f2e7;color:#211a13}
     </style>
   </head>
   <body>
-    <div id="root"><div class="boot" aria-hidden="true"><img src="/logo.svg" alt="" width="64" height="64" style="border-radius:18px"><h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0">Arise</h1><p style="opacity:.6;font-size:13px;margin:0">Training, levelled up.</p><div class="spin"></div></div></div>
+    <div id="root"><div class="boot" aria-hidden="true"><img src="/logo.svg" alt="" width="64" height="64" style="border-radius:18px"><h1 style="font-size:22px;font-weight:800;letter-spacing:-.02em;margin:0">Arise</h1><p style="font-size:13px;margin:0">Training, levelled up.</p><div class="spin"></div></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

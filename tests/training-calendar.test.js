@@ -1,11 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { trainedDays, monthGrid, shiftMonth } from '../src/lib/trainingCalendar.js';
+import { sessionsByDay, monthGrid, shiftMonth } from '../src/lib/trainingCalendar.js';
 
 describe('training calendar', () => {
-  it('counts sessions per day, skipping deleted and undated ones', () => {
-    const m = trainedDays([{ dateISO: '2026-11-02' }, { dateISO: '2026-11-02T18:00' }, { dateISO: '2026-11-03', deletedAt: 'x' }, {}, null]);
-    assert.deepEqual([...m], [['2026-11-02', 2]]);
+  it('groups sessions per day, skipping deleted and undated ones', () => {
+    const m = sessionsByDay([{ dateISO: '2026-11-02' }, { dateISO: '2026-11-02T18:00' }, { dateISO: '2026-11-03', deletedAt: 'x' }, {}, null]);
+    assert.deepEqual([...m.keys()], ['2026-11-02']);
+    assert.deepEqual(m.get('2026-11-02').map(h => h.dateISO), ['2026-11-02', '2026-11-02T18:00']);
   });
   it('lays a month out in Monday-first weeks', () => {
     const nov = monthGrid(2026, 11); // 1 Nov 2026 is a Sunday

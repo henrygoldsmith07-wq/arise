@@ -304,7 +304,12 @@ const CHUNK_BUDGET_KB = 34;
 // through the existing app-CSV importer; the parser stays in the lazy More
 // graph): measured total 412.6, boot 54.1 / 120 and largest-lazy 34.0 / 34
 // UNCHANGED — neither gate the user feels on load moved.
-const TOTAL_BUDGET_KB = 414;
+// total 414 → 416 kB with the programme pause + recently-logged quick picker
+// (2026-12-15 competitor pass): pauseProgramme/resumeProgramme in the lazy
+// programming graph, the Take-a-break/paused surfaces in Train/Today, and
+// recentlyLogged in the lazy sheets graph. Measured total 415.2, boot
+// 54.2 / 120 and largest-lazy 34.0 / 34 UNCHANGED.
+const TOTAL_BUDGET_KB = 416;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;

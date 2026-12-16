@@ -10,13 +10,9 @@ html, body, #root { height: 100%; }
    cannot be tapped. */
 html { scroll-padding-block: calc(4rem + 1px) calc(4.5rem + 1px); }
 
-/* Progress bar shimmer + card polish */
-@keyframes shimmer { 0%{transform:translateX(-100%)} 100%{transform:translateX(100%)} }
-.shimmer{ position:relative; overflow:hidden }
-.shimmer::after{ content:""; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,.18),transparent); transform:translateX(-100%); animation:shimmer 1.2s ease infinite }
-
-@keyframes pop { 0%{transform:scale(.96); opacity:0} 100%{transform:scale(1); opacity:1} }
-.pop{ animation: pop .22s cubic-bezier(.2,.9,.25,1) }
+/* The shimmer/pop vocabulary that used to sit here was deleted 2026-12-12:
+   zero components used .shimmer or .pop (verified repo-wide), and an
+   infinite shimmer is motion nobody caused (docs/DESIGN.md). */
 
 /* Exercise illustration SVGs ship white-on-transparent; invert them on light
    themes so figures stay visible against the light surface chips. */
@@ -24,7 +20,7 @@ html:not(.dark) .exercise-illustration { filter: invert(1); }
 
 /* More → search jump: brief highlight so the landed section is findable in a
    long page of cards. Honours reduced-motion. */
-@keyframes settingsFlash { 0%,100%{ box-shadow:0 0 0 0 rgba(0,0,0,0) } 30%{ box-shadow:0 0 0 3px var(--accent, #6366f1) } }
+@keyframes settingsFlash { 0%,100%{ box-shadow:0 0 0 0 rgba(0,0,0,0) } 30%{ box-shadow:0 0 0 3px var(--accent, var(--ascent)) } }
 .settings-flash { animation: settingsFlash 1.6s ease }
 html.reduce-motion .settings-flash { animation: none }
 
@@ -92,7 +88,9 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   box-shadow: inset 0 -2px 0 var(--line);
 }
 .ascent-fill {
+  width: 100%;
   height: 100%;
+  transform-origin: left center;
   background: var(--ascent-fill);
   clip-path: polygon(0 100%, 100% 0, 100% 100%);
 }
@@ -103,6 +101,14 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
   padding-bottom: 0.5rem;
   margin-bottom: 0.25rem;
 }
+/* Boot / crash failure screens (main.jsx): token colours, 44px action.
+   In CSS rather than inline styles so the screens stay on-token even when
+   React never mounts, and the JS bundle does not carry style strings. */
+.boot-failure{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:100dvh;padding:24px;text-align:center;background:var(--bg);color:var(--ink);font-family:var(--font-sans)}
+.boot-failure h1{font-size:18px;font-weight:800;margin:0}
+.boot-failure p{color:var(--ink-2);font-size:13px;max-width:440px;margin:0}
+.boot-failure>button{margin-top:6px;padding:10px 18px;min-height:44px;border-radius:12px;border:none;background:var(--accent);color:var(--on-accent);font-weight:700}
+
 /* The display serif never overrides the dyslexia preference. */
 :root.dyslexia .font-display { font-family: var(--font-sans); }
 
@@ -111,3 +117,25 @@ html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after 
 :root.large-text .text-\[10px\] { font-size: 0.75rem; }
 :root.large-text .text-\[11px\] { font-size: 0.78125rem; }
 :root.large-text .text-\[9px\] { font-size: 0.75rem; }
+
+/* Disclosure rows are tap targets too: every native <summary> gets the
+   app's 44px minimum height and a vertically centred label, so the many
+   "Show the working" / "Why this programme?" rows stop being ~17px tall
+   text lines. Summaries that already declare their own flex layout keep
+   theirs (utility classes win over this element rule by specificity). */
+details > summary {
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+
+.training-month { container-type: inline-size; }
+.training-days { row-gap: 4px; grid-auto-rows: minmax(28px, auto); }
+.compact-weekday { display: none; }
+/* Seven touch targets need 7 x 2.75rem. Keep the same controls in date order. */
+@container (width < 19.25rem) {
+  .training-days { display: flex; flex-wrap: wrap; gap: 4px; }
+  .training-days > span { display: none; }
+  .training-days button { padding-inline: 8px; }
+  .compact-weekday { display: inline; }
+}

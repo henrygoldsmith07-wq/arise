@@ -191,7 +191,7 @@ export default function SyncPanel({ store, setStore, setMsg }){
         </label>
         <label className="block">
           <span className="text-[11px] font-bold">2 · Username</span>
-          <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="off"
+          <input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} autoComplete="username"
             className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
         </label>
         <label className="block">
@@ -220,7 +220,7 @@ export default function SyncPanel({ store, setStore, setMsg }){
           </div>
         )}
         <div className="flex flex-wrap gap-2">
-          <button onClick={testConnection} disabled={checking || !form.url} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Test connection</button>
+          <button onClick={testConnection} disabled={checking || !form.url} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Test connection</button>
           <button
             onClick={() => persistAndMaybeSync({
               url: form.url.trim(),
@@ -230,9 +230,9 @@ export default function SyncPanel({ store, setStore, setMsg }){
               encryption: form.encryption,
             }, true)}
             disabled={busy || !form.url}
-            className="btn btn-primary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40"
+            className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40"
           >Save &amp; sync now</button>
-          <button onClick={pushNow} disabled={busy || !enabled} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Push backup</button>
+          <button onClick={pushNow} disabled={busy || !enabled} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Push backup</button>
         </div>
       </div>
 
@@ -248,7 +248,7 @@ export default function SyncPanel({ store, setStore, setMsg }){
           {sync.queue?.length > 0 && (
             <p>
               {sync.queue.length} change(s) queued offline
-              <button onClick={retryQueued} disabled={busy} className="ml-2 underline font-semibold">Retry now</button>
+              <button onClick={retryQueued} disabled={busy} className="ml-2 underline font-semibold min-h-11 px-1 inline-flex items-center">Retry now</button>
             </p>
           )}
           <div aria-label="Devices on this sync">

@@ -1,0 +1,5 @@
+# Arise is a public app shell; nothing here is private or crawl-sensitive.
+# No Sitemap line: sitemap URLs must be absolute, and this repo records no
+# verified deployment URL to write (docs/DESIGN.md).
+User-agent: *
+Allow: /

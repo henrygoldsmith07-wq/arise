@@ -84,7 +84,7 @@ export default function AppShell({ children, tab, setTab, storeVersion, theme = 
       <a href="#main" className="skip-link">Skip to content</a>
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b border-line bg-surface/90 backdrop-blur">
         <img src="/logo.svg" alt="" width={28} height={28} className="rounded-lg" aria-hidden="true" />
-        <span className="font-extrabold tracking-tight">Arise</span>
+        <h1 className="font-extrabold tracking-tight">Arise</h1>
         <span className="text-xs text-ink3 hidden sm:inline">Training, levelled up.</span>
         {onCycleTheme && (
           <button
@@ -97,7 +97,7 @@ export default function AppShell({ children, tab, setTab, storeVersion, theme = 
           </button>
         )}
       </header>
-      <main id="main" className="flex-1 min-w-0 flex flex-col max-w-3xl w-full mx-auto">
+      <main id="main" tabIndex={-1} className="flex-1 min-w-0 flex flex-col max-w-3xl w-full mx-auto">
         {children}
       </main>
       <nav className="sticky bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]" aria-label="Primary">
