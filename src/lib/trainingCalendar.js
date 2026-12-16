@@ -2,13 +2,14 @@
 // history calendar). Monday-first weeks; date-only, no time zones involved.
 const pad = (n) => String(n).padStart(2, "0");
 
-/** Sessions per calendar day (YYYY-MM-DD → count), deleted ones left out. */
-export function trainedDays(history) {
+// Group live sessions by the recorded day, preserving history order.
+export function sessionsByDay(history) {
   const out = new Map();
   for (const h of Array.isArray(history) ? history : []) {
     const d = String(h?.dateISO || "").slice(0, 10);
     if (!h || h.deletedAt || !/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
-    out.set(d, (out.get(d) || 0) + 1);
+    if (!out.has(d)) out.set(d, []);
+    out.get(d).push(h);
   }
   return out;
 }

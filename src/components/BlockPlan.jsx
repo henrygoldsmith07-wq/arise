@@ -58,7 +58,7 @@ export default function BlockPlan({ store, setStore, onClose }){
               {w.sessions.map(s=> (
                 <li key={s.id} className="flex items-baseline gap-2 text-xs">
                   <span className="w-24 shrink-0 tabular-nums text-ink3">{dayLabel(s.dateISO)}</span>
-                  <span className="min-w-0 truncate font-medium">{s.title}</span>
+                  <span className="min-w-0 break-words font-medium">{s.title}</span>
                   <span className="ml-auto shrink-0 tabular-nums text-ink3">{s.status === 'done' ? 'done' : `${s.sets} sets`}</span>
                 </li>
               ))}

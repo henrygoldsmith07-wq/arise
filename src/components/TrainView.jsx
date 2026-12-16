@@ -3,7 +3,7 @@ import { useDialogA11y } from '../lib/a11y.js';
 import { useDialogs } from './Dialog.jsx';
 import { PROGRAMS, PROGRAM_BY_ID, PROGRAM_TEMPLATES, programHistory as programVersionHistory, availablePrograms, EXERCISE_BY_ID, EXERCISES, plannedVsCompleted, GOALS, LEVELS } from '../lib/data.js';
 import { encodeShareCode } from '../lib/shareCodes.js';
-import { adaptScheduleForEquipment, programAdherence, userProgramHistory } from '../lib/programming.js';
+import { adaptScheduleForEquipment, programAdherence, userProgramHistory, PAUSE_WEEKS, pauseProgramme, programmePauseState, resumeProgramme } from '../lib/programming.js';
 import { trainRecommendation } from '../lib/trainRecommendation.js';
 import { whyChoseBullets } from '../lib/trainSurface.js';
 import { buildEditorTemplate, moveItem, editorSubstitutionPreview } from '../lib/templateEditor.js';
@@ -95,6 +95,16 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
   // "what should I train?" first, programme management second.
   const [browseOpen, setBrowseOpen] = useState(false);
   const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [pauseMsg, setPauseMsg] = useState('');
+  const pauseState = programmePauseState(active);
+  const pauseFor = (weeks)=>{
+    setStore(prev=> ({ ...prev, activeSchedule: pauseProgramme(prev.activeSchedule, { weeks }).schedule }));
+    setPauseMsg(`Programme paused for ${weeks} week${weeks === 1 ? '' : 's'} — nothing counts as missed while you're away.`);
+  };
+  const resumeNow = ()=>{
+    setStore(prev=> ({ ...prev, activeSchedule: resumeProgramme(prev.activeSchedule, prev.history || []).schedule }));
+    setPauseMsg('Welcome back — your programme continues from where you left off.');
+  };
 
   // Switching programme replaces activeSchedule, and the My Programme edits
   // live on it. Edits are per-programme by design, so say so before they go.
@@ -279,22 +289,42 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
 
       {/* ── Active programme first: never encourage replacing it ── */}
       {active && (
-        <section className="rounded-2xl border border-success/30 bg-surface p-3 sm:p-4 space-y-3" aria-label="Current programme">
+        <section className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3" aria-label="Current programme">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Current programme</p>
-              <h3 className="text-xl font-black tracking-tight truncate">{programMeta(active.programId)?.name || active.programId}</h3>
+              <h3 className="text-xl font-black tracking-tight break-words">{programMeta(active.programId)?.name || active.programId}</h3>
               <p className="text-xs text-ink3">
                 Week {adherence?.sessions ? currentWeek(adherence) : '?'} of {programMeta(active.programId)?.mesocycle?.weeks || '?'} · {adherence?.completed || 0}/{active.sessions.length} sessions
               </p>
             </div>
             {customisedDays > 0 && <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border border-success/30 text-success" data-testid="programme-customised-badge">Customised</span>}
-            <span className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-full bg-successsoft text-success border border-success/30 tabular-nums">{adherence?.rate != null ? `${Math.round(adherence.rate * 100)}%` : 'active'}</span>
+            <span className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-full bg-surface2 text-ink2 border border-line tabular-nums">{adherence?.rate != null ? `${Math.round(adherence.rate * 100)}%` : 'active'}</span>
           </div>
           <button onClick={()=> setEditorOpen(true)} className="btn btn-primary w-full min-h-11 rounded-lg text-sm" aria-haspopup="dialog">
             Edit programme{customisedDays ? ` · ${customisedDays} day${customisedDays === 1 ? '' : 's'} customised` : ''}
           </button>
           <button onClick={()=> setPlanOpen(true)} className="btn btn-secondary w-full min-h-11 rounded-lg text-sm" aria-haspopup="dialog">Block plan</button>
+          {pauseState.paused ? (
+            <div className="rounded-lg border border-line bg-surface2 px-3 py-2 space-y-2" data-testid="programme-paused-train">
+              <p className="text-xs font-bold">Paused until {pauseState.pausedUntilISO}</p>
+              <p className="text-[11px] text-ink2 leading-snug">No sessions count as missed while you&rsquo;re away. Quick workouts in Today still count.</p>
+              <button onClick={resumeNow} className="btn btn-secondary w-full min-h-11 rounded-lg text-xs">Resume now</button>
+            </div>
+          ) : (
+            <details className="rounded-lg border border-line bg-surface2 px-3">
+              <summary className="text-xs font-bold cursor-pointer">Take a break</summary>
+              <div className="pb-3 space-y-2">
+                <p className="text-[11px] text-ink3 leading-snug">Pause the programme for a few weeks — sessions keep their order and nothing counts as missed. Resuming folds anything overdue forward.</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {PAUSE_WEEKS.map(w=> (
+                    <button key={w} onClick={()=> pauseFor(w)} data-testid={`pause-${w}w`} className="btn btn-secondary min-h-11 min-w-11 rounded-lg px-3 text-xs">{w} week{w === 1 ? '' : 's'}</button>
+                  ))}
+                </div>
+              </div>
+            </details>
+          )}
+          {pauseMsg && <p role="status" className="text-[11px] text-ink2 leading-snug">{pauseMsg}</p>}
           {planOpen && (
             <Suspense fallback={<p className="text-xs text-ink3" role="status">Opening…</p>}>
               <BlockPlan store={store} setStore={setStore} onClose={()=> setPlanOpen(false)} />
@@ -305,20 +335,22 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
               <ProgrammeEditor store={store} setStore={setStore} availableEquipment={availableEquipment} onClose={()=> setEditorOpen(false)} />
             </Suspense>
           )}
-          <details className="rounded-lg bg-surface2 px-3 py-2">
+          <details className="rounded-lg border border-line bg-surface2 px-3">
             <summary className="text-xs font-bold cursor-pointer">View programme</summary>
+            <div className="pb-3">
             <p className="text-[11px] text-ink3 mt-1.5">Start: {active.startDateISO} • {active.sessions.length} sessions • {adherence?.missed || 0} missed</p>
             <ul className="mt-2 space-y-1.5 max-h-60 overflow-auto pr-1">
               {pvc.map(({ session, completed, delta, actual })=> (
-                <li key={session.id} className="flex items-center gap-2 text-sm rounded-lg px-3 py-2 bg-surface2">
+                <li key={session.id} className="flex items-center gap-2 text-sm rounded-lg px-3 py-2 bg-surface">
                   <span className="text-xs font-mono tabular-nums text-ink3 w-24 shrink-0">{session.dateISO}</span>
-                  <span className="font-medium truncate">{session.title}</span>
+                  <span className="min-w-0 font-medium break-words">{session.title}</span>
                   <span className={`ml-auto text-[11px] font-bold px-2 py-1 rounded-full border ${completed ? 'bg-success text-bg border-success' : 'bg-surface border-line text-ink3'}`}>{completed?'done':'planned'}</span>
                   {completed && delta && <span className="text-[11px] text-ink3">{delta.sets>=0?'+':''}{delta.sets} sets{delta.volumeKg!=null ? ` • ${delta.volumeKg>=0?'+':''}${delta.volumeKg}kg vs plan` : ''}</span>}
-                  {!completed && <button onClick={()=> onStartSession(session)} className="text-xs font-bold text-ink underline">Start</button>}
+                  {!completed && <button onClick={()=> onStartSession(session)} className="text-xs font-bold text-ink underline min-h-11 px-3 inline-flex items-center">Start</button>}
                 </li>
               ))}
             </ul>
+            </div>
           </details>
           <RideDaysCard store={store} setStore={setStore} />
           <WeekdayPlanCard store={store} setStore={setStore} />
@@ -368,8 +400,9 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
                   : null}
               />
             </Suspense>
-            <details className="rounded-lg bg-surface2 px-3 py-2">
+            <details className="rounded-lg border border-line bg-surface2 px-3">
               <summary className="text-xs font-bold cursor-pointer">Why this programme?</summary>
+              <div className="pb-3">
               <p className="text-[11px] font-bold text-ink mt-2">Used to choose this programme</p>
               <ul className="mt-1 space-y-1">
                 {recommendation.selectionInputs.map(f=> (
@@ -395,6 +428,7 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
                   </ul>
                 </>
               )}
+              </div>
             </details>
           </div>
         </section>
@@ -521,20 +555,20 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
           <div className="rounded-lg bg-surface2 px-3 py-2 space-y-2">
             <div className="flex items-center gap-2">
               <p className="text-xs font-bold">My templates</p>
-              <button onClick={()=> openBuilder()} className="ml-auto text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-ink text-bg min-h-8">+ New template</button>
+              <button onClick={()=> openBuilder()} className="ml-auto text-[11px] font-bold px-2.5 py-1.5 rounded-full bg-ink text-bg min-h-11">+ New template</button>
               <button onClick={()=> setTemplatesOpen(false)} aria-label="Collapse my templates" className="w-11 h-11 grid place-items-center rounded-lg border border-line text-ink3">▴</button>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {PROGRAM_TEMPLATES.map(t=> (
-                <button key={t.id} onClick={()=> setProgramId(t.programId)} className={`text-xs font-semibold px-2.5 py-1.5 min-h-9 rounded-full border ${programId===t.programId?'bg-ink text-bg border-ink':'bg-surface border-line'}`}>{t.name}</button>
+                <button key={t.id} onClick={()=> setProgramId(t.programId)} className={`text-xs font-semibold px-2.5 py-1.5 min-h-11 rounded-full border ${programId===t.programId?'bg-ink text-bg border-ink':'bg-surface border-line'}`}>{t.name}</button>
               ))}
               {customTemplates.map(t => (
                 <span key={t.id} className="inline-flex items-center gap-1">
-                  <button onClick={()=> setProgramId(t.id)} className={`text-xs font-semibold px-2.5 py-1.5 min-h-9 rounded-full border ${programId===t.id?'bg-ink text-bg border-ink':'bg-surface border-line'}`}>{t.name} ★</button>
-                  <button onClick={()=> openBuilder(t)} aria-label={`Edit ${t.name}`} className="text-[10px] text-ink3 underline">edit</button>
-                  <button onClick={()=> duplicateTemplate(t)} aria-label={`Duplicate ${t.name}`} className="text-[10px] text-ink3 underline">copy</button>
-                  <button onClick={()=> shareTemplate(t)} aria-label={`Share ${t.name}`} className="text-[10px] text-ink3 underline">share</button>
-                  <button onClick={()=> deleteCustom(t.id)} aria-label={`Delete ${t.name}`} className="text-[10px] text-danger underline">del</button>
+                  <button onClick={()=> setProgramId(t.id)} className={`text-xs font-semibold px-2.5 py-1.5 min-h-11 rounded-full border ${programId===t.id?'bg-ink text-bg border-ink':'bg-surface border-line'}`}>{t.name} ★</button>
+                  <button onClick={()=> openBuilder(t)} aria-label={`Edit ${t.name}`} className="text-[10px] text-ink3 underline min-h-11 px-3 inline-flex items-center">edit</button>
+                  <button onClick={()=> duplicateTemplate(t)} aria-label={`Duplicate ${t.name}`} className="text-[10px] text-ink3 underline min-h-11 px-3 inline-flex items-center">copy</button>
+                  <button onClick={()=> shareTemplate(t)} aria-label={`Share ${t.name}`} className="text-[10px] text-ink3 underline min-h-11 px-3 inline-flex items-center">share</button>
+                  <button onClick={()=> deleteCustom(t.id)} aria-label={`Delete ${t.name}`} className="text-[10px] text-danger underline min-h-11 px-3 inline-flex items-center">del</button>
                 </span>
               ))}
             </div>
@@ -542,13 +576,13 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
             {shareMsg && <p role="status" className="text-[11px] text-ink2 mt-1">{shareMsg}</p>}
             <div>
               {!importOpen ? (
-                <button onClick={()=> setImportOpen(true)} className="text-[11px] text-ink3 underline min-h-9">Import programme — have a share code?</button>
+                <button onClick={()=> setImportOpen(true)} className="text-[11px] text-ink3 underline min-h-11">Import programme — have a share code?</button>
               ) : (
                 <div className="flex gap-1.5 items-center">
                   <input value={importCode} onChange={e=> setImportCode(e.target.value)} placeholder="ARISE1.…"
-                    aria-label="Program share code" className="flex-1 min-w-0 min-h-9 rounded-lg border border-line bg-surface px-2.5 text-xs font-mono" />
-                  <button onClick={installShared} disabled={!importCode.trim()} className="btn btn-primary min-h-9 rounded-lg px-3 text-xs disabled:opacity-40">Install</button>
-                  <button onClick={()=> { setImportOpen(false); setImportCode(''); }} className="text-[11px] text-ink3 underline">Cancel</button>
+                    aria-label="Program share code" className="flex-1 min-w-0 min-h-11 rounded-lg border border-line bg-surface px-2.5 text-xs font-mono" />
+                  <button onClick={installShared} disabled={!importCode.trim()} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">Install</button>
+                  <button onClick={()=> { setImportOpen(false); setImportCode(''); }} className="text-[11px] text-ink3 underline min-h-11 px-3 inline-flex items-center">Cancel</button>
                 </div>
               )}
             </div>
@@ -569,7 +603,7 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
           <ul className="text-[11px] text-ink2 space-y-1">
             {[...new Set(adaptation.substitutions.map(swap=> `${EXERCISE_BY_ID[swap.from]?.name || swap.from} → ${EXERCISE_BY_ID[swap.to]?.name || swap.to}`))].slice(0, 4).map(line=> <li key={line}>{line}</li>)}
           </ul>
-          <button onClick={applyEquipmentChanges} className="btn btn-primary min-h-10 rounded-lg px-3 text-xs">Apply kit changes to schedule</button>
+          <button onClick={applyEquipmentChanges} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Apply kit changes to schedule</button>
         </div>
       )}
 
@@ -604,26 +638,26 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
           <div className="max-w-xl mx-auto my-6 rounded-2xl bg-surface border border-line p-3 space-y-3">
             <div className="flex items-center gap-2">
               <p className="text-base font-bold">{editingId ? 'Edit template' : 'New template'}</p>
-              <button ref={builderA11y.closeRef} onClick={()=> setBuilderOpen(false)} aria-label="Close builder" className="ml-auto w-9 h-9 grid place-items-center rounded-full border border-line">✕</button>
+              <button ref={builderA11y.closeRef} onClick={()=> setBuilderOpen(false)} aria-label="Close builder" className="ml-auto w-11 h-11 grid place-items-center rounded-full border border-line">✕</button>
             </div>
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-wider text-ink3">Name</span>
-              <input value={form.name} onChange={e=> setForm(f=> ({...f, name:e.target.value}))} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm" placeholder="My push-pull split" />
+              <input value={form.name} onChange={e=> setForm(f=> ({...f, name:e.target.value}))} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm" placeholder="My push-pull split" />
             </label>
             <label className="block">
               <span className="text-[11px] font-bold uppercase tracking-wider text-ink3">Description (optional)</span>
-              <input value={form.description} onChange={e=> setForm(f=> ({...f, description:e.target.value}))} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm" placeholder="What is this plan for?" />
+              <input value={form.description} onChange={e=> setForm(f=> ({...f, description:e.target.value}))} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm" placeholder="What is this plan for?" />
             </label>
             <div className="grid grid-cols-2 gap-2">
               <label className="block">
                 <span className="text-[11px] font-semibold text-ink3">Level</span>
-                <select value={form.level} onChange={e=> setForm(f=> ({...f, level:e.target.value}))} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
+                <select value={form.level} onChange={e=> setForm(f=> ({...f, level:e.target.value}))} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
                   {LEVELS.map(l=> <option key={l}>{l}</option>)}
                 </select>
               </label>
               <label className="block">
                 <span className="text-[11px] font-semibold text-ink3">Goal</span>
-                <select value={form.goal} onChange={e=> setForm(f=> ({...f, goal:e.target.value}))} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
+                <select value={form.goal} onChange={e=> setForm(f=> ({...f, goal:e.target.value}))} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
                   {GOALS.map(g=> <option key={g.id} value={g.id}>{g.label}</option>)}
                 </select>
               </label>
@@ -631,36 +665,36 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
             {form.days.map((day, di)=> (
               <div key={di} className="rounded-xl bg-surface2 p-3 space-y-2">
                 <div className="flex items-center gap-2">
-                  <input value={day.title} onChange={e=> setDay(di, { title: e.target.value })} placeholder={`Day ${di+1} title`} aria-label={`Day ${di+1} title`} className="flex-1 min-w-0 rounded-lg border border-line bg-surface px-2.5 py-2 text-xs font-bold" />
-                  <button onClick={()=> moveDay(di, -1)} disabled={di===0} aria-label={`Move day ${di+1} up`} className="w-8 h-8 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↑</button>
-                  <button onClick={()=> moveDay(di, 1)} disabled={di===form.days.length-1} aria-label={`Move day ${di+1} down`} className="w-8 h-8 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↓</button>
-                  {form.days.length > 1 && <button onClick={()=> removeDay(di)} aria-label={`Remove day ${di+1}`} className="w-9 h-9 grid place-items-center rounded-full border border-line text-ink3">×</button>}
+                  <input value={day.title} onChange={e=> setDay(di, { title: e.target.value })} placeholder={`Day ${di+1} title`} aria-label={`Day ${di+1} title`} className="flex-1 min-w-0 min-h-11 rounded-lg border border-line bg-surface px-2.5 py-2 text-xs font-bold" />
+                  <button onClick={()=> moveDay(di, -1)} disabled={di===0} aria-label={`Move day ${di+1} up`} className="w-11 h-11 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↑</button>
+                  <button onClick={()=> moveDay(di, 1)} disabled={di===form.days.length-1} aria-label={`Move day ${di+1} down`} className="w-11 h-11 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↓</button>
+                  {form.days.length > 1 && <button onClick={()=> removeDay(di)} aria-label={`Remove day ${di+1}`} className="w-11 h-11 grid place-items-center rounded-full border border-line text-ink3">×</button>}
                 </div>
                 {day.exercises.map((exRow, ei)=> (
                   <div key={ei} className="rounded-lg border border-line bg-surface p-2 space-y-1.5">
                     <div className="flex items-center gap-1.5">
-                      <select value={exRow.exerciseId} onChange={e=> setExercise(di, ei, { exerciseId: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1}`} className="flex-1 min-w-0 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs">
+                      <select value={exRow.exerciseId} onChange={e=> setExercise(di, ei, { exerciseId: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1}`} className="flex-1 min-w-0 min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs">
                         <option value="">Pick an exercise…</option>
                         {EXERCISES.map(ex=> <option key={ex.id} value={ex.id}>{ex.name}</option>)}
                       </select>
-                      <button onClick={()=> moveExercise(di, ei, -1)} disabled={ei===0} aria-label={`Move exercise ${ei+1} of day ${di+1} up`} className="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↑</button>
-                      <button onClick={()=> moveExercise(di, ei, 1)} disabled={ei===day.exercises.length-1} aria-label={`Move exercise ${ei+1} of day ${di+1} down`} className="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↓</button>
-                      <button onClick={()=> removeExerciseRow(di, ei)} aria-label={`Remove exercise ${ei+1} of day ${di+1}`} className="w-8 h-8 shrink-0 grid place-items-center rounded-full border border-line text-ink3">×</button>
+                      <button onClick={()=> moveExercise(di, ei, -1)} disabled={ei===0} aria-label={`Move exercise ${ei+1} of day ${di+1} up`} className="w-11 h-11 shrink-0 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↑</button>
+                      <button onClick={()=> moveExercise(di, ei, 1)} disabled={ei===day.exercises.length-1} aria-label={`Move exercise ${ei+1} of day ${di+1} down`} className="w-11 h-11 shrink-0 grid place-items-center rounded-full border border-line text-ink3 disabled:opacity-30">↓</button>
+                      <button onClick={()=> removeExerciseRow(di, ei)} aria-label={`Remove exercise ${ei+1} of day ${di+1}`} className="w-11 h-11 shrink-0 grid place-items-center rounded-full border border-line text-ink3">×</button>
                     </div>
                     <div className="grid grid-cols-3 gap-1.5">
                       <label className="text-[10px] text-ink3">Sets
-                        <input type="number" min="1" max="10" inputMode="numeric" value={exRow.sets} onChange={e=> setExercise(di, ei, { sets: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} sets`} className="mt-0.5 w-full rounded-lg border border-line bg-surface2 px-2 py-2 text-xs tabular-nums" />
+                        <input type="number" min="1" max="10" inputMode="numeric" value={exRow.sets} onChange={e=> setExercise(di, ei, { sets: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} sets`} className="mt-0.5 w-full min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs tabular-nums" />
                       </label>
                       <label className="text-[10px] text-ink3">Reps
-                        <input value={exRow.reps} onChange={e=> setExercise(di, ei, { reps: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} reps`} placeholder="8–12" className="mt-0.5 w-full min-w-0 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs" />
+                        <input value={exRow.reps} onChange={e=> setExercise(di, ei, { reps: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} reps`} placeholder="8–12" className="mt-0.5 w-full min-w-0 min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs" />
                       </label>
                       <label className="text-[10px] text-ink3">Rest sec
-                        <input type="number" min="0" max="600" step="15" inputMode="numeric" value={exRow.restSec ?? 90} onChange={e=> setExercise(di, ei, { restSec: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} rest seconds`} className="mt-0.5 w-full rounded-lg border border-line bg-surface2 px-2 py-2 text-xs tabular-nums" />
+                        <input type="number" min="0" max="600" step="15" inputMode="numeric" value={exRow.restSec ?? 90} onChange={e=> setExercise(di, ei, { restSec: e.target.value })} aria-label={`Day ${di+1} exercise ${ei+1} rest seconds`} className="mt-0.5 w-full min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs tabular-nums" />
                       </label>
                     </div>
                   </div>
                 ))}
-                <button onClick={()=> addExerciseRow(di)} className="text-[11px] font-bold underline underline-offset-2">+ exercise</button>
+                <button onClick={()=> addExerciseRow(di)} className="text-[11px] font-bold underline underline-offset-2 min-h-11 px-1 inline-flex items-center">+ exercise</button>
               </div>
             ))}
             {(() => {
@@ -683,8 +717,8 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
               );
             })()}
             <div className="flex gap-2">
-              <button onClick={addDay} disabled={form.days.length >= 6} className="btn btn-secondary flex-1 min-h-10 rounded-lg disabled:opacity-40">+ Add day</button>
-              <button onClick={saveBuilder} className="btn btn-primary flex-1 min-h-10 rounded-lg">{editingId ? `Save as v${(customTemplates.find(t=> t.id===editingId)?.version || 1) + 1}` : 'Create template'}</button>
+              <button onClick={addDay} disabled={form.days.length >= 6} className="btn btn-secondary flex-1 min-h-11 rounded-lg disabled:opacity-40">+ Add day</button>
+              <button onClick={saveBuilder} className="btn btn-primary flex-1 min-h-11 rounded-lg">{editingId ? `Save as v${(customTemplates.find(t=> t.id===editingId)?.version || 1) + 1}` : 'Create template'}</button>
             </div>
             <p className="text-[11px] text-ink3">One-week blueprint — scheduling repeats it weekly with a 4-week mesocycle and honest kit swaps. Saving changes bumps the template version; started schedules keep their own copy. Templates live on this device and ride along in backups.</p>
           </div>

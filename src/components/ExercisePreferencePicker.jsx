@@ -69,7 +69,7 @@ export default function ExercisePreferencePicker({ exercises, preferredIds = [],
                 const avoided = dislikedIds.includes(ex.id);
                 return (
                   <div key={ex.id} className="flex items-center gap-2 border-t border-line px-3 py-1">
-                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{ex.name}</span>
+                    <span className="min-w-0 flex-1 break-words text-sm font-semibold">{ex.name}</span>
                     <button type="button" onClick={()=> onToggle(ex.id, 'preferred')} aria-pressed={liked} className={CHIP + (liked ? 'bg-success text-bg border-success' : OFF)}>
                       Like<span className="sr-only"> {ex.name}</span>
                     </button>

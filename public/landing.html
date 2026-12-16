@@ -5,58 +5,87 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Arise — Training, levelled up</title>
 <meta name="description" content="The offline-first training companion that shows its work. No account, no server, your data on your device. Explainable progression, honest evidence." />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f2e7" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141210" />
 <meta property="og:title" content="Arise — Training, levelled up" />
 <meta property="og:description" content="An offline-first training companion that shows its work: explainable progression, honest evidence, your data on your device." />
-<link rel="icon" href="/icons/icon-192.png" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary" />
+<link rel="icon" type="image/svg+xml" href="logo.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
 <style>
+  /* Dawn Ledger tokens — the same warm paper/charcoal values the app ships
+     (docs/DESIGN.md). Amber means "active / progress" and nothing else. */
   :root{
-    --bg:#f6f5f2; --surface:#ffffff; --ink:#17181a; --ink2:#45484d; --ink3:#74787e;
-    --line:#e4e2dd; --accent:#17181a;
-    --radius:20px;
+    --bg:#f7f2e7; --surface:#fffdf7; --surface2:#efe7d7;
+    --ink:#211a13; --ink2:#51473a; --ink3:#6b6252;
+    --line:#ddd2bd; --ascent:#92400e; --ascent-fill:#b45309;
+    --radius:12px;
+    --font-display:Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#121316; --surface:#1b1d21; --ink:#f0efec; --ink2:#c2c4c8; --ink3:#8f9298; --line:#2c2f34; --accent:#f0efec; }
+    :root{
+      --bg:#141210; --surface:#201b17; --surface2:#2c2620;
+      --ink:#f5eee3; --ink2:#c9bda9; --ink3:#a89a85;
+      --line:#3d352c; --ascent:#fbbf24; --ascent-fill:#f59e0b;
+    }
   }
   *{ box-sizing:border-box; margin:0; }
-  html{ scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: no-preference){
+    html{ scroll-behavior:smooth; }
+  }
   body{
     background:var(--bg); color:var(--ink);
     font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
     line-height:1.55; -webkit-font-smoothing:antialiased;
   }
+  :focus-visible{ outline:3px solid var(--ascent-fill); outline-offset:2px; border-radius:4px; }
   .wrap{ max-width:980px; margin:0 auto; padding:0 20px; }
-  header{ padding:28px 0; display:flex; align-items:center; gap:12px; }
-  .logo{ width:38px; height:38px; border-radius:12px; background:var(--accent); color:var(--bg); display:grid; place-items:center; font-weight:900; font-size:20px; }
+  header{ padding:28px 0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+  .logo{ width:38px; height:38px; display:block; }
   .brand{ font-weight:800; letter-spacing:-0.02em; }
-  nav{ margin-left:auto; display:flex; gap:18px; font-size:14px; }
-  nav a{ color:var(--ink2); text-decoration:none; }
+  nav{ margin-left:auto; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:6px 18px; font-size:14px; }
+  nav a{ color:var(--ink2); text-decoration:none; min-height:44px; padding:0 10px; white-space:nowrap; display:inline-flex; align-items:center; }
   nav a:hover{ color:var(--ink); }
   .hero{ padding:44px 0 26px; }
-  .hero h1{ font-size:clamp(34px,6vw,56px); line-height:1.04; letter-spacing:-0.03em; font-weight:900; max-width:15ch; }
-  .hero h1 em{ font-style:normal; color:var(--ink3); }
+  .hero h1{
+    font-family:var(--font-display); font-size:clamp(34px,6vw,56px);
+    line-height:1.08; letter-spacing:-0.01em; font-weight:700; max-width:16ch;
+  }
+  .hero h1 em{ font-style:italic; }
   .hero p.lede{ margin-top:18px; font-size:clamp(16px,2.4vw,19px); color:var(--ink2); max-width:52ch; }
-  .cta{ margin-top:26px; display:flex; gap:12px; flex-wrap:wrap; }
-  .btn{ display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 22px; border-radius:14px; font-weight:700; font-size:15px; text-decoration:none; border:1px solid var(--line); color:var(--ink); background:var(--surface); }
-  .btn.primary{ background:var(--accent); color:var(--bg); border-color:var(--accent); }
-  .btn:hover{ filter:brightness(0.96); }
+  .ascent{ display:block; margin-top:22px; max-width:420px; width:100%; height:auto; }
+  .cta{ margin-top:26px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; }
+  .btn{ display:inline-flex; align-items:center; gap:8px; min-height:48px; padding:0 22px; border-radius:var(--radius); font-weight:700; font-size:15px; text-decoration:none; border:1px solid var(--ink); color:var(--ink); background:var(--surface); }
+  .btn.primary{ background:var(--ink); color:var(--bg); }
+  .btn:hover{ filter:brightness(1.06); }
+  .quiet-link{ color:var(--ink2); font-size:14px; min-height:44px; display:inline-flex; align-items:center; }
+  .quiet-link:hover{ color:var(--ink); }
   .proof{ margin-top:14px; font-size:13px; color:var(--ink3); }
-  .shot{ margin:34px 0 10px; border:1px solid var(--line); border-radius:var(--radius); overflow:hidden; background:var(--surface); box-shadow:0 20px 50px -30px rgba(0,0,0,0.35); }
+  .shot{ margin:28px auto 10px; max-width:460px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--surface); }
   .shot img{ display:block; width:100%; height:auto; }
-  .shot figcaption{ padding:10px 16px; font-size:12.5px; color:var(--ink3); border-top:1px solid var(--line); }
-  .grid{ display:grid; gap:16px; grid-template-columns:1fr; margin:40px 0; }
-  @media(min-width:760px){ .grid.three{ grid-template-columns:repeat(3,1fr); } .grid.two{ grid-template-columns:repeat(2,1fr); } }
-  .card{ border:1px solid var(--line); background:var(--surface); border-radius:var(--radius); padding:22px; }
-  .card h3{ font-size:15.5px; margin-bottom:6px; letter-spacing:-0.01em; }
-  .card p{ font-size:14px; color:var(--ink2); }
-  .card .k{ display:inline-block; font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--ink3); margin-bottom:10px; }
+  .shot figcaption{ padding:10px 16px; font-size:13px; color:var(--ink3); border-top:1px solid var(--line); background:var(--surface); }
+  /* Ruled ledger rows: hairline rules group entries instead of identical
+     cards in a grid (the card kit this page used to copy from the app). */
+  .ledger{ margin-top:22px; border-bottom:1px solid var(--line); }
+  .row{ border-top:1px solid var(--line); padding:16px 4px; }
+  .row h3{ font-size:15.5px; letter-spacing:-0.01em; margin-bottom:4px; }
+  .row p{ font-size:14px; color:var(--ink2); max-width:62ch; }
+  .row .k{ display:block; font-size:12px; font-weight:700; color:var(--ascent); margin-bottom:4px; }
+  @media(min-width:760px){
+    .row{ display:grid; grid-template-columns:220px 1fr; gap:24px; align-items:baseline; }
+    .row h3{ margin-bottom:0; }
+    .split{ display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+  }
   section{ padding:34px 0; }
-  h2{ font-size:clamp(24px,4vw,34px); letter-spacing:-0.02em; font-weight:900; }
+  h2{ font-family:var(--font-display); font-size:clamp(24px,4vw,34px); letter-spacing:-0.01em; font-weight:700; max-width:24ch; }
   .sub{ color:var(--ink2); margin-top:8px; max-width:60ch; font-size:15.5px; }
-  ul.checks{ list-style:none; padding:0; margin:14px 0 0; }
-  ul.checks li{ padding:7px 0 7px 30px; position:relative; font-size:14.5px; color:var(--ink2); }
-  ul.checks li::before{ content:"✓"; position:absolute; left:4px; font-weight:900; color:var(--ink); }
+  ul.checks{ list-style:none; padding:0; margin:18px 0 0; }
+  ul.checks li{ padding:9px 0 9px 30px; position:relative; font-size:14.5px; color:var(--ink2); border-top:1px solid var(--line); }
+  ul.checks li:first-child{ border-top:0; }
+  ul.checks li::before{ content:"✓"; position:absolute; left:4px; font-weight:900; color:var(--ascent); }
   ul.checks li strong{ color:var(--ink); }
-  blockquote{ border-left:3px solid var(--line); padding:6px 0 6px 18px; margin:18px 0; color:var(--ink2); font-size:15px; max-width:64ch; }
+  blockquote{ border-left:3px solid var(--ascent-fill); padding:6px 0 6px 18px; margin:18px 0; color:var(--ink2); font-size:15px; max-width:64ch; }
   footer{ border-top:1px solid var(--line); padding:26px 0 44px; font-size:13px; color:var(--ink3); }
   footer a{ color:var(--ink2); }
   .pill{ display:inline-block; font-size:12px; font-weight:700; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 12px; color:var(--ink2); margin:0 6px 8px 0; }
@@ -65,13 +94,13 @@
 <body>
 <div class="wrap">
   <header>
-    <div class="logo" aria-hidden="true">A</div>
+    <img class="logo" src="logo.svg" width="38" height="38" alt="" />
     <span class="brand">Arise</span>
     <nav aria-label="Site">
       <a href="#how">How it thinks</a>
       <a href="#trust">Trust</a>
       <a href="#install">Install</a>
-      <a href="/#today">Open app</a>
+      <a href="./#today">Open app</a>
     </nav>
   </header>
 
@@ -83,15 +112,21 @@
       confidence, evidence and reasons included. Your logs never leave your
       device.
     </p>
+    <svg class="ascent" viewBox="0 0 420 46" aria-hidden="true" focusable="false">
+      <line x1="0" y1="38" x2="420" y2="38" stroke="var(--line)" stroke-width="3"/>
+      <path d="M0 38 L300 38 L392 8 L420 38 Z" fill="var(--ascent-fill)" opacity="0.28"/>
+      <path d="M0 38 L300 38 L392 8" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M392 8 l-11 2 M392 8 l1 11" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
     <div class="cta">
-      <a class="btn primary" href="/#today">Open the app — free</a>
-      <a class="btn" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/INSTALL.md">Install as an app</a>
+      <a class="btn primary" href="./#today">Open the app — free</a>
+      <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/INSTALL.md">Install as an app</a>
     </div>
     <p class="proof">No account · Works offline · MIT-licensed · Your data stays yours</p>
   </div>
 
   <figure class="shot">
-    <img src="/screenshots/today-scheduled.png" alt="Arise Today screen: the scheduled session with exercise blocks, duration estimate and a start button." loading="lazy" />
+    <img src="screenshots/today-scheduled.png" width="780" height="1688" alt="Arise Today screen: the scheduled session with exercise blocks, duration estimate and a start button." loading="lazy" decoding="async" />
     <figcaption>Today — the session that matters now. Why each prescription was chosen is one tap away.</figcaption>
   </figure>
 
@@ -103,24 +138,21 @@
       third — the evidence engine tells you how much to trust that coach.
       The order is the product.
     </p>
-    <div class="grid three" style="margin-top:22px">
-      <div class="card">
-        <span class="k">Logger</span>
-        <h3>One thumb, sweaty hands</h3>
+    <div class="ledger">
+      <div class="row">
+        <div><span class="k">Logger</span><h3>One thumb, sweaty hands</h3></div>
         <p>Gym Mode: large targets, swipe to complete or fail, equipment-aware
         quick-add, rest timer with sound and haptics. Logging never gets in
         the way of training.</p>
       </div>
-      <div class="card">
-        <span class="k">Coach</span>
-        <h3>Every number carries a reason</h3>
+      <div class="row">
+        <div><span class="k">Coach</span><h3>Every number carries a reason</h3></div>
         <p>Double progression with conservative defaults, plate-math honesty,
         sustained-trend deloads, guardrails against overshoot. Tap any
         prescription to see the rule and the evidence.</p>
       </div>
-      <div class="card">
-        <span class="k">Evidence engine</span>
-        <h3>Honest about uncertainty</h3>
+      <div class="row">
+        <div><span class="k">Evidence engine</span><h3>Honest about uncertainty</h3></div>
         <p>Recommendations frozen before each workout, scored against what
         actually happened. Confidence bands on charts. Conclusions withheld
         until sample sizes earn them.</p>
@@ -130,7 +162,7 @@
 
   <section id="trust">
     <h2>Trust is a feature</h2>
-    <div class="grid two" style="margin-top:22px">
+    <div class="split">
       <div>
         <ul class="checks">
           <li><strong>No account, no server.</strong> Local-first: your history lives in your browser, on your device.</li>
@@ -145,8 +177,8 @@
           pretend otherwise.
         </blockquote>
       </div>
-      <figure class="shot" style="margin:0">
-        <img src="/screenshots/progress.png" alt="Arise Progress screen: level, training age, milestones, consistency and volume insights with confidence labels." loading="lazy" />
+      <figure class="shot" style="margin-top:18px">
+        <img src="screenshots/progress.png" width="780" height="1688" alt="Arise Progress screen: level, training age, milestones, consistency and volume insights with confidence labels." loading="lazy" decoding="async" />
         <figcaption>Progress — trends with confidence, milestones that count showing up, no guilt anywhere.</figcaption>
       </figure>
     </div>
@@ -157,14 +189,23 @@
     <p class="sub">Arise is a PWA: install it and it runs standalone, offline,
     with its own icon. Android and desktop install in one tap from the app;
     iPhone uses Safari’s Add to Home Screen.</p>
-    <div class="grid three" style="margin-top:22px">
-      <div class="card"><span class="k">Beginner</span><h3>Start gently</h3><p>A beginner path pre-fills a proven starter setup — every answer stays editable.</p></div>
-      <div class="card"><span class="k">Curious</span><h3>Explore the demo</h3><p>Load a clearly labeled month of sample data on a live schedule. One tap exits to a clean slate.</p></div>
-      <div class="card"><span class="k">Advanced</span><h3>Expert mode</h3><p>Backtests, calibration, evidence segments — progressive disclosure keeps simple mode simple.</p></div>
+    <div class="ledger">
+      <div class="row">
+        <div><span class="k">Beginner</span><h3>Start gently</h3></div>
+        <p>A beginner path pre-fills a proven starter setup — every answer stays editable.</p>
+      </div>
+      <div class="row">
+        <div><span class="k">Curious</span><h3>Explore the demo</h3></div>
+        <p>Load a clearly labeled month of sample data on a live schedule. One tap exits to a clean slate.</p>
+      </div>
+      <div class="row">
+        <div><span class="k">Advanced</span><h3>Expert mode</h3></div>
+        <p>Backtests, calibration, evidence segments — progressive disclosure keeps simple mode simple.</p>
+      </div>
     </div>
     <div class="cta" style="margin-top:8px">
-      <a class="btn primary" href="/#today">Open Arise</a>
-      <a class="btn" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">Read the user guide</a>
+      <a class="btn primary" href="./#today">Open Arise</a>
+      <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">Read the user guide</a>
     </div>
     <p style="margin-top:10px">
       <span class="pill">Free</span><span class="pill">MIT license</span><span class="pill">No ads</span><span class="pill">No trackers</span><span class="pill">Works offline</span>

@@ -67,7 +67,7 @@ function Headline({ r, unit }) {
   const top = r.bestE1rm;
   return (
     <li className="flex items-center gap-2 rounded-lg bg-surface2 px-3 py-2 text-sm">
-      <span className="font-bold truncate">{r.name}</span>
+      <span className="font-bold min-w-0 break-words">{r.name}</span>
       {r.recent && (
         <span className="rounded-full bg-success/15 px-2 py-0.5 text-[10px] font-black text-success">
           PR {day(r.lastPrISO)}
@@ -145,7 +145,7 @@ function Wall({ rows: allTime, history, today, unit, onClose }) {
                 type="button"
                 aria-pressed={year === y}
                 onClick={() => setYear(y)}
-                className={`min-h-11 rounded-full border px-3 text-xs font-semibold ${year === y ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}
+                className={`min-h-11 min-w-11 rounded-full border px-3 text-xs font-semibold ${year === y ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}
               >
                 {y || "All time"}
               </button>
@@ -159,7 +159,7 @@ function Wall({ rows: allTime, history, today, unit, onClose }) {
               type="button"
               aria-pressed={muscle === m}
               onClick={() => setMuscle(m)}
-              className={`min-h-11 rounded-full border px-3 text-xs font-semibold ${muscle === m ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}
+              className={`min-h-11 min-w-11 rounded-full border px-3 text-xs font-semibold ${muscle === m ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}
             >
               {m || "All"}
             </button>

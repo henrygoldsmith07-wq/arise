@@ -382,25 +382,25 @@ export default function GuidedRunner({ session, history = [], availableEquipment
       </span>
 
       {/* Header: session identity + live elapsed timer + overall progress bar */}
-      <div className="relative shrink-0 flex items-center gap-3 px-4 py-3 border-b border-line bg-surface">
+      <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
         <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close guided session">✕</button>
-        <div className="min-w-0">
+        <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Guided session</p>
-          <p className="font-bold truncate">{session.title} • {session.dateISO}</p>
+          <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
         </div>
         <div className="ml-auto flex items-center gap-2 shrink-0">
-          <button onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Sound cues on' : 'Sound cues off'} title={soundOn ? 'Sound cues on' : 'Sound cues off'} className={`min-h-11 min-w-11 px-1.5 grid place-items-center rounded-full border text-sm leading-none ${soundOn ? 'border-ink bg-ink text-bg' : 'border-line bg-surface2 text-ink3'}`}>{soundOn ? '🔊' : '🔇'}</button>
+          <button onClick={toggleSound} aria-pressed={soundOn} aria-label={soundOn ? 'Sound cues on' : 'Sound cues off'} title={soundOn ? 'Sound cues on' : 'Sound cues off'} className={`min-h-11 min-w-11 px-1.5 grid place-items-center rounded-full border text-sm leading-none ${soundOn ? 'border-ink bg-ink text-bg' : 'border-line bg-surface2 text-ink3'}`}><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L13 19V5L7.5 9.5H4z"/>{soundOn ? <path d="M16 9.2c1.3 1.6 1.3 4 0 5.6M18.4 7c2.2 2.9 2.2 7.1 0 10"/> : <path d="M16 9.5l5 5M21 9.5l-5 5"/>}</svg></button>
           {voiceSupported() && (
-            <button onClick={toggleVoice} aria-pressed={voiceOn} aria-label={voiceOn ? 'Voice coach on' : 'Voice coach off'} title={voiceOn ? 'Voice coach on' : 'Voice coach off'} className={`min-h-11 min-w-11 px-1.5 grid place-items-center rounded-full border text-sm leading-none ${voiceOn ? 'border-ink bg-ink text-bg' : 'border-line bg-surface2 text-ink3'}`}>🗣️</button>
+            <button onClick={toggleVoice} aria-pressed={voiceOn} aria-label={voiceOn ? 'Voice coach on' : 'Voice coach off'} title={voiceOn ? 'Voice coach on' : 'Voice coach off'} className={`min-h-11 min-w-11 px-1.5 grid place-items-center rounded-full border text-sm leading-none ${voiceOn ? 'border-ink bg-ink text-bg' : 'border-line bg-surface2 text-ink3'}`}><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5h16v11H9.5L4 20.5z"/>{voiceOn ? <path d="M8.5 9.8h7M8.5 12.6h4.5"/> : <path d="M16.5 9.7l-8 5.6M8.5 9.7l8 5.6"/>}</svg></button>
           )}
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={`Elapsed time ${formatElapsed(elapsed)}`}>⏱ {formatElapsed(elapsed)}</span>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={`Elapsed time ${formatElapsed(elapsed)}`}>{formatElapsed(elapsed)}</span>
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums">{progress.completed + progress.skipped}/{progress.total} sets • {fmtWeight(volume, unit)} volume</span>
           {pace && (
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>🏁 ≈{pace.remainingMin} min</span>
+            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>≈{pace.remainingMin} min</span>
           )}
         </div>
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-1 bg-surface2">
-          <div className="h-full bg-success bar-anim" style={{ width: `${progress.pct}%` }} />
+        <div aria-hidden className="ascent-track absolute inset-x-0 bottom-0 h-1.5" style={{ borderRadius: 0 }}>
+          <div className="ascent-fill bar-anim" style={{ transform: `scaleX(${progress.pct/100})` }} />
         </div>
       </div>
 
@@ -499,7 +499,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
                   .map(item=> (
                     <li key={`${item.bi}-${item.si}`} className="text-[11px] text-ink3 flex gap-2">
                       <span className="tabular-nums w-12 shrink-0">{item.b.sets.length ? `${item.si+1}×` : ''}</span>
-                      <span className="truncate">{EXERCISE_BY_ID[item.b.exerciseId]?.name || item.b.exerciseId} · {item.s.reps || '—'} reps{item.s.weightKg ? ` @ ${fmtWeight(item.s.weightKg, unit)}` : ''}</span>
+                      <span className="min-w-0 break-words">{EXERCISE_BY_ID[item.b.exerciseId]?.name || item.b.exerciseId} · {item.s.reps || '—'} reps{item.s.weightKg ? ` @ ${fmtWeight(item.s.weightKg, unit)}` : ''}</span>
                     </li>
                   ))}
               </ul>

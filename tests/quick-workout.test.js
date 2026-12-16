@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  QUICK_MAX, QUICK_PROGRAM_ID, isQuickSession, buildQuickSession, quickCandidates, sameAsLastTime,
+  QUICK_MAX, QUICK_PROGRAM_ID, isQuickSession, buildQuickSession, quickCandidates, recentlyLogged, sameAsLastTime,
   daysSinceByMuscle, restedMuscleLifts, upperBodyLifts,
 } from '../src/lib/quickWorkout.js';
 import { completeWorkout } from '../src/services/workoutService.js';
@@ -87,6 +87,28 @@ describe('sameAsLastTime', () => {
   it('is null without history', () => {
     assert.equal(sameAsLastTime([]), null);
     assert.equal(sameAsLastTime(undefined), null);
+  });
+});
+
+describe('recentlyLogged', () => {
+  const history = [
+    entry('a', '2026-10-10', [{ exerciseId: CHEST, sets: [set(10)] }, { exerciseId: ROW, sets: [set(10)] }]),
+    entry('b', '2026-10-20', [{ exerciseId: LEGS, sets: [set(10)] }, { exerciseId: CHEST, sets: [set(8)] }, { exerciseId: 'bench-press', sets: [set(5)] }, { exerciseId: ROW, sets: [{ reps: '', completed: false }] }]),
+  ];
+  it('orders newest first, de-dupes, and skips deprecated and unlogged blocks', () => {
+    assert.deepEqual(recentlyLogged(history), [LEGS, CHEST, ROW]);
+  });
+  it('respects the cap, kit, avoided and already-picked lifts', () => {
+    assert.deepEqual(recentlyLogged(history, { limit: 2 }), [LEGS, CHEST]);
+    assert.ok(!recentlyLogged(history, { disliked: [LEGS] }).includes(LEGS));
+    assert.ok(!recentlyLogged(history, { exclude: [CHEST] }).includes(CHEST));
+    const monoKit = recentlyLogged(history, { equipment: ['bodyweight'] });
+    assert.ok(monoKit.every((id) => EXERCISE_BY_ID[id].equipment.includes('bodyweight')));
+  });
+  it('is empty without logged history', () => {
+    assert.deepEqual(recentlyLogged([]), []);
+    assert.deepEqual(recentlyLogged(undefined), []);
+    assert.deepEqual(recentlyLogged([entry('x', '2026-10-01', [{ exerciseId: CHEST, sets: [{ reps: '', completed: false }] }])]), []);
   });
 });
 

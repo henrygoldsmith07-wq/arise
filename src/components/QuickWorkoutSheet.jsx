@@ -5,9 +5,9 @@ import { useMemo, useState } from 'react';
 import { useDialogA11y } from '../lib/a11y.js';
 import { EXERCISE_BY_ID } from '../lib/data.js';
 import { MUSCLE_ORDER } from '../lib/exercisePicker.js';
-import { QUICK_MAX, buildQuickSession, quickCandidates, restedMuscleLifts, sameAsLastTime, upperBodyLifts } from '../lib/quickWorkout.js';
+import { QUICK_MAX, buildQuickSession, quickCandidates, recentlyLogged, restedMuscleLifts, sameAsLastTime, upperBodyLifts } from '../lib/quickWorkout.js';
 
-const chip = 'min-h-11 rounded-full border px-3 text-xs font-bold';
+const chip = 'min-h-11 min-w-11 rounded-full border px-3 text-xs font-bold';
 
 export default function QuickWorkoutSheet({ store, onStart, onClose }) {
   const a11y = useDialogA11y({ active: true, onClose });
@@ -19,9 +19,18 @@ export default function QuickWorkoutSheet({ store, onStart, onClose }) {
   const [muscle, setMuscle] = useState(null);
   const [note, setNote] = useState('');
   const last = useMemo(() => sameAsLastTime(history), [history]);
+  // Recently logged lifts lead the unfiltered picker (Hevy's "Recent
+  // Exercises"); once the lifter searches or filters by muscle, the plain
+  // ranked list takes over and the recent group steps aside.
+  const recent = useMemo(
+    () => (!query && !muscle
+      ? recentlyLogged(history, { equipment: ob.equipment, disliked: opts.disliked, exclude: ids })
+      : []),
+    [query, muscle, history, ob.equipment, ids], // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const results = useMemo(
-    () => quickCandidates({ query, muscle, equipment: ob.equipment, preferred: opts.preferred, disliked: opts.disliked, exclude: ids, limit: 30 }),
-    [query, muscle, ob.equipment, ids], // eslint-disable-line react-hooks/exhaustive-deps
+    () => quickCandidates({ query, muscle, equipment: ob.equipment, preferred: opts.preferred, disliked: opts.disliked, exclude: [...ids, ...recent], limit: 30 }),
+    [query, muscle, ob.equipment, ids, recent], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const add = (id) => setIds((cur) => (cur.includes(id) || cur.length >= QUICK_MAX ? cur : [...cur, id]));
   const preset = (found, label) => {
@@ -56,7 +65,7 @@ export default function QuickWorkoutSheet({ store, onStart, onClose }) {
         <ol className="space-y-1.5" aria-label="Your lifts" data-testid="quick-picked">
           {ids.map((id) => (
             <li key={id} className="flex items-center gap-1.5 rounded-lg border border-line px-2 py-1">
-              <span className="min-w-0 flex-1 truncate text-xs font-bold">{EXERCISE_BY_ID[id]?.name || id}</span>
+              <span className="min-w-0 flex-1 break-words text-xs font-bold">{EXERCISE_BY_ID[id]?.name || id}</span>
               <button type="button" aria-label={`Remove ${EXERCISE_BY_ID[id]?.name}`} className="min-h-11 min-w-11 text-xs font-bold" onClick={() => setIds((c) => c.filter((x) => x !== id))}>✕</button>
             </li>
           ))}
@@ -70,12 +79,30 @@ export default function QuickWorkoutSheet({ store, onStart, onClose }) {
               className={`${chip} shrink-0 ${muscle === m ? 'border-accent bg-accent/10' : 'border-line'}`}>{m || 'All'}</button>
           ))}
         </div>
+        {recent.length > 0 && (
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-ink3" data-testid="quick-recent-heading">Recently logged</p>
+            <ul className="space-y-1 mt-1.5" aria-label="Recently logged lifts" data-testid="quick-recent">
+              {recent.map((id) => {
+                const ex = EXERCISE_BY_ID[id];
+                return (
+                  <li key={id}>
+                    <button type="button" disabled={full} onClick={() => add(id)} data-testid={`quick-add-${id}`}
+                      className="flex w-full min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-left text-xs disabled:opacity-40 hover:bg-surface2">
+                      <span className="min-w-0 break-words font-bold">{ex.name}</span><span className="shrink-0 text-ink3">{ex.muscle} · Add</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
         <ul className="space-y-1" aria-label="Lifts to add" data-testid="quick-results">
           {results.map((ex) => (
             <li key={ex.id}>
               <button type="button" disabled={full} onClick={() => add(ex.id)} data-testid={`quick-add-${ex.id}`}
                 className="flex w-full min-h-11 items-center justify-between gap-2 rounded-lg px-2 text-left text-xs disabled:opacity-40 hover:bg-surface2">
-                <span className="truncate font-bold">{ex.name}</span><span className="shrink-0 text-ink3">{ex.muscle} · Add</span>
+                <span className="min-w-0 break-words font-bold">{ex.name}</span><span className="shrink-0 text-ink3">{ex.muscle} · Add</span>
               </button>
             </li>
           ))}

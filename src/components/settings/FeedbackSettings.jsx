@@ -76,7 +76,7 @@ export default function FeedbackSettings(){
           className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[11px] text-ink3">{classifierEnabled ? 'Redacted feedback may be sent to classifier.dev for categorisation; developer sharing is separate.' : 'Classification stays on this device and is not sent to the developer.'}</span>
-          <button type="submit" disabled={busy} className="btn btn-primary min-h-9 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Categorising…' : 'Save feedback locally'}</button>
+          <button type="submit" disabled={busy} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Categorising…' : 'Save feedback locally'}</button>
         </div>
       </form>
       {message && <p role="status" className="text-xs rounded-lg bg-surface2 px-3 py-2">{message}</p>}
@@ -97,8 +97,8 @@ export default function FeedbackSettings(){
             <p className="text-[11px] font-bold text-ink">Exactly this redacted report will leave the device only if you confirm sharing:</p>
             <pre className="max-h-48 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-review bg-surface px-2 py-1.5 text-[10px] text-ink2">{sharePreview.text}</pre>
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={share} className="btn btn-primary min-h-8 rounded-lg px-2.5 text-[11px]">Share externally</button>
-              <button type="button" onClick={()=> setSharePreview(null)} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px]">Cancel</button>
+              <button type="button" onClick={share} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px]">Share externally</button>
+              <button type="button" onClick={()=> setSharePreview(null)} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px]">Cancel</button>
             </div>
           </div>
         )}
@@ -114,8 +114,8 @@ export default function FeedbackSettings(){
                   </div>
                   <p className="text-[11px] text-ink2 break-words">{record.redactedText || '(empty)'}</p>
                   <p className="text-[10px] text-ink3">confidence {record.confidence == null ? '—' : Math.round(record.confidence * 100) + '%'} · {record.source} · taxonomy v{record.taxonomyVersion}</p>
-                  {!record.reviewedAt && <button onClick={()=> markReviewed(record.id)} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px]">Mark reviewed</button>}
-                  <button onClick={()=> prepareShare(record)} className="btn btn-secondary min-h-8 rounded-lg px-2.5 text-[11px]">Share with developer</button>
+                  {!record.reviewedAt && <button onClick={()=> markReviewed(record.id)} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px]">Mark reviewed</button>}
+                  <button onClick={()=> prepareShare(record)} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px]">Share with developer</button>
                 </article>
               );
             })}

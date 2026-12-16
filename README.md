@@ -27,7 +27,7 @@ Full walkthrough: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) · Screenshots: [`d
 | **Your data** | [Data dictionary](docs/DATA_DICTIONARY.md) · [Storage schema](docs/STORAGE_SCHEMA.md) · [Import & export](docs/IMPORT_EXPORT.md) · [Backup & recovery](docs/BACKUP_RECOVERY.md) · [Sync guide](docs/SYNC_GUIDE.md) |
 | **Trust** | [Privacy guide](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [Accessibility statement](docs/ACCESSIBILITY.md) · [Support](docs/SUPPORT.md) |
 | **Legal** | [Terms of use](docs/TERMS.md) · [Privacy policy (hosted)](docs/PRIVACY_POLICY.md) · [Disclaimers (medical/safety/age/ownership)](docs/DISCLAIMERS.md) · [Branding audit](docs/BRANDING.md) |
-| **Project** | [Roadmap & backlog](docs/ROADMAP.md) · [Product strategy](docs/PRODUCT.md) · [Testing](docs/TESTING.md) · [Mobile testing checklist](docs/mobile-testing.md) · [Contributing](CONTRIBUTING.md) · [License (MIT)](LICENSE) |
+| **Project** | [Roadmap & backlog](docs/ROADMAP.md) · [Product strategy](docs/PRODUCT.md) · [Design overview](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Mobile testing checklist](docs/mobile-testing.md) · [Contributing](CONTRIBUTING.md) · [License (MIT)](LICENSE) |
 | **Architecture** | [Architecture map](docs/architecture-map.md) · [ADRs](docs/adr/) · [Native wrapper (optional)](docs/capacitor-wrapper.md) · [Device test matrix](docs/device-test-matrix.md) |
 
 Your training data is yours: export is always available in open formats,
@@ -37,7 +37,7 @@ and there is no account to delete. See the [privacy guide](docs/PRIVACY.md).
 
 1. **Wires `data.js`** — single source of truth: `EQUIPMENT` / `LOCATIONS` / `MUSCLES` / `LEVELS` / `EXERCISES` + `PROGRAMS`. Every exercise declares `equipment[]` and `substitution[]`; validation is runnable (`npm run lint:content`).
 2. **Exercise browser** — search + filters (muscle / equipment / level) plus an **Only my kit** toggle gated by onboarding. Always shows a substitution when kit is missing; never pretends a barbell lift is “recommended” to a bodyweight-only user.
-3. **Export / restore / import** — validated, versioned, optionally encrypted backups (see [import & export](docs/IMPORT_EXPORT.md)) plus CSV and event-history export. `Merge` de-dupes by session `id` and event id; `Replace` overwrites with explicit confirmation.
+3. **Export / restore / import** — validated, versioned, optionally encrypted backups (see [import & export](docs/IMPORT_EXPORT.md)) plus CSV and event-history export. `Merge` de-dupes by session `id` and event id; `Replace` overwrites with explicit confirmation. Hevy and Strong CSV exports import too (**More → Import from other apps**), with unknown lifts reported and unlabelled Strong weights asked about, never guessed.
 4. **Programs are scheduled training** — picking a program in **Train** creates dated sessions via `scheduleProgram()`. Today shows the session for today (or up next); progress is `done/total`.
 5. **Onboarding shapes recommendations** — goal + location + equipment + level/days/time + optional liked/avoided movements + barbell plate setup. `recommendExercises()` and `availablePrograms()` are deterministic and re-sort visibly when onboarding changes.
 6. **Resistance / load tracking** — every logged set is `{ reps, weightKg, rpe }`. Leave weight blank for bodyweight. Session volume (`kg`) is derived live; `SessionRunner` enforces reps-filled before save.

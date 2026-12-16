@@ -47,6 +47,30 @@ export function sameAsLastTime(history){
   return null;
 }
 
+/**
+ * Lifts logged most recently first (Hevy's "Recent Exercises" section at the
+ * top of its Add Exercise picker, seen on Inspicado 2026-12-15): newest
+ * session first, block order within a session, de-duped, and filtered to
+ * lifts still pickable right now (exists, not deprecated, kit-fit, not
+ * avoided, not already picked). Only blocks with a completed set count —
+ * a lift you skipped is not a lift you recently did.
+ */
+export function recentlyLogged(history, { limit = 8, equipment = null, disliked = [], exclude = [] } = {}){
+  const has = equipment && equipment.length ? new Set(equipment) : null;
+  const skip = new Set([...(disliked || []), ...(exclude || [])]);
+  const out = [];
+  for(const h of sessionsNewestFirst(history)){
+    for(const b of h.blocks){
+      const ex = EXERCISE_BY_ID[b.exerciseId];
+      if(!ex || skip.has(ex.id) || isDeprecated(ex) || !completedSets(b).length) continue;
+      if(has && !exerciseFitsEquipment(ex, has)) continue;
+      if(!out.includes(ex.id)) out.push(ex.id);
+      if(out.length >= limit) return out;
+    }
+  }
+  return out;
+}
+
 /** Whole days since each muscle last had a logged set (null when never). */
 export function daysSinceByMuscle(history, todayISO = localDateISO()){
   const out = {};

@@ -90,16 +90,16 @@ export default function AiCoachSettings({ store }){
       <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
         <label className="block">
           <span className="text-[11px] font-bold">Endpoint URL</span>
-          <input value={baseUrl} onChange={e=> setBaseUrl(e.target.value)} placeholder="http://127.0.0.1:11434/v1/chat/completions" autoComplete="off" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs font-mono" />
+          <input value={baseUrl} onChange={e=> setBaseUrl(e.target.value)} placeholder="http://127.0.0.1:11434/v1/chat/completions" autoComplete="off" className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface px-3 py-2 text-xs font-mono" />
           <p className="text-[10px] text-ink3 mt-1">Local loopback (http://) or any https OpenAI-compatible endpoint. Defaults to a local model.</p>
         </label>
         <label className="block">
           <span className="text-[11px] font-bold">API key</span>
-          <input type="password" value={apiKeyInput} onChange={e=> setApiKeyInput(e.target.value)} placeholder={current.apiKey ? '•••• saved — paste to replace' : 'sk-…'} autoComplete="off" className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
+          <input type="password" value={apiKeyInput} onChange={e=> setApiKeyInput(e.target.value)} placeholder={current.apiKey ? '•••• saved — paste to replace' : 'sk-…'} autoComplete="off" className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface px-3 py-2 text-sm" />
         </label>
         <label className="block">
           <span className="text-[11px] font-semibold text-ink3">Model</span>
-          <input value={model} onChange={e=> setModel(e.target.value)} placeholder={DEFAULT_MODEL} className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-xs" />
+          <input value={model} onChange={e=> setModel(e.target.value)} placeholder={DEFAULT_MODEL} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface px-3 py-2 text-xs" />
         </label>
         <ToggleRow label="Remember key" checked={persistKey} onChange={setPersistKey} hint="Off: session only. On: saved until cleared." />
         <label className="block">
@@ -108,8 +108,8 @@ export default function AiCoachSettings({ store }){
             className="mt-1 w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm resize-none" rows={3} maxLength={500} />
         </label>
         <div className="flex flex-wrap gap-2">
-          <button onClick={ask} disabled={busy || !prompt.trim() || !endpointValid} className="btn btn-primary min-h-9 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Routing…' : 'Ask'}</button>
-          {current.apiKey && <button onClick={clearKey} className="btn btn-secondary min-h-9 rounded-lg px-3 text-xs">Clear key</button>}
+          <button onClick={ask} disabled={busy || !prompt.trim() || !endpointValid} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Routing…' : 'Ask'}</button>
+          {current.apiKey && <button onClick={clearKey} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Clear key</button>}
         </div>
         {result && (
           <div role="status" aria-live="polite" className={`rounded-lg border px-3 py-2 text-xs whitespace-pre-wrap ${result.ok ? 'border-line bg-surface' : 'border-review/40 bg-reviewsoft text-ink'}`}>

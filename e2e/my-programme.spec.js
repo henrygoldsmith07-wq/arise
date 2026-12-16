@@ -20,7 +20,7 @@ async function completeOnboarding(page){
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel(/Bodyweight/i).click();
+  await page.getByLabel(/Bodyweight/i).check();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Beginner', exact: true }).click();
   await page.getByRole('button', { name: /3\u00d7/ }).click();

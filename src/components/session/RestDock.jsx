@@ -56,7 +56,7 @@ export function RestDock({ endsAt, clock, label, onChange, exerciseId, exerciseN
         className="w-full max-w-3xl mx-auto rounded-full bg-ink text-bg px-4 py-2 flex items-center gap-2">
         <span className="text-[10px] font-bold uppercase tracking-wider opacity-70">Rest</span>
         <span className="text-lg font-black tabular-nums leading-none" aria-live="off">{fmtRest(left)}</span>
-        <span className="text-[11px] truncate opacity-80">{label}</span>
+        <span className="text-[11px] min-w-0 break-words opacity-80">{label}</span>
         <span className="ml-auto text-[10px] font-bold opacity-70">expand ▲</span>
       </button>
     );
@@ -65,26 +65,33 @@ export function RestDock({ endsAt, clock, label, onChange, exerciseId, exerciseN
   return (
     <div className="rounded-xl bg-ink text-bg px-4 py-3 space-y-2">
       <div className="flex items-center gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold uppercase tracking-wider opacity-70 leading-none">Rest</p>
-          <p className="text-xs font-bold truncate opacity-80">{label}</p>
+          <p className="text-xs font-bold break-words opacity-80">{label}</p>
         </div>
         <span className="ml-auto text-4xl font-black tabular-nums leading-none" aria-live="off">{fmtRest(left)}</span>
         <div className="flex items-center gap-1.5 shrink-0">
           {voiceSupported() && (
-            <button onClick={say} aria-label="Speak remaining rest time" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">🗣️</button>
+            <button onClick={say} aria-label="Speak remaining rest time" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z" fill="currentColor" stroke="none" /><path d="M15.5 9.5a4 4 0 0 1 0 5M18 7a7.5 7.5 0 0 1 0 10" /></svg>
+            </button>
           )}
           <button onClick={()=> setVoiceRest(v=> !v)} aria-pressed={voiceRest} aria-label={voiceRest ? 'Rest voice announcements on' : 'Rest voice announcements off'}
-            title="Announce each minute aloud" className={`min-h-11 min-w-11 px-1.5 rounded-full text-sm leading-none ${voiceRest ? 'bg-bg text-ink' : 'bg-bg/15'}`}>🔁</button>
+            title="Announce each minute aloud" className={`min-h-11 min-w-11 px-1.5 rounded-full text-sm leading-none ${voiceRest ? 'bg-bg text-ink' : 'bg-bg/15'}`}>
+            <svg viewBox="0 0 24 24" className="w-5 h-5 mx-auto" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M17 2.5l3.5 3.5L17 9.5" /><path d="M3.5 11V10a3.5 3.5 0 0 1 3.5-3.5h13.5" /><path d="M7 21.5L3.5 18 7 14.5" /><path d="M20.5 13v1a3.5 3.5 0 0 1-3.5 3.5H3.5" /></svg>
+          </button>
           <button onClick={()=> setMini(true)} aria-label="Shrink rest timer" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-sm leading-none">▼</button>
         </div>
       </div>
+      <div className="space-y-1.5">
       <div className="flex items-center gap-1.5 flex-wrap">
         <button onClick={()=> adjust(-15)} aria-label="Rest 15 seconds less" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-xs font-bold tabular-nums">−15s</button>
         <button onClick={()=> adjust(-60)} aria-label="Rest 1 minute less" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-xs font-bold tabular-nums">−1m</button>
         <button onClick={()=> adjust(30)} aria-label="Rest 30 seconds more" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-xs font-bold tabular-nums">+30s</button>
         <button onClick={()=> adjust(60)} aria-label="Rest 1 minute more" className="min-h-11 min-w-11 px-1.5 rounded-full bg-bg/15 text-xs font-bold tabular-nums">+1m</button>
         <button onClick={()=> onChange(null)} aria-label="Skip rest" className="min-h-11 px-3 rounded-full bg-bg text-ink text-xs font-bold">Skip</button>
+      </div>
+      <div className="flex items-center gap-1.5 flex-wrap">
         {REST_PRESET_CHOICES.map(sec=> (
           <button key={sec}
             onClick={()=>{
@@ -96,6 +103,7 @@ export function RestDock({ endsAt, clock, label, onChange, exerciseId, exerciseN
             {sec < 60 ? `${sec}s` : `${sec / 60}m`}
           </button>
         ))}
+      </div>
       </div>
       {onSetRestPreset && exerciseId && (
         <p className="text-[10px] opacity-60">Tapping a preset also remembers it for this exercise ({exerciseName || exerciseId}).</p>

@@ -3,7 +3,7 @@
 //
 // Runs after `vite build`. public/sw.js ships two placeholders:
 //   const CACHE = 'arise-v6';   → 'arise-v6-<hash of the build>'
-//   const PRECACHE = [];        → every emitted file under assets/, plus boot.js
+//   const PRECACHE = [];        → every emitted file under assets/, plus boot.js and logo.svg
 //
 // Without this the SW cached only the HTML shell: the entry bundle loads before
 // the worker controls the page, so it never reached the cache, and a user who
@@ -40,7 +40,7 @@ module.exports = { stampServiceWorker };
 
 if(require.main === module){
   const swPath = path.join(DIST, 'sw.js');
-  const files = [...listAssets(path.join(DIST, 'assets')), 'boot.js'];
+  const files = [...listAssets(path.join(DIST, 'assets')), 'boot.js', 'logo.svg'];
   const stamped = stampServiceWorker(fs.readFileSync(swPath, 'utf8'), files);
   fs.writeFileSync(swPath, stamped, 'utf8');
   console.log(`gen-sw: ${files.length} files precached · ${stamped.match(CACHE_PATTERN)[1]}`);

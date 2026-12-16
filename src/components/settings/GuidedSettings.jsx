@@ -27,7 +27,7 @@ export default function GuidedSettings({ store, setStore }){
           {VOICE_RATE_OPTIONS.map(option=> {
             const active = (Number(prefs.voiceRate) || 1) === option.rate;
             return <button key={option.label} onClick={()=> setPreference({ voiceRate:option.rate })} aria-pressed={active}
-              className={`flex-1 min-h-10 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{option.label}</button>;
+              className={`flex-1 min-h-11 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{option.label}</button>;
           })}
         </div>
         <p className="text-[11px] text-ink3">{voiceSupported() ? 'Applies to the voice coach only — sound cues keep their own rhythm.' : 'Speech is not supported in this browser — the voice coach toggle stays off.'}</p>

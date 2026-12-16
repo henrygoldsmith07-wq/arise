@@ -75,12 +75,11 @@ export default function CoachPanel({ store, programmeWhy = null }){
   if(!open){
     return (
       <section className="rounded-xl border border-line bg-surface p-3 flex flex-wrap items-center gap-2" aria-label="Ask the coach" data-testid="coach-panel-trigger">
-        <span aria-hidden className="text-base">💬</span>
         <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">On-device coach</p>
           <p className="text-xs text-ink2">Ask about your week, a stalled lift, progression or improving — answered entirely on this device.</p>
         </div>
-        <button onClick={()=> setOpen(true)} className="btn btn-primary min-h-10 rounded-lg px-3 text-xs">Ask the coach</button>
+        <button onClick={()=> setOpen(true)} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Ask the coach</button>
       </section>
     );
   }
@@ -115,7 +114,7 @@ export default function CoachPanel({ store, programmeWhy = null }){
       <div role="group" aria-label="Suggested questions" className="flex flex-wrap gap-1.5">
         {suggestions.map(s=> (
           <button key={s.id} type="button" onClick={()=> ask(s.text)} disabled={busy}
-            className="rounded-full border border-line bg-surface2 px-2.5 py-1 text-[11px] font-bold text-ink3 hover:border-ink3 hover:text-ink min-h-8">
+            className="rounded-full border border-line bg-surface2 px-2.5 py-1 text-[11px] font-bold text-ink3 hover:border-ink3 hover:text-ink min-h-11">
             {s.text}
           </button>
         ))}
@@ -129,8 +128,8 @@ export default function CoachPanel({ store, programmeWhy = null }){
           placeholder="e.g. why did my bench press stall?"
           maxLength={500}
           aria-label="Ask the coach a question"
-          className="flex-1 min-h-10 rounded-lg border border-line bg-surface px-3 text-sm" />
-        <button onClick={()=> ask()} disabled={busy || !question.trim()} className="btn btn-primary min-h-10 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Thinking…' : 'Ask'}</button>
+          className="flex-1 min-h-11 rounded-lg border border-line bg-surface px-3 text-sm" />
+        <button onClick={()=> ask()} disabled={busy || !question.trim()} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs disabled:opacity-40">{busy ? 'Thinking…' : 'Ask'}</button>
       </div>
     </section>
   );

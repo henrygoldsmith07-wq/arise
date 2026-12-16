@@ -71,6 +71,35 @@ half-applied. Hostile inputs (deep nesting, prototype-polluting keys,
 absurd sizes) are handled by the fuzz-tested parser: descriptive error or
 safe result, nothing in between.
 
+## Import from other apps (CSV)
+
+**More → Import from other apps (CSV)** reads exports you made yourself in
+Hevy or Strong and merges them into your history through the same
+id-keyed merge as any import. Parsing happens locally on the file you
+picked; nothing is uploaded. Contract:
+
+- **Grouping.** One row per set becomes real workouts: Hevy rows group by
+  workout title + start time, Strong rows by workout name + date. Titles
+  and dates survive (`Upper A, heavy (Strong)`); session duration and
+  workout/set notes carry over where Arise has a home for them.
+- **Exercise names.** Matched against Arise's library by an explicit table,
+  then by an order-free exact name match. Names that match nothing — or
+  match ambiguously — are reported by name in the result message, never
+  silently dropped or guessed.
+- **Warm-ups.** Warm-up sets from the source file are left out and counted
+  in the result message, so they cannot fake a low working load or inflate
+  volume. Drop sets are kept and marked. Timed/distance-only rows with no
+  reps or load (cardio placeholders) are skipped and counted.
+- **Units — never guessed.** Hevy files declare `weight_kg`/`weight_lbs`
+  directly. Strong files may label the column `Weight (kg)` /
+  `Weight (lbs)` (converted for you), or say plain `Weight`: then the
+  import is held back until you confirm whether Strong was set to
+  kilograms or pounds, and pounds are converted to kilograms.
+- **Re-imports are safe.** Each imported session gets a deterministic id
+  derived from its contents, so importing the same file again merges as
+  duplicates kept, not copies added. Superset grouping and saved routines
+  do not survive any app's export format and are not recreated.
+
 ## Recovery order of operations
 
 Lost or weird data? Before anything else: **More → Storage & diagnostics**.

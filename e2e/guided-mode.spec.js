@@ -28,7 +28,7 @@ async function completeOnboarding(page){
   await page.getByRole('button', { name: 'Next' }).click();
 
   // Step 3: kit
-  await page.getByLabel(/Bodyweight/i).click();
+  await page.getByLabel(/Bodyweight/i).check();
   await page.getByRole('button', { name: 'Next' }).click();
 
   // Step 4: level & schedule

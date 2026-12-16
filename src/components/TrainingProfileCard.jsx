@@ -31,9 +31,9 @@ export default function TrainingProfileCard({ store }){
         {profile.rows.map(row=> (
           <li key={row.id} className="rounded-lg bg-surface2 px-3 py-2">
             <details>
-              <summary className="cursor-pointer min-h-9 flex items-center gap-2">
-                <span className="min-w-0 text-xs font-semibold truncate">{row.label}</span>
-                <span className="ml-auto min-w-0 max-w-[60%] truncate text-right text-xs font-bold tabular-nums">{row.value}</span>
+              <summary className="cursor-pointer min-h-11 flex items-center gap-2">
+                <span className="min-w-0 text-xs font-semibold break-words">{row.label}</span>
+                <span className="ml-auto min-w-0 max-w-[60%] break-words text-right text-xs font-bold tabular-nums">{row.value}</span>
                 {row.confidence && (
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full border shrink-0 ${CONF_BADGE[row.confidence] || 'border-line text-ink3'}`}>
                     {row.confidence}

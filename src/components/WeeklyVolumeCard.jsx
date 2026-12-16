@@ -156,7 +156,7 @@ export default function WeeklyVolumeCard({ store, setStore = null }) {
                 <span className="w-14 shrink-0 tabular-nums text-ink3">
                   {label(s.dateISO)}
                 </span>
-                <span className="min-w-0 truncate">{s.title}</span>
+                <span className="min-w-0 break-words">{s.title}</span>
                 <span className="ml-auto tabular-nums">{s.sets}</span>
               </li>
             ))}

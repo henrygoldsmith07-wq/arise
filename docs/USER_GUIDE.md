@@ -32,6 +32,12 @@ progress → taking care of your data.
    or "up next" on rest days — and nothing else competes with it.
 3. **Train → pick a program** creates a dated schedule. The schedule lives
    locally; missed days simply stay missed, nothing silently reshuffles.
+   Life happens, though: **Train → Current programme → Take a break** pauses
+   the programme for 1, 2 or 4 weeks. While paused, Today shows a quiet
+   "Programme paused" card instead of the workout and the missed-session
+   prompts, quick workouts still count, and nothing counts as missed.
+   **Resume programme** (on Today or in Train) folds any overdue sessions
+   forward in their original order — same lifts, same spacing, no doubling up.
 
 ## Training day
 
@@ -113,6 +119,8 @@ On Train, the weekday card lets you pick which days you lift. Upcoming sessions 
 
 **Export for Hevy.** More → Data → Export for Hevy turns your Arise workouts into a CSV in Hevy's own layout. Choose how far back to go (or everything since your last export), then share or download the file. Workouts you imported from Hevy stay out unless you tick them in, so Hevy never gets its own sessions back as duplicates. Lifts Hevy has no name for are listed first; Hevy will show them as custom exercises. Nothing is uploaded, and if Hevy won't take the file any spreadsheet will open it.
 
+**Import from Strong or Hevy.** More → Data → **Import from other apps (CSV)** brings your history over from Hevy's export or Strong's own data export (Strong: Settings → Export Strong Data). Workouts keep their real names and dates, and the result message tells you what was left out: warm-up sets are not imported (they would fake a low working load), drop sets stay marked as drop sets, and lift names Arise does not know are listed rather than guessed. Strong files that do not label their weight unit ask you once whether the numbers are kilograms or pounds before anything is imported; strongly-typed files convert on their own. Importing the same file twice does not duplicate sessions. The file never leaves your device.
+
 ## Reading your progress
 
 Mistyped a set? Progress → **Edit logged workouts** lets you fix the load, reps or RPE, delete a set, or delete a whole session. It stays on your device.
@@ -180,11 +188,11 @@ What counts: finished sets with reps or a load, nothing you skipped, and nothing
 
 ## Training calendar and Repeat
 
-Progress → **Consistency** shows a calendar of the days you trained; the arrows step back and forward a month. In **History** at the bottom of Progress, **Repeat** on any session starts the same lifts as a Quick workout (with load targets from your history), without touching your programme.
+Progress → **Consistency** shows a calendar of the days you trained; the arrows step back and forward a month. Select an underlined training day to see its sessions and sets. Select it again to close the list. On narrow screens only trained dates are listed. Repeat uses your full history for load targets. In **History** at the bottom of Progress, **Repeat** on any session starts the same lifts as a Quick workout (with load targets from your history), without touching your programme.
 
 ## Quick workout
 
-On **Today**, **Quick workout** is for the day you train something the programme did not plan: a machine session while travelling, an extra upper-body day. Tap a shortcut (**Same as last time**, **Rested muscles** or **Upper body only**, which never adds leg work) or search and add up to 10 lifts, then **Start**. It runs in the normal workout screen with the usual load targets from your history, counts toward Progress and your progression, and leaves your programme exactly as it was: no scheduled session is ticked off, skipped or moved.
+On **Today**, **Quick workout** is for the day you train something the programme did not plan: a machine session while travelling, an extra upper-body day. Tap a shortcut (**Same as last time**, **Rested muscles** or **Upper body only**, which never adds leg work), pick from **Recently logged** (your newest completed lifts, kit permitting, shown until you search or filter), or search and add up to 10 lifts, then **Start**. It runs in the normal workout screen with the usual load targets from your history, counts toward Progress and your progression, and leaves your programme exactly as it was: no scheduled session is ticked off, skipped or moved.
 
 ## Lift goals
 

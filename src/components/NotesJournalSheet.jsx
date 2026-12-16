@@ -38,7 +38,7 @@ export default function NotesJournalSheet({
   // A new search starts from the top of the list again.
   useEffect(() => setLimit(PAGE), [query, kind, tag]);
   const chip = (on) =>
-    `min-h-11 rounded-full border px-3 text-xs font-bold ${on ? "bg-ink text-bg border-ink" : "bg-surface border-line text-ink3"}`;
+    `min-h-11 min-w-11 rounded-full border px-3 text-xs font-bold ${on ? "bg-ink text-bg border-ink" : "bg-surface border-line text-ink3"}`;
   return (
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40"

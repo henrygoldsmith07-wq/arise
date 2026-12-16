@@ -34,7 +34,7 @@ function ProgramUsage({ rows, onFindSubstitutes }){
         <p className="text-[11px] text-ink3 mt-0.5">
           Not in your programme or templates yet. Add it from Train → Build my own & my templates.
         </p>
-        <button onClick={onFindSubstitutes} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-9">See suitable substitutions</button>
+        <button onClick={onFindSubstitutes} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-11">See suitable substitutions</button>
       </div>
     );
   }
@@ -63,7 +63,7 @@ function RecentPerformance({ rows, onLearnHow }){
         <p className="text-[11px] text-ink3 mt-0.5">
           Nothing logged yet — run it in a session and your last three appearances show up here, sets included.
         </p>
-        <button onClick={onLearnHow} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-9">How to perform it</button>
+        <button onClick={onLearnHow} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-11">How to perform it</button>
       </div>
     );
   }
@@ -95,7 +95,7 @@ function SubstitutionList({ exercise, availableEquipment, history, onClearFilter
       <div>
         <p className="text-xs font-semibold">Suitable substitutions</p>
         <p className="text-[11px] text-ink3 mt-0.5">No honest swap fits your kit right now — widen the kit you own to see more.</p>
-        <button onClick={onClearFilters} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-9">Clear filters</button>
+        <button onClick={onClearFilters} className="text-[11px] font-bold underline underline-offset-2 mt-1 min-h-11">Clear filters</button>
       </div>
     );
   }
@@ -168,26 +168,26 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
 
       <div className="rounded-xl border border-line bg-surface p-3 space-y-3">
         <label className="block">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-ink3">Search</span>
-          <input value={q} onChange={e=> setQ(e.target.value)} aria-label="Search exercises" placeholder="Push-up, squat, pull-up…" className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm focus:outline-none focus:border-ink" />
+          <span className="text-[11px] font-semibold text-ink3">Search</span>
+          <input value={q} onChange={e=> setQ(e.target.value)} aria-label="Search exercises" placeholder="Push-up, squat, pull-up…" className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm focus:outline-none focus:border-ink" />
         </label>
         <div className="grid grid-cols-2 gap-2">
           <label className="block">
             <span className="text-[11px] font-semibold text-ink3">Muscle</span>
-            <select value={muscle} onChange={e=> setMuscle(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
+            <select value={muscle} onChange={e=> setMuscle(e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
               <option value="">All</option>{MUSCLES.map(m=> <option key={m} value={m}>{m}</option>)}
             </select>
           </label>
           <label className="block">
             <span className="text-[11px] font-semibold text-ink3">Level</span>
-            <select value={level} onChange={e=> setLevel(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
+            <select value={level} onChange={e=> setLevel(e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
               <option value="">All</option>{LEVELS.map(l=> <option key={l} value={l}>{l}</option>)}
             </select>
           </label>
         </div>
         <label className="block">
           <span className="text-[11px] font-semibold text-ink3">Equipment</span>
-          <select value={equip} onChange={e=> setEquip(e.target.value)} className="mt-1 w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
+          <select value={equip} onChange={e=> setEquip(e.target.value)} className="mt-1 w-full min-h-11 rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm">
             <option value="">Any</option>{EQUIPMENT.map(e=> <option key={e.id} value={e.id}>{e.label}</option>)}
           </select>
         </label>
@@ -198,20 +198,20 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
               const active = tags.includes(t.id);
               return (
                 <button key={t.id} onClick={()=> toggleTag(t.id)} aria-pressed={active} aria-label={`Filter tag ${t.label}`}
-                  className={`rounded-full border px-2.5 py-1 text-[11px] font-bold min-h-8 transition-colors ${active ? 'bg-surface2 text-ink border-ink ring-1 ring-ink' : 'bg-surface border-line text-ink3 hover:border-ink3'}`}>
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold min-h-11 transition-colors ${active ? 'bg-surface2 text-ink border-ink ring-1 ring-ink' : 'bg-surface border-line text-ink3 hover:border-ink3'}`}>
                   {t.label}
                 </button>
               );
             })}
           </div>
-          {!!tags.length && <button onClick={()=> setTags([])} className="text-[11px] text-ink3 underline underline-offset-2 mt-1.5">Clear tags</button>}
+          {!!tags.length && <button onClick={()=> setTags([])} className="text-[11px] text-ink3 underline underline-offset-2 mt-1.5 min-h-11 px-1 inline-flex items-center">Clear tags</button>}
         </div>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm min-h-11">
           <input type="checkbox" checked={onlyAvailable} onChange={e=> setOnlyAvailable(e.target.checked)} />
           <span className="font-semibold">Only my kit</span>
           <span className="text-xs text-ink3">({availableEquipment?.join(', ') || 'no kit selected — set it in onboarding'})</span>
         </label>
-        <label className="flex items-center gap-2 text-sm">
+        <label className="flex items-center gap-2 text-sm min-h-11">
           <input type="checkbox" checked={usedOnly} onChange={e=> setUsedOnly(e.target.checked)} />
           <span className="font-semibold">Used in my programme</span>
           <span className="text-xs text-ink3">({programmeIds.size ? `${programmeIds.size} exercise${programmeIds.size === 1 ? '' : 's'} in your schedule and templates` : 'nothing scheduled yet'})</span>
@@ -239,7 +239,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
                 ? <ExerciseIllustration exerciseId={ex.id} size="sm" />
                 : <span className="w-9 h-9 grid place-items-center rounded-lg bg-surface2 border border-line text-sm">{EQUIPMENT.find(e=> e.id===ex.equipment[0])?.icon || '•'}</span>}
               <span className="min-w-0">
-                <span className="block text-sm font-bold truncate">{ex.name}</span>
+                <span className="block text-sm font-bold break-words">{ex.name}</span>
                 <span className="block text-[11px] text-ink3">{ex.muscle} • {ex.level} • {ex.equipment.join(', ')}</span>
                 {!!ex.tags?.length && (
                   <span className="flex flex-wrap gap-1 mt-1">
@@ -267,7 +267,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
                   </div>
                 </div>
                 <details open={!!howToOpenById[ex.id]} onToggle={e=> setHowToOpen(ex.id, e.currentTarget.open)} className="rounded-lg border border-line bg-surface px-3 py-2">
-                  <summary className="text-xs font-bold cursor-pointer min-h-9 flex items-center">How to perform it</summary>
+                  <summary className="text-xs font-bold cursor-pointer min-h-11 flex items-center">How to perform it</summary>
                   {(() => {
                     const t = teachingFor(ex.id);
                     return (
@@ -306,7 +306,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
                   onLearnHow={()=> setHowToOpen(ex.id, true)}
                 />
                 <details open={!!subsOpenById[ex.id]} onToggle={e=> setSubsOpen(ex.id, e.currentTarget.open)} className="rounded-lg border border-line bg-surface px-3 py-2">
-                  <summary className="text-xs font-bold cursor-pointer min-h-9 flex items-center">Suitable substitutions</summary>
+                  <summary className="text-xs font-bold cursor-pointer min-h-11 flex items-center">Suitable substitutions</summary>
                   <div className="mt-1.5">
                     <SubstitutionList
                       exercise={ex}
@@ -355,7 +355,7 @@ function CustomExercises({ store, setStore }){
           <ul className="divide-y divide-line">
             {mine.map(e=> (
               <li key={e.id} className="flex items-center gap-2 text-xs min-h-11">
-                <span className="min-w-0 flex-1 truncate"><span className="font-semibold">{e.name}</span> <span className="text-ink3">· {e.muscle} · {EQUIPMENT.find(x=> x.id === e.equipment)?.label}</span></span>
+                <span className="min-w-0 flex-1 break-words"><span className="font-semibold">{e.name}</span> <span className="text-ink3">· {e.muscle} · {EQUIPMENT.find(x=> x.id === e.equipment)?.label}</span></span>
                 <button type="button" onClick={()=> patch(removeCustomExercise(gymPrefs, e.id))} aria-label={`Remove ${e.name}`} className="min-h-11 min-w-11 text-ink3 font-bold">Remove</button>
               </li>
             ))}

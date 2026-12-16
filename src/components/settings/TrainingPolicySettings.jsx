@@ -21,7 +21,7 @@ export default function TrainingPolicySettings({ store, setStore }){
             const meta = PROGRESSION_POLICIES[id];
             const active = (prefs.progressionPolicy || 'standard') === id;
             return <button key={id} onClick={()=> setPreference({ progressionPolicy:id })} aria-pressed={active} title={meta.description}
-              className={`flex-1 min-h-10 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{meta.label}</button>;
+              className={`flex-1 min-h-11 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{meta.label}</button>;
           })}
         </div>
         <p className="text-[11px] text-ink3">{PROGRESSION_POLICIES[prefs.progressionPolicy || 'standard']?.description}</p>
@@ -32,7 +32,7 @@ export default function TrainingPolicySettings({ store, setStore }){
           {EXPLANATION_OPTIONS.map(([id,label,hint])=> {
             const active = (prefs.explanationMode || 'standard') === id;
             return <button key={id} onClick={()=> setPreference({ explanationMode:id })} aria-pressed={active} title={hint}
-              className={`flex-1 min-h-10 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{label}</button>;
+              className={`flex-1 min-h-11 rounded-lg border text-xs font-bold ${active ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>{label}</button>;
           })}
         </div>
         <p className="text-[11px] text-ink3">Controls how much detail recommendations show in Train.</p>

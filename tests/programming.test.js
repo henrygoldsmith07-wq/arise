@@ -11,6 +11,10 @@ import {
   recommendationCalibration,
   recordProgramStart,
   replanSchedule,
+  PAUSE_WEEKS,
+  pauseProgramme,
+  programmePauseState,
+  resumeProgramme,
   shortWorkoutMode,
   validateDeloadLogic,
 } from '../src/lib/programming.js';
@@ -213,6 +217,60 @@ describe('programming layer', ()=>{
     assert.equal(entries.length, 2);
     assert.equal(entries[0].endDateISO, '2026-01-31');
     assert.equal(entries[1].programId, 'strength-4x');
+  });
+
+  it('excludes paused dates from missed workouts, recovery and the adherence denominator', ()=>{
+    const sessions = ['01', '02', '03', '04'].map(id=> ({ id, dateISO: '2026-02-' + id }));
+    const { schedule } = pauseProgramme({ sessions }, { today: '2026-02-03' });
+    const history = [{ id: '01' }];
+    const state = programAdherence(schedule, history, { today: '2026-02-05' });
+    assert.equal(state.missed, 1);
+    assert.equal(state.due, 1);
+    assert.equal(state.toDateRate, 0.5);
+    assert.equal(state.upcoming, 2);
+    assert.equal(missedWorkoutRecovery(schedule, [...history, { id: '02' }], { today: '2026-02-05' }).needed, false);
+    assert.equal(programAdherence(schedule, history, { today: '2026-02-10' }).missed, 3);
+  });
+
+  it('pauses a programme for a whole number of weeks and reports it until it expires', ()=>{
+    const schedule = { programId: 'starter-3x', rev: 2, sessions: [
+      { id: 'p1', dateISO: '2026-02-02', blocks: [] },
+      { id: 'p2', dateISO: '2026-02-04', blocks: [] },
+    ]};
+    const paused = pauseProgramme(schedule, { weeks: 2, today: '2026-02-02' });
+    assert.equal(paused.changed, true);
+    assert.equal(paused.schedule.pausedAtISO, '2026-02-02');
+    assert.equal(paused.schedule.pausedUntilISO, '2026-02-16');
+    assert.equal(paused.schedule.rev, 3);
+    assert.deepEqual(paused.schedule.sessions.map(s=> s.dateISO), ['2026-02-02', '2026-02-04'], 'pause moves no dates');
+    // Unknown lengths clamp to one week; the offered lengths are the only ones.
+    assert.equal(pauseProgramme(schedule, { weeks: 9, today: '2026-02-02' }).schedule.pausedUntilISO, '2026-02-09');
+    assert.deepEqual([...PAUSE_WEEKS], [1, 2, 4]);
+    assert.equal(programmePauseState(paused.schedule, '2026-02-15').paused, true);
+    assert.equal(programmePauseState(paused.schedule, '2026-02-16').paused, false, 'expiry day reads as over');
+    assert.equal(programmePauseState(schedule, '2026-02-02').paused, false);
+    assert.equal(pauseProgramme(null, { today: '2026-02-02' }).changed, false);
+  });
+
+  it('resuming clears the pause and folds overdue sessions forward, done sessions untouched', ()=>{
+    const schedule = { programId: 'starter-3x', sessions: [
+      { id: 'p1', dateISO: '2026-02-02', status: 'done', blocks: [] },
+      { id: 'p2', dateISO: '2026-02-04', blocks: [] },
+      { id: 'p3', dateISO: '2026-02-06', blocks: [] },
+      { id: 'p4', dateISO: '2026-02-09', blocks: [] },
+    ]};
+    const paused = pauseProgramme(schedule, { weeks: 1, today: '2026-02-02' }).schedule;
+    const resumed = resumeProgramme(paused, [{ id: 'p1', dateISO: '2026-02-02', blocks: [] }], { today: '2026-02-10' });
+    assert.equal(resumed.schedule.pausedUntilISO, undefined);
+    assert.equal(resumed.schedule.pausedAtISO, undefined);
+    assert.ok(resumed.moved.length >= 2, 'both overdue sessions folded forward');
+    const byId = Object.fromEntries(resumed.schedule.sessions.map(s=> [s.id, s]));
+    assert.equal(byId.p1.dateISO, '2026-02-02', 'done session keeps its date');
+    assert.ok(byId.p2.dateISO >= '2026-02-10' && byId.p3.dateISO > byId.p2.dateISO && byId.p4.dateISO > byId.p3.dateISO, 'programme order and spacing survive');
+    assert.match(resumed.reason, /Welcome back/);
+    // Resuming a never-paused, on-track schedule changes nothing.
+    const steady = resumeProgramme(schedule, [], { today: '2026-02-01' });
+    assert.equal(steady.changed, false);
   });
 
   it('reports deload evidence and recommendation calibration limits', ()=>{

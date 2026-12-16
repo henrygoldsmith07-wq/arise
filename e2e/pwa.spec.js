@@ -44,7 +44,7 @@ test('install card shows browser guidance, hides when standalone is emulated', a
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel(/Bodyweight/i).click();
+  await page.getByLabel(/Bodyweight/i).check();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Beginner', exact: true }).click();
   await page.getByRole('button', { name: '3×' }).click();
@@ -76,7 +76,7 @@ test('home-screen shortcut URLs route to the right tab and scrub themselves', as
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: /Gym/ }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
-  await dialog.getByLabel(/Bodyweight/i).click();
+  await dialog.getByLabel(/Bodyweight/i).check();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Beginner', exact: true }).click();
   await dialog.getByRole('button', { name: '3×' }).click();
@@ -99,6 +99,7 @@ test('offline: a first visit is enough to boot offline afterwards', async ({ pag
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
   await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 15_000 });
+  expect(await page.evaluate(async () => (await caches.match('./logo.svg'))?.ok)).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 15_000 });

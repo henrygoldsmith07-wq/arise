@@ -89,8 +89,8 @@ function StudyParticipationCard({ store, setStore, flash, dialogs }){
         <div className="space-y-1.5">
           <p className="text-[11px] font-semibold text-success">✓ Enrolled{audit?.ok ? '' : ' (assignment audit needs review)'} — train as normal; enrolment never changes what a good workout looks like. Export about once a week; repeated exports fold into one participant.</p>
           <div className="flex flex-wrap gap-2">
-            <button onClick={exportStudy} className="btn btn-primary min-h-9 rounded-lg px-2.5 text-[11px]">Export study data</button>
-            <button onClick={withdraw} className="btn btn-secondary min-h-9 rounded-lg px-2.5 text-[11px]">Withdraw from the study</button>
+            <button onClick={exportStudy} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px]">Export study data</button>
+            <button onClick={withdraw} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px]">Withdraw from the study</button>
           </div>
           <details className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
             <summary className="text-[11px] font-semibold cursor-pointer">What a study export contains</summary>
@@ -103,12 +103,12 @@ function StudyParticipationCard({ store, setStore, flash, dialogs }){
       ) : status === 'withdrawn' ? (
         <div className="space-y-1.5">
           <p className="text-[11px] text-ink3">Recorded observations remain local until separately deleted. Withdrawal never deletes local data, and files you already sent are copies outside the app — ask the study team to delete their files.</p>
-          {eligibility.eligible && <button onClick={join} className="btn btn-secondary min-h-9 rounded-lg px-2.5 text-[11px]">Rejoin the study</button>}
+          {eligibility.eligible && <button onClick={join} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px]">Rejoin the study</button>}
         </div>
       ) : eligibility.problems.length ? (
         <ul className="text-[11px] text-ink3 list-disc pl-5 space-y-0.5" aria-label="Study eligibility">{eligibility.problems.map((reason,i)=> <li key={i}>{reason}</li>)}</ul>
       ) : (
-        <button onClick={join} className="btn btn-primary min-h-9 rounded-lg px-3 text-[11px]">Join the study</button>
+        <button onClick={join} className="btn btn-primary min-h-11 rounded-lg px-3 text-[11px]">Join the study</button>
       )}
     </div>
   );

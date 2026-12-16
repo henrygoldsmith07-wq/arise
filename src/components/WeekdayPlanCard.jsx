@@ -45,7 +45,7 @@ export default function WeekdayPlanCard({ store, setStore }){
       <ul className="space-y-1.5">
         {upcoming.map(s => (
           <li key={s.id} className="flex items-center justify-between gap-2 text-xs">
-            <span className="min-w-0 truncate"><span className="font-semibold">{s.title || 'Session'}</span> · {weekdayLabel(weekdayOf(s.dateISO))} {s.dateISO.slice(5)}</span>
+            <span className="min-w-0 break-words"><span className="font-semibold">{s.title || 'Session'}</span> · {weekdayLabel(weekdayOf(s.dateISO))} {s.dateISO.slice(5)}</span>
             <label className="shrink-0 text-[11px] text-ink3">Move to
               <input type="date" min={today} value={s.dateISO} aria-label={`Move ${s.title || 'session'} to another day`}
                 onChange={e => move(s.id, e.target.value)} className="ml-1 min-h-11 rounded-lg border border-line bg-surface px-2 text-xs" />

@@ -248,8 +248,8 @@ export default function WeeklyReviewCard({ store, setStore }){
       )}
 
       <div className="flex gap-2">
-        <button onClick={accept} className="btn btn-primary flex-1 min-h-10 rounded-lg">{data.alreadyApplied ? 'Done' : 'Accept week'}</button>
-        <button onClick={()=>setExpanded(e=>!e)} className="btn btn-secondary min-h-10 rounded-lg px-4">{expanded?'Hide reasons':'Show reasons'}</button>
+        <button onClick={accept} className="btn btn-primary flex-1 min-h-11 rounded-lg">{data.alreadyApplied ? 'Done' : 'Accept week'}</button>
+        <button onClick={()=>setExpanded(e=>!e)} className="btn btn-secondary min-h-11 rounded-lg px-4">{expanded?'Hide reasons':'Show reasons'}</button>
       </div>
 
       {/* Backlog item 6: the week as a Markdown file. Built from the same
@@ -292,7 +292,7 @@ export default function WeeklyReviewCard({ store, setStore }){
                 else setExportNote('Sharing unavailable — copy from the build view');
               }catch{ setExportNote('Could not export this week'); }
             }}
-            className="text-[11px] font-bold text-ink3 underline underline-offset-2"
+            className="text-[11px] font-bold text-ink3 underline underline-offset-2 min-h-11 px-1 inline-flex items-center"
           >Export as Markdown</button>
           {exportNote && <span className="text-[11px] text-ink3" role="status">{exportNote}</span>}
         </div>

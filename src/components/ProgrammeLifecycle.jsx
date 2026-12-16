@@ -85,7 +85,7 @@ export default function ProgrammeLifecycle({ schedule, history = [], lastReviewA
 
   return (
     <div className="rounded-lg bg-surface2 p-3" role="region" aria-label="Programme lifecycle">
-      <button onClick={()=> setOpen(o=> !o)} aria-expanded={open} className="w-full flex items-baseline gap-2 text-left min-h-8">
+      <button onClick={()=> setOpen(o=> !o)} aria-expanded={open} className="w-full flex items-baseline gap-2 text-left min-h-11">
         <span className="text-[11px] font-bold uppercase tracking-wider text-ink3">Programme lifecycle</span>
         <span className="ml-auto text-[11px] text-ink3">{open ? 'Hide' : 'Where am I?'}</span>
       </button>
