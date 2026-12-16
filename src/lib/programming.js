@@ -252,8 +252,13 @@ export function plateauDetection(history = [], exerciseId, { readinessLog = [], 
 
 export function programAdherence(schedule, history = [], { today = isoToday() } = {}){
   const historyIds = new Set(history.map(session=> session.id));
+  const { paused, pausedAtISO } = programmePauseState(schedule, today);
   const sessions = (schedule?.sessions || []).slice().sort(sessionDateSort).map(session=> {
     const completed = isDone(session, historyIds);
+    // Keep earlier misses and completed training, but freeze uncompleted dates during the pause.
+    if(paused && !completed && (!pausedAtISO || session.dateISO >= pausedAtISO)){
+      return { session, completed, missed: false, due: false, upcoming: true };
+    }
     const missed = !completed && session.dateISO < today;
     const due = !completed && session.dateISO <= today;
     return { session, completed, missed, due, upcoming: !completed && session.dateISO > today };
@@ -261,7 +266,7 @@ export function programAdherence(schedule, history = [], { today = isoToday() } 
   const dueSessions = sessions.filter(row=> row.due);
   const missedSessions = sessions.filter(row=> row.missed);
   const completedSessions = sessions.filter(row=> row.completed);
-  const plannedToDate = sessions.filter(row=> row.session.dateISO <= today);
+  const plannedToDate = sessions.filter(row=> !row.upcoming && row.session.dateISO <= today);
   const byWeek = new Map();
   for(const row of sessions){
     const key = row.session.week ?? '—';

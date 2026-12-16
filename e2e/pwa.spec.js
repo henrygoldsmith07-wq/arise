@@ -99,6 +99,7 @@ test('offline: a first visit is enough to boot offline afterwards', async ({ pag
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
   await page.waitForFunction(() => navigator.serviceWorker?.controller !== null, null, { timeout: 15_000 });
+  expect(await page.evaluate(async () => (await caches.match('./logo.svg'))?.ok)).toBe(true);
   await context.setOffline(true);
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 15_000 });

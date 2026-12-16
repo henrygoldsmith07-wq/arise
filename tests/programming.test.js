@@ -219,6 +219,19 @@ describe('programming layer', ()=>{
     assert.equal(entries[1].programId, 'strength-4x');
   });
 
+  it('excludes paused dates from missed workouts, recovery and the adherence denominator', ()=>{
+    const sessions = ['01', '02', '03', '04'].map(id=> ({ id, dateISO: '2026-02-' + id }));
+    const { schedule } = pauseProgramme({ sessions }, { today: '2026-02-03' });
+    const history = [{ id: '01' }];
+    const state = programAdherence(schedule, history, { today: '2026-02-05' });
+    assert.equal(state.missed, 1);
+    assert.equal(state.due, 1);
+    assert.equal(state.toDateRate, 0.5);
+    assert.equal(state.upcoming, 2);
+    assert.equal(missedWorkoutRecovery(schedule, [...history, { id: '02' }], { today: '2026-02-05' }).needed, false);
+    assert.equal(programAdherence(schedule, history, { today: '2026-02-10' }).missed, 3);
+  });
+
   it('pauses a programme for a whole number of weeks and reports it until it expires', ()=>{
     const schedule = { programId: 'starter-3x', rev: 2, sessions: [
       { id: 'p1', dateISO: '2026-02-02', blocks: [] },

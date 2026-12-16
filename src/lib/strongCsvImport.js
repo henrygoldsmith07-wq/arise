@@ -190,7 +190,7 @@ export function strongRowsToHistory(rows){
     }
     const durationMinutes = w.rows.map(r => r.durationMinutes).find(v => v != null) ?? null;
     return {
-      id: stableImportId('strong', w.dateISO, [w.title, w.rows.map(r => [r.exerciseId, r.sets])]),
+      id: stableImportId('strong', w.dateISO, [w.rows[0].workoutKey, w.rows.map(r => [r.exerciseId, r.sets])]),
       dateISO: w.dateISO,
       title: w.title ? `${w.title} (Strong)` : 'Imported from Strong',
       blocks: w.rows.map(r => ({

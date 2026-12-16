@@ -117,6 +117,14 @@ describe('Strong import through the restore service', () => {
     const b = await importAppCsv({ text: kgCsv, store: a.store, byId: EXERCISE_BY_ID, parse: parseAppCsv, rowsToHistory });
     assert.equal(b.store.history.length, 2);
   });
+  it('keeps identical lifts at two start times and deduplicates a repeat import', async () => {
+    const [header, , set] = kgCsv.split('\n');
+    const text = [header, set, set.replace('18:30', '08:30')].join('\n');
+    const load = store => importAppCsv({ text, store, byId: EXERCISE_BY_ID, parse: parseAppCsv, rowsToHistory });
+    const first = await load({ history: [], eventHistory: [] });
+    assert.equal(first.store.history.length, 2);
+    assert.equal((await load(first.store)).store.history.length, 2);
+  });
   it('strongRowsToHistory is exported for the router', () => {
     assert.equal(typeof strongRowsToHistory, 'function');
   });
