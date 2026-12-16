@@ -44,7 +44,7 @@ test('install card shows browser guidance, hides when standalone is emulated', a
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByLabel(/Bodyweight/i).click();
+  await page.getByLabel(/Bodyweight/i).check();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Beginner', exact: true }).click();
   await page.getByRole('button', { name: '3×' }).click();
@@ -76,7 +76,7 @@ test('home-screen shortcut URLs route to the right tab and scrub themselves', as
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: /Gym/ }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
-  await dialog.getByLabel(/Bodyweight/i).click();
+  await dialog.getByLabel(/Bodyweight/i).check();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Beginner', exact: true }).click();
   await dialog.getByRole('button', { name: '3×' }).click();
