@@ -28,6 +28,9 @@ export const QUERY_ALIASES = Object.freeze({
   bis: ['bicep', 'curl'],
   quads: ['legs'],
   abs: ['core'],
+  // UK spelling of the push-up, singular and plural.
+  pressup: ['push up'],
+  pressups: ['push up'],
 });
 
 /** Lowercase, strip diacritics, collapse punctuation/whitespace to single spaces. */
@@ -42,8 +45,18 @@ export function normaliseQuery(value){
 
 function haystackFor(ex){
   const parts = [ex?.name, ex?.muscle, ...(ex?.equipment || []), String(ex?.id || '').replace(/-/g, ' ')];
+  if (Array.isArray(ex?.aliases)) parts.push(...ex.aliases);
   const text = normaliseQuery(parts.join(' '));
   return { text, words: text.split(' ').filter(Boolean), compact: text.replace(/ /g, '') };
+}
+
+// A query word may be a plural of the catalogue word ("squats", "crunches",
+// "sit ups" -> "ups"). A stripped singular matches the same words; stripping
+// applies from three letters on, and alias keys ("abs", "lats") are left alone
+// because their expansions already define what they match.
+function singularOf(word){
+  if(word.length < 3 || !/s$/.test(word) || QUERY_ALIASES[word]) return word;
+  return word.replace(/e?s$/, '');
 }
 
 // One term (a word or an alias phrase) matches when every one of its words is
@@ -52,9 +65,15 @@ function haystackFor(ex){
 function termMatches(term, hay){
   const words = term.split(' ').filter(Boolean);
   if(!words.length) return true;
-  if(words.every((w)=> hay.words.some((hw)=> hw.startsWith(w)))) return true;
+  if(words.every((w)=> {
+    const sing = singularOf(w);
+    return hay.words.some((hw)=> hw.startsWith(w) || (sing !== w && hw.startsWith(sing)));
+  })) return true;
   const compact = words.join('');
-  return compact.length >= 4 && hay.compact.includes(compact);
+  if(compact.length < 4) return false;
+  if(hay.compact.includes(compact)) return true;
+  const singCompact = singularOf(compact);
+  return singCompact !== compact && singCompact.length >= 4 && hay.compact.includes(singCompact);
 }
 
 /** Does `ex` match the free-text query? Empty query matches everything. */

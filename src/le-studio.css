@@ -33,6 +33,9 @@
   --surface: #fffdf7;
   --surface-2: #efe7d7;
   --line: #ddd2bd;
+  /* Interactive control boundaries need 3:1 non-text contrast; decorative
+     ledger hairlines stay on --line. #8a7c66 measures 3.31:1 on --surface-2. */
+  --control-line: #8a7c66;
   --ink: #211a13;
   --ink-2: #51473a;
   /* Ink-3 is the smallest-text colour. Its hardest ground is --surface-2
@@ -85,6 +88,8 @@
   --surface: #201b17;
   --surface-2: #2c2620;
   --line: #3d352c;
+  /* Dark control boundary: 3.98:1 on --surface-2, above the 3:1 floor. */
+  --control-line: #8f8270;
   --ink: #f5eee3;
   --ink-2: #c9bda9;
   --ink-3: #a89a85;
@@ -257,7 +262,7 @@ html { -webkit-text-size-adjust: 100%; }
 /* ---- form controls ---- */
 .field {
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--control-line);
   border-radius: var(--radius-sm);
   color: var(--ink);
   padding: 0.55rem 0.75rem;
@@ -270,6 +275,13 @@ html { -webkit-text-size-adjust: 100%; }
 input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
 .field:focus { border-color: var(--ink-3); }
 .field:focus:not(:focus-visible) { outline: none; }
+
+/* Tailwind form controls use the same accessible boundary token. Focus and
+   hover keep their stronger existing colours; semantic RIR borders do not
+   carry border-line and are untouched. */
+input.border-line, select.border-line, textarea.border-line { border-color: var(--control-line); }
+input.border-line:hover, select.border-line:hover, textarea.border-line:hover { border-color: var(--ink-3); }
+input.border-line:focus, select.border-line:focus, textarea.border-line:focus { border-color: var(--ink); }
 
 /* ---- pills / badges ---- */
 .pill {
@@ -310,7 +322,7 @@ input::placeholder, textarea::placeholder { color: var(--ink-3); opacity: 1; }
   width: 1.25rem;
   height: 1.25rem;
   border-radius: var(--radius-sm);
-  border: 2px solid var(--line);
+  border: 2px solid var(--control-line);
   background: var(--bg);
   display: grid;
   place-items: center;

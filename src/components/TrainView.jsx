@@ -13,6 +13,8 @@ import RideDaysCard from './RideDaysCard.jsx';
 import WeekdayPlanCard from './WeekdayPlanCard.jsx';
 const CalendarExportCard = lazy(() => import('./CalendarExportCard.jsx'));
 import { programShelf } from '../lib/programShelf.js';
+import JargonHelp from './JargonHelp.jsx';
+import { progressionLabel } from '../lib/glossary.js';
 
 // Evaluator time-to-first-value: the recommendation hero is where a new user
 // (and every Train-first visitor) lands with NO programme running. The
@@ -496,7 +498,7 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
                       {programId===p.id && <span className="text-xs font-bold px-2 py-1 rounded-full bg-ink text-bg">✓ Selected</span>}
                       {isActive && <span className="text-xs font-bold px-2 py-1 rounded-full bg-success text-bg">Active</span>}
                       {!ok && <span className="text-[11px] font-semibold text-review bg-reviewsoft border border-review/30 rounded-full px-2 py-1">Needs: {p.equipment.join(', ')}</span>}
-                      {p.mesocycle && <span className="text-[11px] text-ink3">• {p.mesocycle.weeks}w • {p.mesocycle.progression}</span>}
+                      {p.mesocycle && <span className="text-[11px] text-ink3">• {p.mesocycle.weeks}w • {progressionLabel(p.mesocycle.progression)}</span>}
                     </span>
                     <span className="block mt-2 font-bold text-ink">{p.name} <span className="text-xs font-semibold">v{p.version||1}</span></span>
                     <span className="block text-xs text-ink3">{p.tagline}</span>
@@ -512,7 +514,7 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
               <button onClick={start} className="btn btn-primary flex-1 min-h-11 rounded-lg">{active?.programId===programId ? 'Restart schedule from today' : 'Schedule this program'}</button>
             </div>
             {program && program.mesocycle && (
-              <p className="text-xs text-ink3">Mesocycle: {program.mesocycle.weeks} weeks • progression {program.mesocycle.progression} {program.mesocycle.deloadWeek?`• deload week ${program.mesocycle.deloadWeek}`:''}</p>
+              <p className="text-xs text-ink3">Mesocycle<JargonHelp term="mesocycle" />: {program.mesocycle.weeks} weeks • {progressionLabel(program.mesocycle.progression)} {program.mesocycle.deloadWeek?`• deload week ${program.mesocycle.deloadWeek}`:''}</p>
             )}
             {program && (
               <div className="space-y-3">

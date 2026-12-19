@@ -7,7 +7,11 @@ import { editSet, deleteSet, deleteSession, describeSet } from '../lib/historyEd
 // been logged. Everything stays on this device; deleting leaves a tombstone so
 // a restore or sync cannot bring the session back.
 export default function HistoryEditSheet({ store, setStore, onClose }){
-  const a11y = useDialogA11y({ active: true, onClose });
+  const a11y = useDialogA11y({ active: true, onClose: ()=>{
+    if(confirm){ setConfirm(null); focusDone(); return; }
+    if(draft){ setDraft(null); setError(''); focusDone(); return; }
+    onClose();
+  } });
   const [openId, setOpenId] = useState(null);
   const [draft, setDraft] = useState(null); // { sessionId, bi, si, weightKg, reps, rpe }
   const [error, setError] = useState('');
@@ -15,10 +19,14 @@ export default function HistoryEditSheet({ store, setStore, onClose }){
   const [note, setNote] = useState('');
   const sessions = useMemo(()=> [...(store.history || [])].sort((a, b)=> String(b.dateISO).localeCompare(String(a.dateISO))).slice(0, 30), [store.history]);
 
+  function focusDone(){
+    requestAnimationFrame(()=> a11y.closeRef.current?.focus());
+  }
   function apply(result, msg){
     if(result.error){ setError(result.error); return; }
     setError(''); setDraft(null); setConfirm(null); setNote(msg);
     setStore(result.store);
+    focusDone();
   }
   function saveDraft(){
     const { sessionId, bi, si, weightKg, reps, rpe } = draft;
@@ -54,11 +62,11 @@ export default function HistoryEditSheet({ store, setStore, onClose }){
                           const editing = draft && draft.sessionId === s.id && draft.bi === bi && draft.si === si;
                           return editing ? (
                             <div key={si} className="grid grid-cols-3 gap-2 py-1">
-                              <label className="text-[11px] text-ink3">kg<input inputMode="decimal" aria-label="Load in kg" className={field} value={draft.weightKg} onChange={e=> setDraft({ ...draft, weightKg: e.target.value })} /></label>
+                              <label className="text-[11px] text-ink3">kg<input autoFocus inputMode="decimal" aria-label="Load in kg" className={field} value={draft.weightKg} onChange={e=> setDraft({ ...draft, weightKg: e.target.value })} /></label>
                               <label className="text-[11px] text-ink3">reps<input inputMode="numeric" aria-label="Reps" className={field} value={draft.reps} onChange={e=> setDraft({ ...draft, reps: e.target.value })} /></label>
                               <label className="text-[11px] text-ink3">RPE<input inputMode="decimal" aria-label="RPE" className={field} value={draft.rpe} onChange={e=> setDraft({ ...draft, rpe: e.target.value })} /></label>
                               <button type="button" onClick={saveDraft} className="min-h-11 rounded-full bg-ink text-surface font-bold col-span-2">Save set</button>
-                              <button type="button" onClick={()=> { setDraft(null); setError(''); }} className="min-h-11 rounded-full border border-line font-bold">Cancel</button>
+                              <button type="button" onClick={()=> { setDraft(null); setError(''); focusDone(); }} className="min-h-11 rounded-full border border-line font-bold">Cancel</button>
                             </div>
                           ) : (
                             <div key={si} className="flex items-center justify-between gap-2">
@@ -75,7 +83,7 @@ export default function HistoryEditSheet({ store, setStore, onClose }){
                     {confirm === s.id ? (
                       <div className="flex gap-2">
                         <button type="button" onClick={()=> apply(deleteSession(store, { sessionId: s.id }), 'Session deleted. Its slot in your programme is open again.')} className="min-h-11 flex-1 rounded-full bg-red-600 text-white font-bold">Yes, delete session</button>
-                        <button type="button" onClick={()=> setConfirm(null)} className="min-h-11 flex-1 rounded-full border border-line font-bold">Keep it</button>
+                        <button autoFocus type="button" onClick={()=> { setConfirm(null); focusDone(); }} className="min-h-11 flex-1 rounded-full border border-line font-bold">Keep it</button>
                       </div>
                     ) : (
                       <button type="button" onClick={()=> setConfirm(s.id)} className="min-h-11 w-full rounded-full border border-line font-bold">Delete whole session</button>

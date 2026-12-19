@@ -6,6 +6,7 @@ import { strengthSeries } from '../lib/analytics.js';
 import { POLICY_ORDER } from '../lib/progressionPolicies.js';
 import { formatPlateStack } from '../lib/plates.js';
 import { substitutionOptions } from '../lib/substitutions.js';
+import { recentNoteSnippets, appendSnippet } from '../lib/sessionNotes.js';
 import { recordEvent, trackFieldFocus, fieldCommitted } from '../lib/telemetry.js';
 import { markRecommendationOverride } from '../lib/longitudinal.js';
 import { buildRunnerRecommendationMeta, recordProspectiveRecommendation, runnerStudy } from '../lib/runnerRecommendations.js';
@@ -69,7 +70,7 @@ const ExerciseHistorySheet = lazy(() => import('./ExerciseHistorySheet.jsx'));
 const SetupNote = lazy(() => import('./SetupNote.jsx'));
 const TeachingPanel = lazy(() => import('./TeachingPanel.jsx'));
 
-export default function SessionRunner({ session, history = [], availableEquipment = [], plateConfig = null, draft = null, measurementConsent = false, preferences = null, appPrefs = null, gymPrefs = null, onSetRestPreset = null, onSetWarmupSkip = null, onSetSetupNote = null, studyEnrollment = null, participantId = null, onDraftChange, onSave, onCancel }){
+export default function SessionRunner({ session, history = [], availableEquipment = [], plateConfig = null, draft = null, measurementConsent = false, preferences = null, appPrefs = null, gymPrefs = null, onSetRestPreset = null, onSetWarmupSkip = null, onSetSetupNote = null, studyEnrollment = null, participantId = null, onDraftChange, onSave, onCancel, savePending = false }){
   const unit = asUnit(appPrefs?.units);
   // Explanation verbosity comes from the training-policy preference; the
   // reference was previously undefined (a latent crash when explanations
@@ -83,6 +84,8 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   const [noteTags,setNoteTags]=useState(()=> draft?.noteTags || []);
   // Gym tag (Hevy-style): defaults to where you last trained.
   const gyms = useMemo(()=> knownGyms(history), [history]);
+  // Roadmap #5: your own recent note text, one tap to reuse (see SessionSummary).
+  const noteSnippets = useMemo(()=> recentNoteSnippets(history), [history]);
   const [gym,setGym]=useState(()=> draft?.gym ?? gyms[0] ?? '');
   const [clock,setClock]=useWorkoutClock(true);
   const [swapOpen,setSwapOpen]=useState(null);
@@ -209,6 +212,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   const { discardConfirmOpen, requestExit, keepEditing, confirmDiscard } = useWorkoutExit({
     hasLoggedWork,
     onCancel,
+    disabled: savePending,
   });
   // Escape dismisses only the topmost layer — a stray Esc must never silently
   // destroy a workout with logged sets (a11y baseline: dialogs confirm before
@@ -287,7 +291,6 @@ export default function SessionRunner({ session, history = [], availableEquipmen
       setRestAnnouncement(`Rest started for ${label}: ${formatRest(sec)}.`);
     }
     if(appPrefs?.soundCues !== false) restStartCue();
-    haptic('setComplete');
   };
 
   // ── Preferences. Two sources, two jobs: ──
@@ -527,6 +530,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
         sessionElapsedMs:Math.max(0,now-Date.parse(startedAtRef.current)),
       });
       lastSetAtRef.current=new Date(now).toISOString();
+      haptic('setComplete');
       if(audioCueOn){ try{ const ctx=new (window.AudioContext||window.webkitAudioContext)(); const o=ctx.createOscillator(); const g=ctx.createGain(); o.connect(g); g.connect(ctx.destination); o.frequency.value=880; g.gain.setValueAtTime(0.08, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+0.18); o.start(); o.stop(ctx.currentTime+0.2); setTimeout(()=> ctx.close(), 300); }catch{} }
       // Carry-forward: prefill the next unfinished row with what you just did,
       // so between-set logging stays one tap (Done) per set for load and
@@ -739,7 +743,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   const toggleNoteTag=(id)=>{ markUserEdited(); setNoteTags(prev=> prev.includes(id) ? prev.filter(x=>x!==id) : [...prev,id]); };
 
   const save = ()=>{
-    if(!canSave) return;
+    if(!canSave || savePending) return;
     tracePhase('session-runner:save', ()=> {}, 'begin');
     const nowISO = new Date().toISOString();
     const startedAt = startedAtRef.current;
@@ -760,13 +764,13 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   };
 
   return (
-    <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-40 bg-bg flex flex-col pt-[env(safe-area-inset-top)]" role="dialog" aria-modal="true" aria-label={`Session — ${session.title}`}>
+    <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-40 bg-bg flex flex-col pt-[env(safe-area-inset-top)]" role="dialog" aria-modal="true" aria-label={`Session — ${session.title}`} aria-busy={savePending}>
       <span className="sr-only" role="status" aria-live="polite">{restAnnouncement || `${completedSets} of ${totalSets} sets completed`}</span>
       {/* App-level announcer output lives in App's <LiveAnnouncer/>; this
           span keeps the in-runner completion notice. Rest minute marks are
           routed through the throttled announcer instead of per-second state. */}
       <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
-        <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close session">✕</button>
+        <button ref={closeRef} onClick={requestExit} disabled={savePending} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2 disabled:opacity-40" aria-label="Close session">✕</button>
         <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">{session.mode === 'short' ? 'Short session' : 'Session'}</p>
           <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
@@ -1126,6 +1130,8 @@ export default function SessionRunner({ session, history = [], availableEquipmen
           onNoteChange={(value)=>{ markUserEdited(); setNote(value); }}
           onToggleNoteTag={toggleNoteTag}
           onQualityToggle={(id)=>{ markUserEdited(); setQualityRating(q=> q===id ? null : id); }}
+          snippets={noteSnippets}
+          onSnippetPick={(text)=>{ markUserEdited(); setNote(prev => appendSnippet(prev, text)); }}
         />
 
       </div>
@@ -1150,12 +1156,13 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             />
           )}
           {saveBlocker && <p className="text-xs text-review bg-reviewsoft border border-review/30 rounded-lg px-3 py-2">{saveBlocker}</p>}
+          {savePending && <p role="status" className="text-xs font-semibold text-ink2">Saving workout. Keep this screen open until it finishes.</p>}
           <div className="flex gap-2">
             {/* Exit is one shared contract across Standard and Guided: any
                 logged work asks exactly once (the in-app alertdialog below),
                 and confirming runs the already-confirmed discard in App. */}
-            <button onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
-            <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
+            <button onClick={requestExit} disabled={savePending} className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40">Cancel</button>
+            <button onClick={save} disabled={!canSave || savePending} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">{savePending ? 'Saving…' : 'Save session'}</button>
           </div>
         </div>
       </div>

@@ -29,6 +29,13 @@ export function readinessVerdictLabel(rd){
   return null;
 }
 
+/** True when any engine path planned a full deload, not only fatigue. The
+ * card and Markdown export share this so programmed and readiness deloads
+ * cannot be described as "no deload needed" beside their own directives. */
+export function isDeloadPlanned(data = {}){
+  return Boolean(data?.deloadDecision?.yes || data?.mesoDeloadDue || data?.readinessDecision?.recommendation === 'genuine-deload');
+}
+
 const fmtPct = (v)=> `${v > 0 ? '+' : ''}${v}%`;
 
 /** Malformed input degrades to “section omitted”, never to “undefined”
@@ -137,7 +144,7 @@ export function buildWeeklyReviewMarkdown(data = {}){
       return line;
     }).filter(Boolean));
   }
-  if(data.deloadDecision?.yes){
+  if(isDeloadPlanned(data)){
     lines.push('');
     lines.push('Next week is a planned deload — volume is cut on purpose.');
   }

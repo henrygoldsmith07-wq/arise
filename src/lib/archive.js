@@ -111,6 +111,72 @@ export async function archivedSessionCount(){
   return rows.filter((r) => r?.id && r.id !== ARCHIVE_META_ID).length;
 }
 
+/** Row summary for the archive browser: smallest honest view of one archived session. */
+function archivedSummary(s){
+  return {
+    id: s.id,
+    dateISO: String(s?.dateISO || ''),
+    title: String(s?.title || ''),
+    setCount: (s?.blocks || []).reduce((n, b) => n + ((b?.sets || []).length), 0),
+  };
+}
+
+/**
+ * List archived sessions for per-session browsing, newest first. Meta rows
+ * (ARCHIVE_META_ID) are never listed. Cheap: one getAll, no set-store reads.
+ */
+export async function listArchivedSessions(){
+  const rows = (await idbGetAll('archive')) || [];
+  return rows
+    .filter((r) => r?.id && r.id !== ARCHIVE_META_ID)
+    .map(archivedSummary)
+    .sort((a, b) => b.dateISO.localeCompare(a.dateISO) || String(a.id).localeCompare(String(b.id)));
+}
+
+/**
+ * Restore only the named archived sessions, under the same integrity rules as
+ * restoreArchive(): rows covered by a newer tombstone stay deleted (and are
+ * dropped from the archive so a later restore cannot revive them), live rows
+ * that are newer than their archived copy win (the archived copy stays
+ * archived), and everything else moves back atomically with its flattened set
+ * mirrors rebuilt.
+ * @returns {{ restored: number, keptOlderLive: number, droppedTombstoned: number }}
+ */
+export async function restoreArchivedSessions(ids){
+  const wanted = new Set((ids || []).map(String));
+  if(!wanted.size) return { restored: 0, keptOlderLive: 0, droppedTombstoned: 0 };
+  const [rows, live, tombstones] = await Promise.all([
+    idbGetAll('archive'), idbGetAll('sessions'), idbGetAll('tombstones'),
+  ]);
+  const chosen = (rows || []).filter((r) => r?.id && r.id !== ARCHIVE_META_ID && wanted.has(String(r.id)));
+  if(!chosen.length) return { restored: 0, keptOlderLive: 0, droppedTombstoned: 0 };
+  const liveById = new Map((live || []).map((s) => [s?.id, s]));
+  const restorable = [];
+  let keptOlderLive = 0;
+  let droppedTombstoned = 0;
+  for(const s of chosen){
+    if(isCoveredByTombstone(s, tombstones, 'sessions')){ droppedTombstoned += 1; continue; }
+    const existing = liveById.get(s.id);
+    if(existing && rowTimestamp(existing) >= rowTimestamp(s)){ keptOlderLive += 1; continue; }
+    restorable.push(s);
+  }
+  const tombstonedIds = chosen.filter((s) => isCoveredByTombstone(s, tombstones, 'sessions')).map((s) => s.id);
+  if(restorable.length){
+    const setRows = splitSets(restorable);
+    await idbTransaction(['sessions', 'archive', 'sets'], (ops)=> {
+      for(const s of restorable) ops.put('sessions', s);
+      for(const row of setRows) ops.put('sets', row);
+      for(const s of restorable) ops.delete('archive', s.id);
+    });
+  }
+  if(tombstonedIds.length){
+    await idbTransaction(['archive'], (ops)=> {
+      for(const id of tombstonedIds) ops.delete('archive', id);
+    });
+  }
+  return { restored: restorable.length, keptOlderLive, droppedTombstoned };
+}
+
 
 /**
  * Prune event telemetry: drop events older than the rolling window, then

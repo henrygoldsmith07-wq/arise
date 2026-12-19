@@ -59,6 +59,15 @@ describe('exercisePicker: search', ()=>{
     assert.ok(names(filterExercises(gym, { query: 'chest' })).some((n)=> /pec deck/i.test(n)));
   });
 
+
+  it('plurals, run-together words and press-ups match the same lifts', ()=>{
+    const pushup = gym.find(e=>e.name==='Push-up');
+    for(const q of ['pushups','push up','pressups']) assert.equal(matchesQuery(pushup,q), true, q);
+    const squat = gym.find(e=>e.name==='Bodyweight Squat');
+    assert.equal(matchesQuery(squat,'squats'), true);
+    assert.equal(matchesQuery(gym.find(e=>e.name==='Decline Sit-Up'),'sit ups'), true);
+  });
+
   it('empty query matches everything; nonsense matches nothing', ()=>{
     assert.equal(filterExercises(gym, { query: '' }).length, gym.length);
     assert.equal(filterExercises(gym, { query: '   ' }).length, gym.length);

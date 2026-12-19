@@ -15,7 +15,7 @@
 
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildWeeklyReviewMarkdown, readinessVerdictLabel } from '../src/lib/weeklyReviewMarkdown.js';
+import { buildWeeklyReviewMarkdown, isDeloadPlanned, readinessVerdictLabel } from '../src/lib/weeklyReviewMarkdown.js';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -80,6 +80,16 @@ describe('buildWeeklyReviewMarkdown', ()=>{
     assert.match(md, /Next week is a planned deload — volume is cut on purpose\./);
   });
 
+  it('marks a programmed mesocycle deload even when fatigue did not fire', ()=>{
+    const md = buildWeeklyReviewMarkdown({
+      ...FULL,
+      deloadDecision: { yes: false, signals: [] },
+      mesoDeloadDue: true,
+      readinessDecision: { ...FULL.readinessDecision, recommendation: 'as-planned' },
+    });
+    assert.match(md, /Next week is a planned deload — volume is cut on purpose\./);
+  });
+
   it('an empty/unlogged week exports a minimal honest file, not placeholders', ()=>{
     const md = buildWeeklyReviewMarkdown({});
     assert.match(md, /# Arise weekly review/);
@@ -128,6 +138,23 @@ describe('readinessVerdictLabel (shared with the card\'s recovery row)', ()=>{
     assert.equal(readinessVerdictLabel({ recommendation: 'genuine-deload' }), 'a deload is advised');
     assert.equal(readinessVerdictLabel(null), null);
     assert.equal(readinessVerdictLabel({ recommendation: 'weird' }), null);
+  });
+});
+
+describe('isDeloadPlanned', ()=>{
+  it('recognises fatigue and programmed mesocycle deloads independently', ()=>{
+    assert.equal(isDeloadPlanned({ deloadDecision:{ yes:true } }), true);
+    assert.equal(isDeloadPlanned({
+      deloadDecision:{ yes:false },
+      mesoDeloadDue:true,
+      readinessDecision:{ recommendation:'as-planned' },
+    }), true);
+    assert.equal(isDeloadPlanned({}), false);
+  });
+
+  it('includes a genuine readiness deload but not a recovery session alone', ()=>{
+    assert.equal(isDeloadPlanned({ readinessDecision:{ recommendation:'genuine-deload' } }), true);
+    assert.equal(isDeloadPlanned({ readinessDecision:{ recommendation:'recovery-session' } }), false);
   });
 });
 

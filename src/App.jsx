@@ -51,6 +51,7 @@ import { watchStandaloneBodyClass, consumeShortcut } from './lib/pwa.js';
 import { setHapticsSource } from './lib/haptics.js';
 import OfflineBanner from './components/OfflineBanner.jsx';
 import DemoBanner from './components/DemoBanner.jsx';
+import { ConfirmDialog } from './components/Dialog.jsx';
 const InstallCard = lazy(() => import('./components/InstallCard.jsx'));
 import { setRestPreset, setWarmupSkip } from './lib/gymPrefsMemory.js';
 import { setSetupNote } from './lib/setupNotes.js';
@@ -73,9 +74,37 @@ export default function App(){
   const [store,setStoreState]=useState(()=> loadStore());
   // Custom lifts join the catalogue before any child reads EXERCISE_BY_ID.
   registerCustomExercises(store.gymPrefs);
-  const [tab,setTab]=useState(()=> getInitialTab());
+  const [tab,setTabState]=useState(()=> getInitialTab());
+  const tabRef=useRef(tab);
+  const tabScrollRef=useRef(new Map());
+  const pendingTabScrollRef=useRef(null);
+  // Explicit tab taps own their scroll restoration. Browser Back/Forward keeps
+  // native history restoration below, so search and filter context still works.
+  const setTab=useCallback((nextTab)=>{
+    const current=tabRef.current;
+    const next=typeof nextTab === 'function' ? nextTab(current) : nextTab;
+    if(next === current){
+      tabScrollRef.current.set(current, 0);
+      pendingTabScrollRef.current=null;
+      document.getElementById('main')?.focus({ preventScroll:true });
+      window.scrollTo({ top:0, left:0, behavior:'auto' });
+      return;
+    }
+    tabScrollRef.current.set(current, window.scrollY);
+    tabRef.current=next;
+    pendingTabScrollRef.current=tabScrollRef.current.get(next) ?? 0;
+    setTabState(next);
+  },[]);
+  useEffect(()=>{
+    const remember=()=> tabScrollRef.current.set(tabRef.current, window.scrollY);
+    window.addEventListener('scroll', remember, { passive:true });
+    return ()=> window.removeEventListener('scroll', remember);
+  },[]);
+  tabRef.current=tab;
   const [activeSession,setActiveSession]=useState(null);
+  const [savePending,setSavePending]=useState(false);
   const [recoveryOpen,setRecoveryOpen]=useState(()=> Boolean(loadStore().activeWorkout));
+  const [discardDraftOpen,setDiscardDraftOpen]=useState(false);
   const [consentOpen,setConsentOpen]=useState(()=> !loadStore().demo && loadStore().preferences?.telemetryEnabled == null);
   const [onboardingOpen,setOnboardingOpen]=useState(()=> !loadStore().onboarding && !loadStore().demo);
   const [updateReady,setUpdateReady]=useState(false);
@@ -314,7 +343,31 @@ export default function App(){
     const urlTab = parseTabFromUrl(new URLSearchParams(window.location.search));
     syncTabToUrl(tab, { replace: urlTab === tab || urlTab === null });
   }, [tab]);
-  useEffect(() => subscribeToPopState(setTab), []);
+  useEffect(()=>{
+    if(pendingTabScrollRef.current == null) return;
+    const top=pendingTabScrollRef.current;
+    pendingTabScrollRef.current=null;
+    // The URL entry is written first, so native Back/Forward records the old
+    // tab's real position. Reapply after paint as well: the browser may anchor
+    // newly rendered tab content while the lazy view settles.
+    document.getElementById('main')?.focus({ preventScroll:true });
+    const restore=()=> window.scrollTo({ top, left:0, behavior:'auto' });
+    restore();
+    let second=0;
+    const first=requestAnimationFrame(()=>{
+      restore();
+      second=requestAnimationFrame(restore);
+    });
+    return ()=>{
+      cancelAnimationFrame(first);
+      if(second) cancelAnimationFrame(second);
+    };
+  },[tab]);
+  useEffect(() => subscribeToPopState((next)=>{
+    pendingTabScrollRef.current=null;
+    tabRef.current=next;
+    setTabState(next);
+  }), []);
 
   // PWA lifecycle: listen for SW update
   useEffect(()=>{
@@ -395,10 +448,11 @@ export default function App(){
     if(!activeSession && !store.activeWorkout) void crossTabRefreshRef.current?.flushDeferred();
   },[activeSession, store.activeWorkout]);
 
-  // Transient confirmation. Saving a session also switches tabs, so without
-  // this the jump to Progress is the only signal that anything was recorded.
+  // Successful confirmations are transient; errors stay until dismissed so a
+  // failed save cannot disappear while the person is deciding what to do next.
+  // Saving also switches tabs, so the jump to Progress is not the only signal.
   useEffect(()=>{
-    if(!toast) return;
+    if(!toast || toast.kind === 'error') return;
     const id = setTimeout(()=> setToast(null), 6000);
     return ()=> clearTimeout(id);
   },[toast]);
@@ -536,6 +590,7 @@ export default function App(){
   const handleSaveSession = async (payload)=>{
     if(saveInFlightRef.current) return;
     saveInFlightRef.current = true;
+    setSavePending(true);
     let persistenceStage = false;
     // Save-time measurement covers the deterministic completion workflow. The
     // chunk is pre-warmed at workout start; auto-sync remains fire-and-forget.
@@ -582,6 +637,7 @@ export default function App(){
       });
     }finally{
       saveInFlightRef.current = false;
+      setSavePending(false);
     }
   };
   const retryPersistence = async()=>{
@@ -613,6 +669,7 @@ export default function App(){
   // durable draft removal still happen exactly as before, and the crash-draft
   // / cross-tab protections are released only after the removal is committed.
   const handleCancelSession = async()=>{
+    if(saveInFlightRef.current) return;
     const plan = cancellationPlan({ store:storeRef.current, activeSession:activeSessionRef.current });
     if(plan.event) try{ recordEvent(plan.event.type, plan.event.payload); }catch{}
     try{
@@ -647,6 +704,7 @@ export default function App(){
   };
 
   const discardDraft = async()=>{
+    if(saveInFlightRef.current) return false;
     const next = { ...storeRef.current, activeWorkout:null };
     try{
       if(!saveStore(next)) throw new Error('Could not queue draft removal for storage.');
@@ -658,9 +716,11 @@ export default function App(){
       setPersistFailed(false);
       localDraftProtectedRef.current = false;
       setRecoveryOpen(false);
+      return true;
     }catch(err){
       setPersistFailed(true);
       try{ recordErrorEvent(err, { where:'draft-discard' }); }catch{}
+      return false;
     }
   };
 
@@ -760,9 +820,24 @@ export default function App(){
           </div>
           <div className="flex gap-2">
             <button onClick={resumeDraft} className="btn btn-primary min-h-11 rounded-lg flex-1">Resume</button>
-            <button onClick={discardDraft} className="btn btn-secondary min-h-11 rounded-lg">Discard draft</button>
+            <button onClick={()=> setDiscardDraftOpen(true)} disabled={savePending} className="btn btn-secondary min-h-11 rounded-lg disabled:opacity-40">Discard draft</button>
           </div>
         </div>
+      )}
+      {discardDraftOpen && store.activeWorkout && !activeSession && (
+        <ConfirmDialog
+          title="Discard recovered workout?"
+          description={`${store.activeWorkout.session?.title || 'Workout'} · ${draftDone}/${draftSets} sets saved locally. Discarding cannot be undone.`}
+          confirmLabel="Discard draft"
+          cancelLabel="Keep draft"
+          destructive
+          onConfirm={async()=>{
+            const discarded = await discardDraft();
+            setDiscardDraftOpen(false);
+            if(discarded) requestAnimationFrame(()=> document.getElementById('main')?.focus({ preventScroll:true }));
+          }}
+          onCancel={()=> setDiscardDraftOpen(false)}
+        />
       )}
       {consentOpen && !activeSession && (
         <div className="mx-4 mt-2 rounded-xl border border-line bg-surface px-4 py-3 space-y-2" role="dialog" aria-label="Local measurement consent">
@@ -775,7 +850,7 @@ export default function App(){
         </div>
       )}
       {toast && (
-        <div role="status" className={`fixed bottom-20 inset-x-4 z-30 mx-auto max-w-md rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-danger/40 bg-dangersoft' : 'border-success/30 bg-successsoft'}`}>
+        <div role={toast.kind === 'error' ? 'alert' : 'status'} className={`fixed bottom-20 inset-x-4 z-50 mx-auto max-w-md rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-danger/40 bg-dangersoft' : 'border-success/30 bg-successsoft'}`}>
           <span aria-hidden className="text-base leading-none mt-0.5">{toast.kind === 'error' ? '!' : '✓'}</span>
           <div className="min-w-0 flex-1">
             <p className={`text-sm font-bold break-words ${toast.kind === 'error' ? 'text-danger' : 'text-success'}`}>{toast.title}</p>
@@ -833,6 +908,7 @@ export default function App(){
           onDraftChange={handleDraftChange}
           onSave={handleSaveSession}
           onCancel={handleCancelSession}
+          savePending={savePending}
         /></Suspense>
       )}
       {activeSession && activeSession.mode !== 'guided' && (
@@ -854,6 +930,7 @@ export default function App(){
           onDraftChange={handleDraftChange}
           onSave={handleSaveSession}
           onCancel={handleCancelSession}
+          savePending={savePending}
         /></Suspense>
       )}
 

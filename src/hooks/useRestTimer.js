@@ -71,7 +71,7 @@ export function useRestTimer({ clock, initial, onExpire = null, soundOn = true, 
 
   // Expiry: clear the countdown and announce once. The haptic and whether the
   // app-level announcer carries the message are per-presentation choices —
-  // Guided used a distinct triple-pulse and its own live region, and that
+  // Guided uses a distinct double-pulse and its own live region, and that
   // behaviour is preserved exactly.
   useEffect(()=>{
     const state = restActiveState(restEndsAt, Date.now());

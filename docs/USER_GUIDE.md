@@ -128,6 +128,9 @@ Mistyped a set? Progress → **Edit logged workouts** lets you fix the load, rep
 - **Progress** shows weekly volume, estimated strength trend, streak and
   consistency, PRs (with fake-PR filtering — jitter and technique-change PRs
   are flagged, not celebrated), and per-muscle volume-balance advice.
+- Under the estimated-strength chart in **Exercise history**, **Show the
+  numbers** opens a small table of every session's estimated one-rep max, with
+  the date. The same numbers screen readers already get.
 - **Weekly Review** is the defining weekly interaction: adherence, what the
   engine noticed, the graduated recovery read from your own readiness
   check-ins, and the directives for next week. Skim it once a week;
@@ -161,6 +164,18 @@ On **Today**, tap **Add a note for this day** under the session name to leave a 
 ## Gym tag and effort colours
 
 When you finish a workout you can say which gym you trained at; it fills in the last one and suggests the others you have used. Machine stacks differ between gyms, so the tag shows in Progress history and you can search it in Training notes. While logging, the reps-in-reserve box tints by effort: red at 0 (to failure), amber at 1–2, green at 3–4.
+
+## Reusing a recent note
+
+Under the session note field, your own last notes come back as chips (up to three, newest first, duplicates removed). Tap one to add its full text after what you have written, so recurring notes ("seat 4, pin one lower") cost one tap. The chips appear once you have saved a note, and stay on your device like the notes themselves.
+
+## Changing your setup later
+
+More → **Edit onboarding** reopens the setup screens with your answers filled in. When you are editing, buttons at the bottom (Goal, Place, Kit, Schedule, Fine-tune) jump straight to the screen you want, and **Save changes** applies your edits from any screen, so fixing one thing no longer means walking through all five. First-time setup is unchanged.
+
+## Finding an exercise in the library
+
+The **Exercises** search is forgiving: capital letters, hyphens, accents and plurals do not matter, so "push up", "pushups" and "squats" all work, and gym shorthand (db, bb, kb, rdl, ohp) expands to full words. If nothing matches, a **Clear filters** button resets the list instead of leaving you with silence. The same search runs in the onboarding preference picker and Quick workout.
 
 ## Your own exercises
 
@@ -205,6 +220,12 @@ On **Progress**, **Lift goals** lets you set a target for a lift you have logged
   and conflict handling, CSV export for spreadsheets.
 - **Automatic local backups:** rolling snapshots are kept on-device; the
   diagnostics screen shows storage health and can restore a snapshot.
+- **Old history, kept but tucked away:** sessions older than a year can be
+  archived (More → Storage health & maintenance → Archive old sessions) so
+  everyday loading stays fast. Archived sessions ride along in every backup
+  and sync, and **Browse archived sessions** lists them (newest first, with a
+  title/date filter) so you can restore exactly the one you want — each
+  restore asks first, and nothing else moves.
 - **Cross-device sync (optional):** More → Sync. You provide your own WebDAV
   storage (Nextcloud, Fastmail, Synology…). See `docs/SYNC_GUIDE.md`.
 - Clearing local data is total and immediate — export first.

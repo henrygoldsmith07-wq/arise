@@ -37,7 +37,9 @@ the "today" columns are stale — the architecture gate is still accurate).
 - Exercise teaching layer (how-to instructions per exercise)
 - Performance: code splitting, budgets, service-worker layering
 - Security/privacy: CSP, hostile-import hardening, consent center
-- WebDAV sync with E2E encryption, partial + coach exports
+- WebDAV sync with E2E encryption, partial + coach exports (code and Sync
+  panel ship, but custom hosts are currently refused by the shipped CSP, so
+  this is not a usable sync path yet — see `docs/NETWORK_BOUNDARY.md`)
 - PWA: install onboarding, shortcuts, splashes, safe areas, haptics module
 - Testing: 600+ unit, property/fuzz suites, resilience e2e, device matrix
 - **Unit-complete workout UX** — kg/lb now covers workout entry, summaries,
@@ -56,7 +58,8 @@ the "today" columns are stale — the architecture gate is still accurate).
   protection for `main`, tag provenance back to a successful `main` CI run,
   and release-time browser/PWA/bundle revalidation
 - Multi-peer WebDAV registry: bounded peer-device last-seen/write metadata is
-  recorded from the shared encrypted payload and shown in Sync status
+  recorded from the shared encrypted payload and shown in Sync status (same
+  CSP limit as above: no custom host can be reached yet)
 - Progression architecture: training-age policy and prescription/set-identity/
   swap mechanics extracted behind the existing `progression.js` API
 - Evidence worker integrity: the main thread explicitly sends the evaluation
@@ -72,13 +75,23 @@ the "today" columns are stale — the architecture gate is still accurate).
 
 1. **Widget/shortcuts deep links** on native wrappers (needs Capacitor —
    documented, optional)
-2. **History archive browser / selective restore** — integrity-safe bulk
-   archive/restore ships; per-session browsing is deferred by the runtime budget
-3. **Visible chart-data explorer** — screen-reader data remains available;
-   a sighted disclosure is deferred by the runtime budget
-4. **Faster profile re-editing** — useful shortcut, deferred by the runtime budget
-5. **Workout note snippet picker** — useful convenience, deferred while the
-   runtime bundle is at its product budget
+2. ~~**History archive browser / selective restore**~~ — **shipped**: bulk
+   archive/restore was already integrity-safe; the archive browser in More →
+   Storage health & maintenance now lists archived sessions (newest first,
+   filter by title or date) and restores one session at a time behind its own
+   confirmation, under the same tombstone/live-wins rules as the bulk path
+3. ~~**Visible chart-data explorer**~~ — **shipped**: the e1RM trend chart's
+   per-session numbers are now also visible on demand behind a "Show the
+   numbers" disclosure in Exercise history (ProgressView); the screen-reader
+   table is unchanged
+4. ~~**Faster profile re-editing**~~ — **shipped**: reopening Edit onboarding
+   shows jump chips (Goal/Place/Kit/Schedule/Fine-tune) and a Save changes
+   button on every step; first-run onboarding is unchanged
+5. ~~**Workout note snippet picker**~~ — **shipped**: while writing the
+   session note, your own recent note text (newest first, deduped) is offered
+   back as wrap-chips under the field; one tap appends the full text
+   (`recentNoteSnippets`/`appendSnippet` in `sessionNotes.js`, chips in the
+   runner's session summary). Hidden until history has notes.
 6. ~~**Weekly Review Markdown export**~~ — **shipped**: a pure builder
    (`weeklyReviewMarkdown.js`, riding the already-loaded review card) shares
    the week through the platform share sheet / clipboard; it renders exactly
@@ -97,8 +110,10 @@ the "today" columns are stale — the architecture gate is still accurate).
   for the app suite and rejected on this ground (see `docs/PRODUCT.md`):
   the local-first posture IS the product's trust model. If the product
   charter ever changes, that is an ADR and a strategy rewrite — not a
-  feature request. User-owned WebDAV (E2E-encrypted) is the supported sync
-  path.
+  feature request. User-owned WebDAV (E2E-encrypted) is the intended sync
+  path and its code ships, but custom hosts are currently refused by the
+  shipped CSP, so no sync path is usable today (see
+  `docs/NETWORK_BOUNDARY.md`).
 - **Notifications** — the first feature that proactively interrupts users;
   conflicts with the consent posture. Revisit only as explicit opt-in.
 - **Social features** — identity/graph requirements contradict the

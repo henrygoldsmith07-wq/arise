@@ -24,12 +24,11 @@ const path = require('node:path');
 const ROOT = path.join(__dirname, '..');
 const ILLUSTRATION_HOST = 'https://bryllim.github.io';
 
-// Loopback origins are always permitted for connect-src: the out-of-box AI
-// coach runs against a local endpoint (Ollama / llama.cpp) on 127.0.0.1, and
-// WebDAV sync is a user-configured option. Loopback HTTP is safe under CSP
-// because no third party ever receives the traffic; the threat CSP mitigates is
-// exfiltration to foreign origins, and localhost/loopback are by definition
-// "this device".
+// Loopback origins stay in connect-src so an integrations-enabled local coach
+// (Ollama / llama.cpp) can run on this device. The default requestCoachInsight
+// gate still refuses every endpoint before fetch; a CSP allowance does not
+// enable that feature. These entries do not permit custom WebDAV hosts. Loopback
+// HTTP does not send the request to a third party.
 //
 // IPv6 is deliberately NOT expressed here. Chromium's CSP host grammar rejects
 // a port-numbered bracketed literal (`http://[::1]:11434`) with "contains an

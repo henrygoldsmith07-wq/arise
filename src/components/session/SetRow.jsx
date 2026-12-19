@@ -57,7 +57,7 @@ export default function SetRow({
   return (
     <Fragment>
     <div {...(gestures ? { onPointerDown:gestures.onPointerDown, onPointerMove:gestures.onPointerMove, onPointerUp:gestures.onPointerUp, onPointerLeave:gestures.onPointerLeave, onPointerCancel:gestures.onPointerCancel } : {})} style={gestures?.style}
-      className={`ledger-row grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] gap-1 sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_64px_42px_auto_26px] sm:gap-1.5 items-center rounded-lg ${s.failed ? 'bg-reviewsoft border border-review/30' : ''}`}>
+      className={`ledger-row grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] gap-1 sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_64px_44px_auto_26px] sm:gap-1.5 items-center rounded-lg ${s.failed ? 'bg-reviewsoft border border-review/30' : ''}`}>
       {/* Set number doubles as the set-type toggle: tap cycles
           normal → W(arm-up) → D(rop) → F(ailure). A true 44px box in
           its own 44px column: the old 28px badge + ::before expansion
@@ -93,7 +93,7 @@ export default function SetRow({
       <div className="col-span-3 row-start-3 grid grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-1 items-center sm:contents sm:col-auto sm:row-auto">
       <input type="number" min="0" max="10" step="1" inputMode="numeric" value={rirFromRpe(s.rpe)} onChange={e=> updateSet(bi,si,{rpe:rpeFromRir(e.target.value)})} {...commitProps('rir-field-commit', b.exerciseId, si)} placeholder="—" aria-label={`Reps in reserve set ${si+1}`} className={`min-w-0 h-14 rounded-lg border ${rirTone(rirFromRpe(s.rpe))} px-1 py-3 text-2xl font-black tabular-nums text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${s.completed?'opacity-60':''}`} />
       {b.unilateral ? (
-        <select value={s.side||'L'} onChange={e=> updateSet(bi,si,{side:e.target.value})} aria-label={`Side set ${si+1}`} className="min-w-0 h-14 rounded-lg border border-line bg-surface2 px-1 py-3 text-xs font-bold"><option value="L">L</option><option value="R">R</option></select>
+        <select value={s.side||'L'} onChange={e=> updateSet(bi,si,{side:e.target.value})} aria-label={`Side set ${si+1}`} className="min-w-11 h-14 rounded-lg border border-line bg-surface2 px-1 py-3 text-xs font-bold"><option value="L">L</option><option value="R">R</option></select>
       ) : <span />}
       <span className="flex items-center gap-1">
         <button onClick={()=> completeSet(bi,si)} aria-pressed={s.completed} aria-describedby={`done-desc-${sessionId}-${bi}-${si}`} className={`h-14 min-w-11 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${s.completed?'bg-ink text-bg border-ink':'bg-surface2 border-line'}`}>{s.completed?'✓':'Done'}</button>

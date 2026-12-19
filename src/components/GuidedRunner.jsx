@@ -41,7 +41,7 @@ const SetupNote = lazy(() => import('./SetupNote.jsx'));
 // Reuses the same draft persistence contract as SessionRunner (onDraftChange
 // with { session, blocks, ... }), so crash recovery and cross-tab protection
 // in App.jsx work identically for both modes.
-export default function GuidedRunner({ session, history = [], availableEquipment = [], draft = null, measurementConsent = false, soundCues = true, onToggleSoundCues = null, voiceCoach = false, onToggleVoiceCoach = null, voiceRate = 1, wakeLock = false, gymPrefs = null, onSetRestPreset = null, onSetSetupNote = null, studyEnrollment = null, participantId = null, plateConfig = null, appPrefs = null, onDraftChange, onSave, onCancel }){
+export default function GuidedRunner({ session, history = [], availableEquipment = [], draft = null, measurementConsent = false, soundCues = true, onToggleSoundCues = null, voiceCoach = false, onToggleVoiceCoach = null, voiceRate = 1, wakeLock = false, gymPrefs = null, onSetRestPreset = null, onSetSetupNote = null, studyEnrollment = null, participantId = null, plateConfig = null, appPrefs = null, onDraftChange, onSave, onCancel, savePending = false }){
   const unit = asUnit(appPrefs?.units);
   const startedAtRef=useRef(draft?.startedAt || new Date().toISOString());
   // Time of the last logged guided step (complete or skip), for per-step
@@ -59,6 +59,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   const [soundOn,setSoundOn]=useState(soundCues);
   const [voiceOn,setVoiceOn]=useState(voiceCoach);
   const [saveUnfinishedOpen,setSaveUnfinishedOpen]=useState(false);
+  const saveButtonRef=useRef(null);
   // Real user work, not plan prefill (guided sets arrive prefilled from the
   // schedule/history): only completed/skipped steps, typed edits and notes
   // make an exit lossy. Seeded from a restored draft so a crash resume never
@@ -97,6 +98,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   const { discardConfirmOpen, requestExit, keepEditing, confirmDiscard } = useWorkoutExit({
     hasLoggedWork: runnerHasLoggedWork(blocks, userEditedRef.current),
     onCancel,
+    disabled: savePending,
   });
   useEffect(()=>{
     const onKey = (e)=>{
@@ -118,7 +120,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
     initial: draft,
     soundOn,
     spoken: voiceOn,
-    expiryHaptic: 'guidedFinish',
+    expiryHaptic: 'guidedRestComplete',
     appAnnounce: false,
   });
 
@@ -278,7 +280,6 @@ export default function GuidedRunner({ session, history = [], availableEquipment
     startRest(seconds,label,exerciseId);
     setClock(Date.now());
     if(soundOn) restStartCue();
-    haptic('setComplete');
   };
 
   // Complete the current step, auto-chain the rest timer, then announce.
@@ -335,17 +336,19 @@ export default function GuidedRunner({ session, history = [], availableEquipment
         startRestWithCues(rest.seconds, label, block.exerciseId);
       }
     }
-    haptic(skipped ? 'failedSet' : 'restComplete');
+    haptic(skipped ? 'failedSet' : 'setComplete');
   };
 
   const toggleNoteTag=(id)=>{ markUserEdited(); setNoteTags(prev=> prev.includes(id) ? prev.filter(x=>x!==id) : [...prev,id]); };
 
   const finish = ()=>{
+    if(savePending) return;
     if(progress.pending > 0){ setSaveUnfinishedOpen(true); return; }
     commitFinish();
   };
 
   const commitFinish = ()=>{
+    if(savePending) return;
     // buildGuidedPayload prefixes the tag labels itself; pass the raw note.
     const payload = buildGuidedPayload({
       session,
@@ -370,7 +373,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   }, [progress.total, progress.pending, celebrate]);
 
   return (
-    <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-40 bg-bg flex flex-col pt-[env(safe-area-inset-top)]" role="dialog" aria-modal="true" aria-label={`Guided session — ${session.title}`}>
+    <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-40 bg-bg flex flex-col pt-[env(safe-area-inset-top)]" role="dialog" aria-modal="true" aria-label={`Guided session — ${session.title}`} aria-busy={savePending}>
       <span className="sr-only" role="status" aria-live="polite">
         {/* Carries ONLY the rest-completion notice ("Rest complete — next
             set."). Step changes are announced once through the global
@@ -383,7 +386,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
 
       {/* Header: session identity + live elapsed timer + overall progress bar */}
       <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
-        <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close guided session">✕</button>
+        <button ref={closeRef} onClick={requestExit} disabled={savePending} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2 disabled:opacity-40" aria-label="Close guided session">✕</button>
         <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Guided session</p>
           <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
@@ -525,9 +528,10 @@ export default function GuidedRunner({ session, history = [], availableEquipment
               voiceRate={voiceRate}
             />
           )}
+          {savePending && <p role="status" className="text-xs font-semibold text-ink2">Saving workout. Keep this screen open until it finishes.</p>}
           <div className="flex gap-2">
-            <button onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
-            <button onClick={finish} disabled={!canFinish} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
+            <button onClick={requestExit} disabled={savePending} className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40">Cancel</button>
+            <button ref={saveButtonRef} onClick={finish} disabled={!canFinish || savePending} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">{savePending ? 'Saving…' : 'Save session'}</button>
           </div>
         </div>
       </div>
@@ -551,7 +555,12 @@ export default function GuidedRunner({ session, history = [], availableEquipment
           // would be a second, competing focus move.
           restoreFocus={false}
           onConfirm={()=>{ setSaveUnfinishedOpen(false); commitFinish(); }}
-          onCancel={()=> setSaveUnfinishedOpen(false)}
+          onCancel={()=>{
+            setSaveUnfinishedOpen(false);
+            // Confirming dismisses the runner and owns focus restoration;
+            // cancelling keeps it open, so return to this dialog's opener.
+            requestAnimationFrame(()=> saveButtonRef.current?.focus());
+          }}
         />
       )}
     </div>

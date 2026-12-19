@@ -30,6 +30,64 @@ export async function dismissConsent(page){
   await expect(consent).toBeHidden();
 }
 
+// Read canonical rows without importing app modules, so the same helper works
+// against dev servers and production builds. Missing databases or stores read
+// as empty; actual IndexedDB failures reject instead of becoming false passes.
+export async function readPersistedRows(page, storeName){
+  return page.evaluate((name) => new Promise((resolve, reject) => {
+    const request = indexedDB.open('arise-idb-v1');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      try{
+        if(!db.objectStoreNames.contains(name)){
+          db.close();
+          resolve([]);
+          return;
+        }
+        const getAll = db.transaction(name, 'readonly').objectStore(name).getAll();
+        getAll.onsuccess = () => {
+          const rows = getAll.result || [];
+          db.close();
+          resolve(rows);
+        };
+        getAll.onerror = () => {
+          db.close();
+          reject(getAll.error);
+        };
+      }catch(error){
+        db.close();
+        reject(error);
+      }
+    };
+  }), storeName);
+}
+
+/**
+ * Wait for a canonical row matching the expected post-write state. The
+ * predicate runs in the test process against direct IndexedDB reads, so a
+ * later React write cannot be mistaken for a durable one before it is queued.
+ */
+export async function awaitPersistedWhere(page, storeName, predicate){
+  await expect.poll(async () => {
+    const rows = await readPersistedRows(page, storeName);
+    return rows.some((row) => Boolean(predicate(row)));
+  }, { timeout: 10_000 }).toBe(true);
+}
+
+/**
+ * Wait for completed onboarding to commit to the canonical profile row.
+ * This direct read proves durability and avoids the dev-only module imports
+ * in awaitPersisted below. Later writes can use awaitPersistedWhere with
+ * their expected canonical row instead of relying on a queue drain.
+ */
+export async function awaitOnboardingPersisted(page){
+  await expect.poll(async () => {
+    const rows = await readPersistedRows(page, 'profile');
+    return Boolean(rows.find((row) => row?.id === 'profile')?.onboarding);
+  }, { timeout: 10_000 }).toBe(true);
+}
+
 /**
  * Wait until the onboarding profile is durably committed to canonical
  * IndexedDB — two phases, because either one alone still races:

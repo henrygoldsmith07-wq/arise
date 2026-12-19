@@ -14,9 +14,11 @@ html { scroll-padding-block: calc(4rem + 1px) calc(4.5rem + 1px); }
    zero components used .shimmer or .pop (verified repo-wide), and an
    infinite shimmer is motion nobody caused (docs/DESIGN.md). */
 
-/* Exercise illustration SVGs ship white-on-transparent; invert them on light
-   themes so figures stay visible against the light surface chips. */
-html:not(.dark) .exercise-illustration { filter: invert(1); }
+/* Exercise illustration SVGs ship white-on-transparent. Invert the artwork on
+   light themes, but keep the element background transparent: filtering the
+   beige chip itself used to produce black artwork on a dark inverted background.
+   The parent card supplies the actual light surface. */
+html:not(.dark) .exercise-illustration { filter: invert(1); background-color: transparent; }
 
 /* More → search jump: brief highlight so the landed section is findable in a
    long page of cards. Honours reduced-motion. */

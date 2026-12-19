@@ -45,15 +45,23 @@ function Row({ label, metric, children }){
 export default function EvidenceDashboard({ records = [], archivedCount = null }){
   const [showRaw, setShowRaw] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [error, setError] = useState('');
   const dash = useMemo(()=> {
-    try{ return evidenceDashboard(records, { archivedCount }); }catch{ return null; }
+    try{ return evidenceDashboard(records, { archivedCount }); }catch{ return { error:true }; }
   }, [records, archivedCount]);
 
+  if(dash?.error) return (
+    <div role="alert" data-testid="evidence-error" className="rounded-lg border border-line bg-surface2 px-3 py-2.5 text-xs text-ink2 space-y-2">
+      <p>Arise could not read this evidence summary. Your logged workouts are unchanged. Export a backup from More → Backup &amp; portability; if the message continues after reload, send feedback without attaching your history.</p>
+      <button type="button" onClick={()=> window.location.reload()} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Reload app</button>
+    </div>
+  );
   if(!dash) return null;
   const band = dash.sampleGate;
   const gated = band.band === 'insufficient';
 
-  const flash = (text)=> { setMsg(text); setTimeout(()=> setMsg(null), 2500); };
+  const flash = (text)=> { setError(''); setMsg(text); setTimeout(()=> setMsg(null), 2500); };
+  const fail = (text)=> { setMsg(null); setError(text); };
 
   return (
     <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2.5">
@@ -100,12 +108,18 @@ export default function EvidenceDashboard({ records = [], archivedCount = null }
       <p className="text-[10px] text-ink3 border-t border-line pt-1.5">{dash.disclaimer}</p>
 
       <div className="flex flex-wrap gap-2">
-        <button onClick={()=> { downloadEvidenceReport(dash); flash('Report downloaded.'); }}
+        <button onClick={()=> { if(downloadEvidenceReport(dash)) flash('Report downloaded.'); else fail('Could not create the report. Your records are unchanged. Try again or use Print / save as PDF.'); }}
           className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Export report (.md)</button>
-        <button onClick={()=> { const w = window.open('', '_blank', 'width=800,height=1000'); if(!w){ flash('Allow pop-ups to print.'); return; } w.document.title = 'Arise evidence report'; const pre = w.document.createElement('pre'); pre.style.cssText = "font: 12px/1.5 ui-monospace,monospace; white-space: pre-wrap; margin: 24px"; pre.textContent = renderEvidenceReportMarkdown(dash); w.document.body.appendChild(pre); w.print(); }}
+        <button onClick={()=> { const w = window.open('', '_blank', 'width=800,height=1000'); if(!w){ fail('Allow pop-ups to print.'); return; } w.document.title = 'Arise evidence report'; const pre = w.document.createElement('pre'); pre.style.cssText = "font: 12px/1.5 ui-monospace,monospace; white-space: pre-wrap; margin: 24px"; pre.textContent = renderEvidenceReportMarkdown(dash); w.document.body.appendChild(pre); w.print(); }}
           className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Print / save as PDF</button>
         <button onClick={()=> setShowRaw(v=> !v)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">{showRaw ? 'Hide' : 'Show'} raw records</button>
       </div>
+      {error && (
+        <div role="alert" className="rounded-lg border border-line bg-surface px-2 py-1.5 text-[11px] text-ink2 space-y-1.5">
+          <p>{error}</p>
+          <button type="button" onClick={()=> setError('')} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Dismiss</button>
+        </div>
+      )}
       {msg && <p className="text-[11px] text-success font-bold" role="status">{msg}</p>}
       {showRaw && (
         <pre className="text-[10px] leading-snug bg-surface border border-line rounded-lg p-2 overflow-x-auto max-h-64 overflow-y-auto" aria-label="Raw ledger records">{JSON.stringify(records, null, 1)}</pre>

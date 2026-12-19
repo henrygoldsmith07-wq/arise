@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// scripts/screenshots.mjs — regenerate the docs screenshot gallery.
+// scripts/screenshots.mjs — regenerate the docs and public screenshot galleries.
 //
 // Drives the REAL app through onboarding and a scheduled program (same flow
 // as e2e/arise.spec.js) and captures the screens the docs reference, in both
-// themes. Output: docs/screenshots/*.png + docs/screenshots/README.md index.
+// themes. Output: docs/screenshots/*.png + public/screenshots/*.png and the
+// docs index. Every PNG buffer is written once to both galleries.
 //
 // The data on screen is the synthetic fixture this script creates — the
 // gallery is illustrative, never a user's data. Re-run after meaningful UI
@@ -11,22 +12,25 @@
 //
 //   npm run screenshots
 //
-// With no SHOT_URL, this command is self-contained: it builds the production
-// app, starts a temporary Vite preview server, waits until it is reachable,
-// captures the gallery, then shuts the server down. Set SHOT_URL to capture an
-// already-running deployment instead.
+// With no SHOT_URL, this command runs the real `npm run build`, starts a
+// temporary Vite preview server, waits until it is reachable, captures the
+// gallery, then shuts the server down. Set SHOT_URL to capture an already-
+// running deployment instead.
 import { chromium } from '@playwright/test';
 import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
 import fs from 'node:fs';
 import path from 'node:path';
 
 const EXTERNAL_BASE = process.env.SHOT_URL?.replace(/\/$/, '');
-const BASE = EXTERNAL_BASE || 'http://127.0.0.1:4173';
+let BASE = EXTERNAL_BASE || '';
 const OUT = path.resolve('docs/screenshots');
+const PUBLIC_OUT = path.resolve('public/screenshots');
 fs.mkdirSync(OUT, { recursive: true });
+fs.mkdirSync(PUBLIC_OUT, { recursive: true });
 
 const SHOTS = [];
-
+const SHOT_BUFFERS = new Map();
 
 function run(command, args){
   return new Promise((resolve, reject)=>{
@@ -55,18 +59,35 @@ async function waitForServer(url, timeoutMs = 30_000){
   throw new Error(`Timed out waiting for screenshot server at ${url}: ${lastError?.message || 'unreachable'}`);
 }
 
+async function availablePort(){
+  const server = createServer();
+  await new Promise((resolve, reject)=>{
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const { port } = server.address();
+  await new Promise(resolve=> server.close(resolve));
+  return port;
+}
+
 async function startPreview(){
   if(EXTERNAL_BASE){
     await waitForServer(BASE);
     return null;
   }
 
-  console.log('Building production app for screenshots…');
+  console.log('Building production app for screenshots with npm run build…');
+  if(process.platform === 'win32'){
+    await run(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', 'npm run build']);
+  }else{
+    await run('/bin/sh', ['-c', 'npm run build']);
+  }
+  const port = await availablePort();
+  BASE = `http://127.0.0.1:${port}`;
+  console.log(`Starting the isolated screenshot preview at ${BASE}`);
   const viteBin = path.resolve('node_modules', 'vite', 'bin', 'vite.js');
-  await run(process.execPath, ['scripts/gen-offline.cjs']);
-  await run(process.execPath, [viteBin, 'build']);
   const child = spawn(process.execPath, [
-    viteBin, 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort',
+    viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort',
   ], { stdio: ['ignore', 'inherit', 'inherit'], env: process.env });
 
   let onError;
@@ -102,16 +123,93 @@ async function stopPreview(child){
   if(child.exitCode == null) child.kill('SIGKILL');
 }
 
+async function dismissConsent(page){
+  const consent = page.getByRole('dialog', { name: 'Local measurement consent' });
+  await consent.waitFor({ state: 'visible', timeout: 2_000 }).catch(() => {});
+  if(await consent.isVisible().catch(() => false)){
+    await consent.getByRole('button', { name: 'No thanks' }).click();
+  }
+  await consent.waitFor({ state: 'hidden', timeout: 5_000 });
+}
+
+async function dismissSuccessfulToasts(page){
+  const buttons = page.locator('[role="status"]').getByRole('button', { name: 'Dismiss', exact: true });
+  for(let guard = 0; guard < 10; guard++){
+    const visible = buttons.filter({ visible: true });
+    if(await visible.count() === 0) break;
+    await visible.first().click();
+    await page.waitForTimeout(60);
+  }
+}
+
+async function assertNoVisibleAlerts(page){
+  const alerts = page.locator('[role="alert"]');
+  for(let i = 0; i < await alerts.count(); i++){
+    const alert = alerts.nth(i);
+    if(await alert.isVisible().catch(() => false)){
+      throw new Error(`Refusing screenshot with visible alert: ${(await alert.innerText()).slice(0, 300)}`);
+    }
+  }
+}
+
+async function assertVisibleImagesLoaded(page){
+  const broken = await page.evaluate(async () => {
+    const visibleImages = () => [...document.images].filter((img) => {
+      const rect = img.getBoundingClientRect();
+      const style = getComputedStyle(img);
+      return rect.width > 0 && rect.height > 0 && rect.bottom > 0 && rect.right > 0 &&
+        rect.top < window.innerHeight && rect.left < window.innerWidth &&
+        style.display !== 'none' && style.visibility !== 'hidden';
+    });
+    const unloaded = () => visibleImages()
+      .filter((img) => !img.complete || !img.naturalWidth)
+      .map((img) => img.currentSrc || img.src);
+    const deadline = Date.now() + 15_000;
+    while(Date.now() < deadline){
+      const current = unloaded();
+      if(!current.length) return [];
+      await new Promise(resolve=> setTimeout(resolve, 100));
+    }
+    return unloaded();
+  });
+  if(broken.length) throw new Error(`Refusing screenshot with unloaded visible images: ${broken.join(', ')}`);
+}
+
+async function resetScroll(page){
+  await page.evaluate(() => {
+    if(document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    window.scrollTo(0, 0);
+    if(document.scrollingElement) document.scrollingElement.scrollTop = 0;
+    for(const dialog of document.querySelectorAll('dialog, [role="dialog"]')){
+      for(const element of [dialog, ...dialog.querySelectorAll('*')]){
+        element.scrollTop = 0;
+        element.scrollLeft = 0;
+      }
+    }
+  });
+  await page.evaluate(() => new Promise(resolve=> requestAnimationFrame(()=> requestAnimationFrame(resolve))));
+}
+
 async function shot(page, name, label){
-  const file = path.join(OUT, `${name}.png`);
-  await page.screenshot({ path: file, fullPage: false });
-  SHOTS.push({ name, label, file });
-  console.log(`  ✓ ${name}`);
+  await dismissSuccessfulToasts(page);
+  await assertNoVisibleAlerts(page);
+  await resetScroll(page);
+  await assertVisibleImagesLoaded(page);
+  const buffer = await page.screenshot({ fullPage: false });
+  for(const [otherName, otherBuffer] of SHOT_BUFFERS){
+    if(buffer.equals(otherBuffer)) throw new Error(`Refusing duplicate gallery frame: ${name} duplicates ${otherName}`);
+  }
+  SHOT_BUFFERS.set(name, buffer);
+  SHOTS.push({ name, label, file: path.join(OUT, `${name}.png`) });
+  console.log(`  captured ${name}`);
 }
 
 async function completeOnboarding(page){
   await page.goto(BASE + '/?e2e=1');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   await page.evaluate(() => new Promise((resolve) => {
     // The canonical store is IndexedDB (arise-idb-v1); delete it whole so the
     // gallery starts from a true first boot, then clear the flags layer.
@@ -134,6 +232,26 @@ async function completeOnboarding(page){
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Save & continue/i }).click();
   await page.getByRole('dialog', { name: 'Onboarding' }).waitFor({ state: 'hidden', timeout: 10_000 });
+  await dismissConsent(page);
+}
+
+async function clearAutoStartedProgramme(page){
+  await page.getByRole('button', { name: 'Train', exact: true }).click();
+  const current = page.locator('[aria-label="Current programme"]');
+  if(await current.isVisible().catch(() => false)){
+    await page.getByRole('button', { name: 'Clear schedule', exact: true }).click();
+    await current.waitFor({ state: 'hidden', timeout: 10_000 });
+  }
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.locator('[aria-label="No program scheduled"]').waitFor({ timeout: 10_000 });
+}
+
+async function dismissInstallCard(page){
+  const card = page.getByTestId('install-card');
+  if(await card.isVisible().catch(() => false)){
+    await card.getByRole('button', { name: /^(Dismiss|Not now)$/ }).click();
+    await card.waitFor({ state: 'hidden', timeout: 5_000 });
+  }
 }
 
 async function scheduleProgram(page){
@@ -157,19 +275,18 @@ async function scheduleProgram(page){
 
 async function logOneSession(page){
   await page.getByRole('button', { name: 'Today', exact: true }).click();
-  // The hero's dominant CTA ("Start workout" on a training day). The legacy
-  // labels stay as a fallback for rest-day/next-session states.
   const startBtn = page.getByRole('button', { name: /Start workout|Start this session|Start today.s session/ }).first();
   await startBtn.waitFor({ timeout: 10_000 });
   await startBtn.click();
   const runner = page.getByRole('dialog', { name: /Session —/ });
   await runner.waitFor({ timeout: 10_000 });
-  // Save requires EVERY set to carry reps, so fill them all; mark a handful
-  // complete so the session has volume to show in Progress.
-  const repInputs = runner.getByPlaceholder('8');
+  // Stable accessible labels survive placeholder and copy changes. Save needs
+  // EVERY set to carry reps; mark a handful complete for gallery volume.
+  const repInputs = runner.locator('input[aria-label^="Reps set"]');
   const reps = await repInputs.count();
-  const loadInputs = runner.getByPlaceholder('kg');
+  const loadInputs = runner.locator('input[aria-label^="Load set"]');
   const loads = await loadInputs.count();
+  if(!reps) throw new Error('No reps inputs found in the session runner');
   for (let i = 0; i < reps; i++){
     await repInputs.nth(i).fill(String(8 + (i % 2)));
     if (i < loads) await loadInputs.nth(i).fill(String(20 + 2.5 * (i % 6)));
@@ -188,7 +305,6 @@ async function logOneSession(page){
   // Saving navigates to Progress itself; the runner overlay blocks the tab
   // bar, so do not click the nav while it is open.
   await page.getByRole('button', { name: 'Save session' }).click();
-  // Saving switches the app to Progress.
   await page.getByRole('heading', { name: 'Progress' }).waitFor({ timeout: 10_000 });
   await page.waitForTimeout(800);
 }
@@ -208,13 +324,17 @@ try {
   const page = await ctx.newPage();
 
   await completeOnboarding(page);
-  await shot(page, 'today', 'Today — the session for today');
+  await clearAutoStartedProgramme(page);
+  await shot(page, 'today', 'Today — no program scheduled');
   await gotoTab(page, 'Train');
   await shot(page, 'train', 'Train — programs and templates');
   await gotoTab(page, 'Exercises');
   await shot(page, 'exercises', 'Exercises — library and filters');
 
   await scheduleProgram(page);
+  await page.getByRole('button', { name: 'Today', exact: true }).click();
+  await page.locator('[aria-label="Today\'s workout"]').waitFor({ timeout: 10_000 });
+  await dismissInstallCard(page);
   await shot(page, 'today-scheduled', 'Today with the scheduled session');
 
   await logOneSession(page);
@@ -234,15 +354,24 @@ try {
 
   await ctx.close();
 
+  for(const captured of SHOTS){
+    const buffer = SHOT_BUFFERS.get(captured.name);
+    fs.writeFileSync(captured.file, buffer);
+    fs.writeFileSync(path.join(PUBLIC_OUT, `${captured.name}.png`), buffer);
+  }
+
   const md = [
     '# Screenshot gallery', '',
-    'Captured from the real app by `npm run screenshots` (Playwright drives',
-    'onboarding, a scheduled program and a logged session; the data is the',
-    'synthetic fixture the script creates). Re-run after meaningful UI changes.', '',
+    'Captured from the real production app by `npm run screenshots` (Playwright drives',
+    'onboarding, clears the auto-started plan, restarts it and logs a session; the data',
+    'is the synthetic fixture the script creates). Identical PNG buffers are written to',
+    '`docs/screenshots/` and `public/screenshots/` only after every frame passes.',
+    'Visible alerts and duplicate frames fail the capture before either gallery is written.',
+    'Re-run after meaningful UI changes.', '',
     ...SHOTS.flatMap((s) => [`## ${s.label}`, '', `![${s.label}](./${path.basename(s.file)})`, '']),
   ].join('\n');
   fs.writeFileSync(path.join(OUT, 'README.md'), md);
-  console.log(`\n${SHOTS.length} screenshots + index written to docs/screenshots/`);
+  console.log(`\n${SHOTS.length} screenshots + index written to both galleries`);
 } finally {
   await browser?.close();
   await stopPreview(preview);

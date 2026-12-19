@@ -41,7 +41,7 @@ export default function InstallCard(){
     setResult(outcome);
   };
 
-  const shared = "Everything stays on this device — install just adds the app shell.";
+  const shared = "Installing adds the app shell. It does not change your export, sync or coach settings.";
 
   return (
     <div className="mx-4 mt-2 rounded-xl border border-line bg-surface p-3 text-xs space-y-2" data-testid="install-card">
@@ -50,6 +50,7 @@ export default function InstallCard(){
         <p className="text-ink3">You are viewing this inside another app (social/browser-in-app). Open this page in your normal browser first, then install from there.</p>
       ) : platform.isIOS ? (
         <>
+          <p className="text-ink3">{shared}</p>
           <p className="text-ink3">On iPhone/iPad, installation is via Safari's share sheet:</p>
           <ol className="list-decimal list-inside text-ink3 space-y-0.5">
             <li>Tap the <span className="font-semibold text-ink">Share</span> button (□↑) in Safari's toolbar</li>
@@ -58,6 +59,7 @@ export default function InstallCard(){
           </ol>
           {/* Honest iOS limits, stated where someone installs — not buried: */}
           <p className="text-ink3">iOS notes: no vibration on iPhone; rest-timer sound can be silenced when the screen locks; the keep-screen-awake option needs iOS 16.4+ and is not yet verified on devices. Logging works fully offline either way.</p>
+          <button onClick={() => setDismissed(true)} className="btn btn-ghost min-h-11 rounded-lg px-3 text-xs">Not now</button>
         </>
       ) : promptable ? (
         <>

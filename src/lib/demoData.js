@@ -117,14 +117,44 @@ export function makeHistory(seed, {
       }));
       blocks.push({ exerciseId: lift.exerciseId, sets });
     }
+    const pain = blocks.some((b) => b.sets.some((s) => s.pain));
+    const failed = blocks.some((b) => b.sets.some((s) => s.failed));
+    // A note most sessions would leave, in plain words, from the session's
+    // own state. Seeded, so demo output stays deterministic.
+    const note = chance(0.45)
+      ? pain
+        ? pick([
+            'Left shoulder nagged on the press',
+            'Knee felt fine, no pain today',
+          ])
+        : failed
+          ? pick([
+              'Failed the last set, less weight next time',
+              'Grip gave out first',
+            ])
+          : pick([
+              'Felt strong, add reps next time',
+              'Good speed on the last set',
+              'Short rests worked well',
+            ])
+      : '';
     history.push({
       id: `gen-${seed}-${i}`,
       dateISO,
       savedAt,
       mode: 'standard',
       durationMinutes: sessionNoisy ? int(18, 30) : int(38, 60),
-      painDiscomfort: blocks.some((b) => b.sets.some((s) => s.pain)),
+      painDiscomfort: pain,
       blocks,
+      // Some sessions carry a free-text note (the app's own `note` field), so
+      // the notes journal, search and the note snippet picker all have real
+      // material in demo mode. Contextual plain words, seeded and stable.
+      ...(note
+        ? {
+            note,
+            noteTags: pain ? ['pain-discomfort'] : sessionNoisy ? ['felt-heavy'] : ['felt-strong'],
+          }
+        : {}),
     });
     day += int(1, 3) * 86400000;
     laidOff = false;

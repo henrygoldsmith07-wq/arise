@@ -18,10 +18,54 @@ const FINDING_LABELS = {
 
 const RELOAD_AFTER_MS = 1400;
 
-export default function StorageDiagnostics({ setMsg }){
+// Archive dates are date-only strings; format them pinned to UTC so a
+// local-timezone offset can never shift the shown day (same pattern as the
+// ProgressView month headers).
+function formatArchivedDate(dateISO){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(dateISO)) return 'unknown date';
+  return new Date(`${dateISO}T00:00:00Z`).toLocaleDateString(undefined, {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+  });
+}
+
+function describeArchivedRow(row){
+  return `${formatArchivedDate(row.dateISO)} · ${row.title || 'Session'} · ${row.setCount} set${row.setCount === 1 ? '' : 's'}`;
+}
+
+export default function StorageDiagnostics({ setMsg, historyCount = null }){
   const [diag, setDiag] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [archiveList, setArchiveList] = useState(null);
+  const [archiveQuery, setArchiveQuery] = useState('');
   const dialogs = useDialogs();
+
+  const openArchiveBrowser = async ()=>{
+    if(archiveList) return;
+    try{
+      setArchiveList(await storageDiagnosticsService.listArchive());
+    }catch(err){
+      setMsg(String(err?.message || err));
+    }
+  };
+
+  const restoreArchived = (row)=> async ()=>{
+    const ok = await dialogs.confirm({
+      title:'Restore this session to live history?',
+      description:`${describeArchivedRow(row)} moves out of the archive and back into your normal history. Nothing is overwritten unless a newer copy of this exact session already exists. Backups and sync are unaffected.`,
+      confirmLabel:'Restore session',
+      cancelLabel:'Cancel',
+    });
+    if(!ok) return;
+    run(
+      ()=> storageDiagnosticsService.restoreArchived([row.id]),
+      (r)=> r.restored
+        ? `Restored ${r.restored} session${r.restored === 1 ? '' : 's'} to live history.`
+        : r.droppedTombstoned
+          ? 'Nothing restored — that session was deleted more recently than its archived copy, so it stays deleted.'
+          : 'Nothing restored — a newer copy of that session is already in your live history.',
+      { reload: true },
+    )();
+  };
 
   const rollbackToLatest = async ()=>{
     const snapshot = diag?.snapshots?.[0];
@@ -41,7 +85,10 @@ export default function StorageDiagnostics({ setMsg }){
     setDiag(await storageDiagnosticsService.inspect({ olderThanDays: 365 }));
   }, []);
 
-  useEffect(()=> { refresh(); }, [refresh]);
+  // Re-inspect when live history changes (e.g. a CSV import just landed on
+  // this very tab): archive candidate counts must reflect what is stored now,
+  // not what was stored when the panel first mounted.
+  useEffect(()=> { refresh(); }, [refresh, historyCount]);
 
   const run = (fn, message, { reload = false } = {})=> async ()=>{
     setBusy(true);
@@ -59,6 +106,11 @@ export default function StorageDiagnostics({ setMsg }){
   };
 
   const findings = diag?.audit?.findings || [];
+
+  const archiveFilter = archiveQuery.trim().toLowerCase();
+  const filteredArchived = (archiveList || []).filter((row) => !archiveFilter
+    || row.title.toLowerCase().includes(archiveFilter)
+    || row.dateISO.includes(archiveFilter));
 
   return (
     <section className="rounded-xl border border-line bg-surface p-3 space-y-3">
@@ -93,6 +145,31 @@ export default function StorageDiagnostics({ setMsg }){
               <button disabled={busy} onClick={run(()=> storageDiagnosticsService.restoreArchive(), (r)=> `Restored ${r} archived session${r === 1 ? '' : 's'} to live history.`, { reload: true })} className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-50">Restore archive</button>
             )}
           </div>
+          {diag.archived > 0 && (
+            <details className="text-xs" onToggle={(e)=> { if(e.currentTarget.open) openArchiveBrowser(); }}>
+              <summary className="font-semibold cursor-pointer">Browse archived sessions ({diag.archived})</summary>
+              <div className="mt-2 space-y-2">
+                <input
+                  type="search"
+                  value={archiveQuery}
+                  onChange={(e)=> setArchiveQuery(e.target.value)}
+                  placeholder="Filter by title or date"
+                  aria-label="Filter archived sessions"
+                  className="w-full min-h-11 rounded-lg border border-line bg-surface px-3 text-xs"
+                />
+                {!archiveList && <p className="text-ink3">Opening the archive…</p>}
+                {archiveList && filteredArchived.length === 0 && (
+                  <p className="text-ink3">{archiveQuery ? 'No archived session matches that filter.' : 'The archive is empty.'}</p>
+                )}
+                {archiveList && filteredArchived.map((row)=> (
+                  <div key={row.id} className="flex items-center gap-2 rounded-lg bg-surface2 px-3 py-2">
+                    <span data-testid="archived-session-title" className="min-w-0 flex-1 break-words">{describeArchivedRow(row)}</span>
+                    <button disabled={busy} onClick={restoreArchived(row)} className="btn btn-secondary min-h-11 rounded-lg px-3 shrink-0 disabled:opacity-50">Restore</button>
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
           <p className="text-xs text-ink3">
             {diag.archiveCandidates > 0 && <>{diag.archiveCandidates} session{diag.archiveCandidates === 1 ? '' : 's'} older than a year could be archived. </>}
             {diag.archived > 0 && <>{diag.archived} archived session{diag.archived === 1 ? '' : 's'} kept on this device and included in backups/sync — restore them any time. </>}
