@@ -98,6 +98,10 @@ jobs:
       - run: npm ci
       # Production deploy gate: a tag never ships on an unverified commit.
       # The same verify pipeline PRs run, re-run on the tagged ref.
+      # brand:check renders and inspects PNGs with the existing Playwright
+      # Chromium dependency, so browsers must be installed before verify.
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
       - name: Verify (lint, types, tests, build)
         run: npm run verify
       - name: Benchmark gates
@@ -106,8 +110,6 @@ jobs:
         run: npm run audit:deps
       - name: Bundle size budget
         run: npm run bundle:budget
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
       - name: Full Playwright E2E
         run: npm run e2e:ci
       - name: Production PWA E2E

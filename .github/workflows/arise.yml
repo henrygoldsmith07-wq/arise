@@ -49,6 +49,10 @@ jobs:
       # lint:content + type-check + unit tests + build, exactly as PR-local
       # verify runs them. Formatting is checked with a zero-config grep gate
       # (see scripts/format-check.cjs) — no prettier dependency, no churn.
+      # brand:check renders and inspects PNGs with the existing Playwright
+      # Chromium dependency, so browsers must be installed before verify.
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
       - name: Verify (lint, types, tests, build)
         run: npm run verify
       - name: Formatting check
@@ -98,8 +102,6 @@ jobs:
           header: bundle-diff
           path: bundle-diff.md
       # -- E2E + visual regression --------------------------------------------
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps
       - name: Run Playwright E2E
         run: npx playwright test --reporter=list
       - name: Run Playwright E2E (PWA, production build)
