@@ -58,6 +58,14 @@ inspection. `--check` never writes. On 2026-12-18 all 11 were byte-reproducible,
 opaque and nonblank. The icon mark had zero visible pixels outside the maskable
 safe zone. The old blank splashes were replaced, not merely re-labelled.
 
+On 2026-12-19, Linux CI exposed different splash bytes from Windows because
+the first generator used OS text rendering. Splash wording now uses original
+vector stroke glyphs in `scripts/generate-brand-assets.mjs`; the icons are
+unchanged and no font file is loaded for generated artwork. All eight sizes
+were inspected at full size and in a contact sheet. The byte gate remains
+required on every platform; the cross-platform CI result is recorded with the
+pull request rather than claimed here before it passes.
+
 **Clear space:** keep empty space equal to 25% of the mark width on every side.
 **Minimum digital size:** 32 px for the full mark, adopted after contact-sheet
 review at actual 32, 48 and 64 px. **Print minimum:** not set and unchecked.
@@ -100,9 +108,11 @@ pixel method, not every illustration, browser, or physical display.
 - Display stack: Charter, Bitstream Charter, Iowan Old Style, Georgia, serif.
 - Interface stack: `ui-sans-serif`, `system-ui`, `-apple-system`, Segoe UI,
   Roboto, sans-serif.
-- No font files are bundled, downloaded, or redistributed by this repo. Font
-  rendering depends on fonts already present under the user's OS/browser
-  licences. No blanket open-licence claim is made for those system fonts.
+- No font files are bundled, downloaded, or redistributed by this repo.
+  Application and landing font rendering depends on fonts already present
+  under the user's OS/browser licences. No blanket open-licence claim is made
+  for those system fonts. Generated icon and splash artwork does not use OS
+  fonts: splash lettering is original vector strokes in the generator.
 - Application code is MIT. Exercise illustration frames are by **Bryl Lim**,
   derived from **Everkinetic**, under
   [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). See the
