@@ -1,5 +1,14 @@
 import { test, expect } from "@playwright/test";
-import { awaitPersisted } from "./helpers.js";
+import { awaitOnboardingPersisted, awaitPersistedWhere } from "./helpers.js";
+
+async function awaitWeighInPersisted(page, kg) {
+  await awaitPersistedWhere(page, "readiness", (row) =>
+    row?.id === "log" &&
+    (Array.isArray(row?.bodyweightLog) ? row.bodyweightLog : []).some(
+      (entry) => entry?.kg === kg && !entry?.deleted,
+    ),
+  );
+}
 
 // Optional body-weight log: Progress → Body weight. A weigh-in is stored on
 // device, survives a reload, rejects impossible values, and can be removed.
@@ -34,7 +43,7 @@ test("a weigh-in can be logged, survives a reload and can be removed", async ({
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: /Save & continue/i }).click();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
-  await awaitPersisted(page);
+  await awaitOnboardingPersisted(page);
   await page
     .getByRole("button", { name: /^Progress$/ })
     .first()
@@ -53,11 +62,7 @@ test("a weigh-in can be logged, survives a reload and can be removed", async ({
   await expect(card.getByTestId("bodyweight-latest")).toContainText("68.5");
   await expect(card.getByTestId("bodyweight-save")).toHaveText("Update");
 
-  await awaitPersisted(page);
-  await page.evaluate(async () => {
-    const { whenPersisted } = await import("/src/lib/storage.js");
-    await whenPersisted();
-  });
+  await awaitWeighInPersisted(page, 68.5);
   await page.reload();
   await page
     .getByRole("button", { name: /^Progress$/ })

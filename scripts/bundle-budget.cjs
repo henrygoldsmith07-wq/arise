@@ -179,7 +179,11 @@ if(!fs.existsSync(dist)){
 }
 
 const BOOT_BUDGET_KB = 120;
-const CHUNK_BUDGET_KB = 34;
+// largest lazy 34 → 35 kB (2026-12-17, note snippet picker pass): the demo
+// fixture in demoData.js (leaves chunk) now carries seeded, contextual session
+// notes so demo mode exercises the notes journal, search and the picker
+// together. Product demo content, on-demand chunk; boot budget unchanged.
+const CHUNK_BUDGET_KB = 35;
 // total 351 → 364 kB with the adaptive-programming product pass: the training
 // experiment engine (trainingExperiments.js, lazy via ProgressView), the
 // cross-exercise plateau investigation (plateauInvestigation.js, lazy), the
@@ -309,7 +313,32 @@ const CHUNK_BUDGET_KB = 34;
 // programming graph, the Take-a-break/paused surfaces in Train/Today, and
 // recentlyLogged in the lazy sheets graph. Measured total 415.2, boot
 // 54.2 / 120 and largest-lazy 34.0 / 34 UNCHANGED.
-const TOTAL_BUDGET_KB = 416;
+// total 416 → 417 kB with the workout note snippet picker (2026-12-17,
+// roadmap backlog #5): recentNoteSnippets/appendSnippet in the shared
+// sessionNotes module and the reuse-chip row in the runner's session summary.
+// The demo fixture's new seeded notes move the leaves chunk — see the
+// largest-lazy note above. Measured boot 54.2 / 120 UNCHANGED.
+// total 417 → 418 kB with the catalogue search fix (2026-12-17, "improve the
+// workout catalogue"): searchExercises now shares the exercisePicker matcher
+// (forgiving: hyphens, plurals, diacritics, gym shorthand), which pulls that
+// module into the shared graph and adds the empty-results card to the
+// Exercises tab. Measured total 417.1, boot 54.2 / 120, largest lazy 34.3 / 35.
+// total 418 → 419 kB with the 2026-12-18 insane-depth design/accessibility
+// pass: a separate 3:1 control-border token, full wrapping note chips,
+// archive-title wrapping, 44px unilateral/jump targets, and edit-mode onboarding
+// focus/action fixes. Measured total 418.1, boot 54.2 / 120, largest lazy 34.3 / 35.
+// total 419 → 420 kB with the 2026-12-18 remote-coach privacy fix: structured
+// directives and categorical evidence replace free-text reasons and exact logged
+// sets in the optional remote payload, and the prompt now refuses to invent
+// withheld reasons. A compact allowlist was tried first; the final measured total
+// is 419.03 kB. Boot 54.2 / 120 and largest lazy 34.4 / 35 are UNCHANGED. This is
+// required privacy logic, not a new dependency or product surface.
+// 2026-12-18 full-skill pass: recovery, history/evidence, motion and honesty
+// fixes measured 420.5 kB. Consolidating duplicated MoreView legal/accessibility
+// copy, while retaining every warning and behavior, brought the total to 419.9.
+// Boot 54.7 / 120 and largest lazy 34.4 / 35 are unchanged. Budget stays 420;
+// no re-baseline was needed.
+const TOTAL_BUDGET_KB = 420;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;

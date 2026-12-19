@@ -107,6 +107,23 @@ describe('indexeddb canonical storage', ()=>{
     await whenPersisted();
   });
 
+  it('round-trips the weekly-review acknowledgement through the IndexedDB profile row', async ()=>{
+    await hydrateStorage();
+    const base = getCachedStore();
+    const ackKey = 'week:2026-01-05';
+    try{
+      await setCachedStore({ ...base, lastWeeklyReviewAck:ackKey });
+      await whenPersisted();
+      const profile = (await idbGetAll('profile')).find(row=> row.id === 'profile');
+      assert.equal(profile?.lastWeeklyReviewAck, ackKey, 'the acknowledgement reaches the canonical profile row');
+      const recomposed = await loadStoreFromIdb();
+      assert.equal(recomposed.lastWeeklyReviewAck, ackKey, 'the acknowledgement survives recomposition');
+    }finally{
+      await setCachedStore(base, { collectionMode:'replace' });
+      await whenPersisted();
+    }
+  });
+
   it('keeps the durable merge base isolated from nested live-state mutation', async ()=>{
     await hydrateStorage();
     const original = getCachedStore();

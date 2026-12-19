@@ -220,6 +220,14 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
 
       <p className="text-xs text-ink3 px-1" role="status" aria-live="polite">{results.length} exercise{results.length===1?'':'s'} • filtered in library order</p>
 
+      {!results.length && (
+        <div className="rounded-xl border border-line bg-surface p-3" data-testid="catalogue-empty">
+          <p className="text-xs font-semibold">No exercises match those filters</p>
+          <p className="text-[11px] text-ink3 mt-0.5">Search is forgiving with spelling (pushups, squats, rdl), but no lift fits this combination.</p>
+          <button onClick={clearFilters} className="btn btn-secondary w-full min-h-11 rounded-lg mt-2">Clear filters</button>
+        </div>
+      )}
+
       {!!recs.length && (
         <div className="rounded-xl border border-line bg-surface p-3">
           <p className="text-xs font-bold">Recommended for you</p>
@@ -320,12 +328,6 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
             )}
           </li>
         ))}
-        {!results.length && (
-          <li className="text-sm text-ink3 border border-dashed border-line rounded-xl p-6 text-center space-y-2">
-            <p>No matches — loosen filters or add equipment in onboarding.</p>
-            <button onClick={clearFilters} className="btn btn-secondary min-h-11 rounded-lg px-4 text-xs font-bold">Clear filters</button>
-          </li>
-        )}
       </ul>
     </div>
   );

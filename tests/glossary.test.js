@@ -24,3 +24,19 @@ describe('jargonIn', () => {
     assert.ok(glossaryEntry('deload')); assert.ok(glossaryEntry('pr'));
   });
 });
+import { PROGRESSION_LABEL, progressionLabel } from '../src/lib/glossary.js';
+import { readFileSync } from 'node:fs';
+describe('progressionLabel', () => {
+  it('every progression slug shipped in programmes.js has a plain label', () => {
+    const src = readFileSync(new URL('../src/lib/data/programs.js', import.meta.url), 'utf8');
+    const slugs = [...new Set([...src.matchAll(/progression:\s*'([^']+)'/g)].map(m => m[1]))];
+    assert.ok(slugs.length > 0, 'expected progression slugs in programmes data');
+    for (const slug of slugs) assert.ok(PROGRESSION_LABEL[slug], `no plain label for ${slug}`);
+  });
+  it('maps known slugs and falls back to readable words', () => {
+    assert.equal(progressionLabel('weekly-load'), PROGRESSION_LABEL['weekly-load']);
+    assert.equal(progressionLabel('Weekly-Load'), PROGRESSION_LABEL['weekly-load']);
+    assert.equal(progressionLabel('wave-loading'), 'wave loading');
+    assert.equal(progressionLabel(''), '');
+  });
+});

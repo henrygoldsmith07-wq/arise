@@ -5,7 +5,8 @@
 //   - exit with no logged work leaves immediately, nothing to lose;
 //   - exit with logged work asks exactly once, in-app, before anything is
 //     destroyed — Cancel, ✕ and Escape all funnel through the same guard;
-//   - confirming calls the caller's already-confirmed onCancel exactly once.
+//   - confirming calls the caller's already-confirmed onCancel exactly once;
+//   - while a save is pending, disabled blocks every exit and confirmed discard.
 //
 // The dialog itself is presentation (WorkoutDiscardDialog); this hook owns the
 // decision of WHEN to show it. Durable discard, telemetry and cross-tab
@@ -24,16 +25,18 @@ export function runnerHasLoggedWork(blocks, userEdited = false){
   return (blocks || []).some(b=> (b?.sets || []).some(s=> s?.completed || s?.failed || s?.skipped));
 }
 
-export function useWorkoutExit({ hasLoggedWork, onCancel }){
+export function useWorkoutExit({ hasLoggedWork, onCancel, disabled = false }){
   const [discardConfirmOpen, setDiscardConfirmOpen] = useState(false);
   const requestExit = useCallback(()=>{
+    if(disabled) return;
     if(hasLoggedWork){ setDiscardConfirmOpen(true); return; }
     onCancel();
-  },[hasLoggedWork, onCancel]);
+  },[disabled, hasLoggedWork, onCancel]);
   const keepEditing = useCallback(()=> setDiscardConfirmOpen(false), []);
   const confirmDiscard = useCallback(()=>{
+    if(disabled) return;
     setDiscardConfirmOpen(false);
     onCancel();
-  },[onCancel]);
+  },[disabled, onCancel]);
   return { discardConfirmOpen, requestExit, keepEditing, confirmDiscard };
 }

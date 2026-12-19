@@ -11,14 +11,16 @@
 //   1. BYOK: the API key is session-only by default. Persistent storage is an
 //      explicit opt-in. It is never exported, synced, logged, or included in
 //      backups. Nothing is hardcoded except a local-friendly default endpoint.
-//   2. Consent: requests fire only when the user enabled the feature AND a key
-//      is present AND an endpoint is configured.
-//   3. Minimal payloads: only aggregated numbers and engine outputs leave the
-//      device — no identifiers, no raw notes, no keys.
+//   2. Build and consent gates: the default build refuses every endpoint before
+//      fetch. An integrations build also requires user enablement, a key, an
+//      endpoint and an explicit request.
+//   3. Minimal payloads: only aggregated numbers and engine outputs enter the
+//      context — no identifiers or raw notes. The API key is the authorization
+//      credential for the chosen endpoint, not part of the context payload.
 //   4. Fail soft: every network path resolves to { ok:false, error }.
-//   5. Local-first default: the out-of-box endpoint is a localhost loopback
-//      (e.g. Ollama), so the coach works with zero cloud and no third-party
-//      dependency. The user can point it at any OpenAI-compatible endpoint.
+//   5. Local deterministic coaching always works offline. Endpoint AI requires
+//      an integrations-enabled build; its default URL is loopback (e.g. Ollama),
+//      and custom remote hosts also require a CSP change.
 
 import { EXERCISE_BY_ID } from './data.js';
 import { resolveArisePriors } from './priors.js';
@@ -29,10 +31,10 @@ import { integrationEnabledByBuild } from './integrations.js';
 const SETTINGS_KEY = 'arise.ai.settings.v1';
 const SESSION_KEY = 'arise.ai.session-key.v1';
 
-// Local-first default: a loopback endpoint (Ollama, llama.cpp server, etc.) so
-// the coach works with no third-party service. The CSP permits connect-src to
-// 127.0.0.1 and [::1] for this. Users can override the endpoint to point at any
-// OpenAI-compatible API.
+// Loopback default for an integrations-enabled local endpoint (Ollama,
+// llama.cpp server, etc.). The default build refuses requestCoachInsight before
+// fetch even when this URL is configured. CSP permits 127.0.0.1 and localhost,
+// not bracketed IPv6 literals; custom remote hosts require a separate CSP change.
 export const LOCAL_BASE_URL = 'http://127.0.0.1:11434/v1/chat/completions';
 export const DEFAULT_BASE_URL = LOCAL_BASE_URL;
 export const DEFAULT_MODEL = 'meta/llama-3.1-8b-instruct';
@@ -90,8 +92,9 @@ export async function aiCoachRoute(promptText, { fetchImpl = null, timeoutMs = 6
 
 const SYSTEM_PROMPT =
   'You are the explanation layer for Arise, a deterministic strength-training engine. ' +
-  'You receive ENGINE FINDINGS (decisions the engine already made, with reasons) and aggregated weekly numbers. ' +
-  'Summarise what the engine decided and why in plain language, and surface at most two useful questions the user should answer next. ' +
+  'You receive ENGINE FINDINGS (structured decisions and categorical evidence) and aggregated weekly numbers. ' +
+  'Summarise only what those findings support in plain language, and surface at most two useful questions the user should answer next. ' +
+  'If a reason or evidence is not supplied, say it is unavailable instead of inventing one. ' +
   'NEVER invent, modify or suggest prescriptions, loads, sets or programme changes — the engine is authoritative. ' +
   'If findings are empty, say the engine has not made decisions yet. Maximum 150 words.';
 
@@ -185,6 +188,32 @@ export function clearAiSettings(){
 
 // ── Context builder: engine findings + aggregated numbers only ─────────
 
+// Remote context is an allowlist. Exact sets, titles, notes and unknown
+// evidence collapse to categories; structured decisions and planned sets stay.
+const EVIDENCE_RULES = [
+  [/^Last best logged set:/i, 'prior logged performance'],
+  [/^\d{4}-\d{2}-\d{2}\s*·/, 'dated engine context'],
+  [/^No prior logged set/i, 'no prior logged set'],
+  [/exercise sessions? inform/i, 'logged exposure history'],
+];
+const SIGNAL_RULES = [
+  [/^high RPE/i, 'repeated high effort'],
+  [/^plateau$/, 'plateau'],
+  [/^volume \+/i, 'volume spike'],
+  [/^readiness sustained low/i, 'sustained low readiness'],
+  [/^readiness dipped/i, 'one-day readiness dip'],
+  [/recent sessions bad quality/i, 'repeated low-quality sessions'],
+];
+function categories(values, rules, fallback){
+  if(!Array.isArray(values)) return [];
+  return [...new Set(values.map(value=>{
+    const text = String(value ?? '').trim();
+    if(!text) return null;
+    const rule = rules.find(([pattern])=>pattern.test(text));
+    return rule ? rule[1] : fallback;
+  }).filter(Boolean))].slice(0, 12);
+}
+
 export function buildTrainingContext({ history = [], schedule = null, readinessLog = [], customTemplates = [], config = null, coachState = null } = {}){
   const byWeek = new Map(); // monday -> {sessions, sets, volumeKg}
   for(const h of history || []){
@@ -229,9 +258,9 @@ export function buildTrainingContext({ history = [], schedule = null, readinessL
         exerciseId: d.exerciseId,
         kind: d.kind,
         ...(d.toExerciseId ? { toExerciseId: d.toExerciseId } : {}),
-        reason: d.reason,
+        ...(d.sets != null && Number.isFinite(Number(d.sets)) ? { sets: Number(d.sets) } : {}),
       }));
-      engineFindings.deloadSignals = review.deloadDecision?.signals || [];
+      engineFindings.deloadSignals = categories(review.deloadDecision?.signals || [], SIGNAL_RULES, 'fatigue signal');
       engineFindings.mesoDeloadDue = !!review.mesoDeloadDue;
     }
   }catch{}
@@ -240,15 +269,12 @@ export function buildTrainingContext({ history = [], schedule = null, readinessL
   const recentReadiness = readinessScores.slice(-8);
   void resolveArisePriors; // priors flow through reviewCompletedWeek; kept for future gates
 
-  // The structured coaching state, passed through when a local pass produced it.
-  // This gives a configured endpoint the SAME per-decision evidence the on-device
-  // answer is built from — instead of six weekly aggregates and a directive
-  // list, which is why a model asked to "explain my week" had nothing to say.
-  // Capped: it is a context window, not a dump.
-  const decisions = Array.isArray(coachState) ? coachState.slice(0, 12) : null;
+  // Local evidence keeps its useful categories, never its free text. The cap
+  // bounds the context window after deduplication.
+  const decisions = categories(coachState, EVIDENCE_RULES, 'engine evidence');
 
   return {
-    contextVersion: 3,
+    contextVersion: 4,
     totals: {
       sessionsLogged: (history || []).length,
       totalSets,

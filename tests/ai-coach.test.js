@@ -165,11 +165,50 @@ describe('training context builder', ()=>{
       ],
     };
     const ctx = buildTrainingContext({ history, schedule });
-    assert.equal(ctx.contextVersion, 3);
+    assert.equal(ctx.contextVersion, 4);
     assert.equal(ctx.engineFindings.weeklyReviewReady, true);
     const d = ctx.engineFindings.directives.find(x => x.exerciseId === 'bench-press-dumbbell');
     assert.ok(d, 'expected an engine directive');
-    assert.ok(d.reason.length > 5);
+    assert.equal(d.kind, 'hold');
+    assert.equal('reason' in d, false);
+  });
+
+  it('keeps raw sets, titles, notes and free-form evidence out of remote context', ()=>{
+    const monday = (offsetWeeks, plusDays = 0)=>{
+      const d = new Date();
+      d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7) + offsetWeeks * 7 + plusDays);
+      return d.toISOString().slice(0, 10);
+    };
+    const history = [{
+      ...sess('done-1', monday(-1), [{ exerciseId:'bench-press-dumbbell', sets:[set(7,123.45)] }]),
+      title: 'SENTINEL SESSION TITLE',
+      note: 'SENTINEL PRIVATE NOTE',
+    }];
+    const schedule = {
+      programId:'p', availableEquipment:['dumbbells','bench'], mesocycle:{ weeks:4, deloadWeek:null },
+      sessions:[
+        sess('done-1', monday(-1), [{ exerciseId:'bench-press-dumbbell', sets:[3] }]),
+        sess('next-1', monday(0, 1), [{ exerciseId:'bench-press-dumbbell', sets:[3] }]),
+      ],
+    };
+    const ctx = buildTrainingContext({
+      history,
+      schedule,
+      coachState:[
+        'Last best logged set: 123.45kg × 7 reps at RPE 9.',
+        '2026-12-15 · SENTINEL SESSION TITLE',
+        'SENTINEL PRIVATE NOTE',
+      ],
+    });
+    const serialized = JSON.stringify(ctx);
+    for(const sentinel of ['123.45', 'SENTINEL', 'RPE 9']){
+      assert.equal(serialized.includes(sentinel), false, `remote context leaked ${sentinel}`);
+    }
+    assert.equal(ctx.contextVersion, 4);
+    const directive = ctx.engineFindings.directives.find(x => x.exerciseId === 'bench-press-dumbbell');
+    assert.equal(directive.kind, 'hold');
+    assert.equal('reason' in directive, false);
+    assert.deepEqual(ctx.engineDecisions, ['prior logged performance', 'dated engine context', 'engine evidence']);
   });
 });
 

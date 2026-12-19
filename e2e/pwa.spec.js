@@ -66,6 +66,38 @@ test('install card shows browser guidance, hides when standalone is emulated', a
   await expect(page.getByTestId('install-card')).toHaveCount(0);
 });
 
+test('iOS install guidance has scoped copy and a Not now route', async ({ browser }) => {
+  const context = await browser.newContext({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
+    viewport: { width: 390, height: 844 },
+  });
+  const page = await context.newPage();
+  await page.goto('/');
+  await page.evaluate(() => new Promise((resolve) => {
+    localStorage.clear();
+    sessionStorage.clear();
+    const request = indexedDB.deleteDatabase('arise-idb-v1');
+    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+  }));
+  await page.reload();
+  const onboarding = page.getByRole('dialog', { name: 'Onboarding' });
+  await expect(onboarding).toBeVisible({ timeout: 10_000 });
+  await onboarding.getByRole('button', { name: 'Close', exact: true }).click();
+
+  const card = page.getByTestId('install-card');
+  await expect(card).toBeVisible();
+  await expect(card).toContainText(/Safari/);
+  await expect.soft(card).toContainText(/does not change your export, sync or coach settings/i);
+  await expect.soft(card).not.toContainText('Everything stays on this device');
+  const notNow = card.getByRole('button', { name: 'Not now', exact: true });
+  await expect.soft(notNow).toBeVisible({ timeout: 2_000 });
+  if (await notNow.isVisible().catch(() => false)) {
+    await notNow.click();
+    await expect(card).toHaveCount(0);
+  }
+  await context.close();
+});
+
 test('home-screen shortcut URLs route to the right tab and scrub themselves', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -123,4 +155,33 @@ test('offline: cached shell still boots the app', async ({ page, context }) => {
   // The shell must come from the SW cache — onboarding dialog renders again.
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 15_000 });
   await context.setOffline(false);
+});
+
+test.describe('connection probe', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('a missing favicon does not cause a false offline warning', async ({ page }) => {
+    await page.route('**/favicon.svg?probe=*', (route) => route.fulfill({ status: 404, contentType: 'text/html', body: 'not found' }));
+    await page.route('**/logo.svg?probe=*', (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg"/>' }));
+    await page.goto('/');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    await page.waitForTimeout(500);
+    await expect(page.getByText('Offline', { exact: true })).toHaveCount(0);
+  });
+
+  test('an HTML fallback cannot disguise a failed real-asset probe', async ({ page }) => {
+    await page.route('**/favicon.svg?probe=*', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<html>fallback</html>' }));
+    await page.route('**/logo.svg?probe=*', (route) => route.abort());
+    await page.goto('/');
+    await page.evaluate(() => window.dispatchEvent(new Event('online')));
+    const offline = page.getByText('Offline', { exact: true });
+    await expect(offline).toBeVisible({ timeout: 2_000 });
+    await expect(offline.locator('..')).not.toContainText('everything still works');
+  });
+
+  test('a failed real-asset probe is reported on the initial check', async ({ page }) => {
+    await page.route('**/logo.svg?probe=*', (route) => route.abort());
+    await page.goto('/');
+    await expect(page.getByText('Offline', { exact: true })).toBeVisible({ timeout: 2_000 });
+  });
 });

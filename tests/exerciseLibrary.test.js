@@ -149,3 +149,40 @@ describe('unit display (kg/lb localization)', () => {
     assert.equal(fmtWeight('not-a-number', 'lb'), '—');
   });
 });
+
+describe('forgiving library search — shared with the onboarding picker', () => {
+  // The Exercises tab used a raw substring test that missed what people
+  // actually type: spaced hyphens ("push up"), run-together plurals
+  // ("pushups"), plural words ("squats", "crunches") and gym shorthand.
+  // searchExercises now shares the picker's matcher; these pin the words a
+  // gym user types, not just the catalogue's own spellings.
+  const ids = (q) => searchExercises({ q }).map(e => e.id);
+
+  it('finds Push-up however it is spelled', () => {
+    for (const q of ['Push-up', 'push up', 'pushups', 'pressups']) {
+      assert.ok(ids(q).includes('push-up'), `"${q}" should find push-up`);
+    }
+  });
+
+  it('finds plural forms of catalogue words', () => {
+    assert.ok(ids('squats').includes('bodyweight-squat'));
+    assert.ok(ids('crunches').includes('crunch'));
+    assert.ok(ids('sit ups').includes('decline-sit-up'));
+  });
+
+  it('expands gym shorthand like the picker does', () => {
+    assert.ok(ids('rdl').includes('romanian-deadlift'));
+    assert.ok(ids('db bench').some(id => id.startsWith('bench-press-dumbbell')));
+  });
+
+  it('still matches mid-word fragments and exact names', () => {
+    assert.ok(ids('ench').includes('bench-press-barbell'));
+    assert.ok(ids('Bench Press').length > 0);
+    assert.equal(ids('zzqxv').length, 0);
+  });
+
+  it('keeps alias search working under the new matcher', () => {
+    const e = EXERCISES.find(x => Array.isArray(x.aliases) && x.aliases.length);
+    assert.ok(ids(e.aliases[0]).includes(e.id), `alias "${e.aliases[0]}" should still find ${e.id}`);
+  });
+});

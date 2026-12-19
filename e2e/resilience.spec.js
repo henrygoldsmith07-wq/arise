@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { awaitPersisted } from './helpers.js';
+import { awaitOnboardingPersisted, awaitPersisted } from './helpers.js';
 
 // Resilience + inclusivity e2e: the active-workout draft must survive a hard
 // reload and a second tab must never corrupt it; dialogs must trap and return
@@ -35,11 +35,10 @@ async function completeOnboarding(page){
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Save & continue/i }).click();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeHidden();
-  // Two-phase drain (enqueue-proven + commit-proven, see helpers.js): React
-  // persists in a post-paint effect, so a bare whenPersisted() can resolve
-  // before the save is even queued — and every reload below would then race
-  // the profile commit and resurrect the onboarding dialog.
-  await awaitPersisted(page);
+  // Read the canonical profile row directly so this onboarding path also runs
+  // against production builds; reloading before the commit would resurrect
+  // the onboarding dialog and intercept every later click.
+  await awaitOnboardingPersisted(page);
 }
 
 async function openRunner(page){
@@ -68,6 +67,17 @@ async function openRunner(page){
   return runner;
 }
 
+async function fillRunnableSession(runner){
+  const reps = runner.locator('input[aria-label^="Reps set"]');
+  const loads = runner.locator('input[aria-label^="Load set"]');
+  for(let i = 0; i < await reps.count(); i++){
+    await reps.nth(i).fill('8');
+    if(i < await loads.count()) await loads.nth(i).fill('20');
+  }
+  await runner.getByRole('button', { name: /^Done/ }).first().click();
+  await expect(runner.getByRole('button', { name: 'Save session' })).toBeEnabled();
+}
+
 test.describe('storage quota protection', () => {
   test('critical browser quota reaches the app warning path', async ({ page }) => {
     await page.addInitScript(() => {
@@ -89,6 +99,10 @@ test.describe('storage quota protection', () => {
 });
 
 test.describe('active workout resilience', () => {
+  // Save-module routes must reach the network in production too; otherwise a
+  // service worker can answer from cache before Playwright sees the request.
+  test.use({ serviceWorkers: 'block' });
+
   test('draft survives a hard reload mid-session and offers recovery', async ({ page }) => {
     await completeOnboarding(page);
     const runner = await openRunner(page);
@@ -107,17 +121,75 @@ test.describe('active workout resilience', () => {
     await expect(page.getByRole('dialog', { name: /Session —/ })).toBeVisible({ timeout: 8000 });
   });
 
-  test('discarding a recovered draft clears it (and confirms first)', async ({ page }) => {
+  test('discarding a recovered draft confirms first and restores focus safely', async ({ page }) => {
     await completeOnboarding(page);
     const runner = await openRunner(page);
     const doneButtons = runner.getByRole('button', { name: 'Done' });
     if (await doneButtons.count()) await doneButtons.first().click();
     await page.reload();
-    await expect(page.getByText('Resume your workout?')).toBeVisible({ timeout: 10_000 });
+    const recovery = page.getByText('Resume your workout?');
+    await expect(recovery).toBeVisible({ timeout: 10_000 });
+
     await page.getByRole('button', { name: 'Discard draft' }).click();
-    await expect(page.getByText('Resume your workout?')).toBeHidden();
+    const confirm = page.getByRole('alertdialog', { name: 'Discard recovered workout?' });
+    await expect(confirm).toBeVisible();
+    await expect(confirm.getByRole('button', { name: 'Keep draft' })).toBeFocused();
+    await confirm.getByRole('button', { name: 'Keep draft' }).click();
+    await expect(confirm).toBeHidden();
+    await expect(recovery).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Discard draft' })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Discard draft' }).click();
+    await confirm.getByRole('button', { name: 'Discard draft', exact: true }).click();
+    await expect(confirm).toBeHidden();
+    await expect(recovery).toBeHidden();
+    await expect(page.locator('#main')).toBeFocused();
     await page.reload();
-    await expect(page.getByText('Resume your workout?')).toBeHidden({ timeout: 10_000 });
+    await expect(recovery).toBeHidden({ timeout: 10_000 });
+  });
+
+  test('a delayed save is visible and blocks every exit path until it settles', async ({ page }) => {
+    await completeOnboarding(page);
+    let releaseSave;
+    const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+    await page.route('**/workoutService*', async (route) => {
+      await saveGate;
+      await route.continue();
+    });
+    const runner = await openRunner(page);
+    await fillRunnableSession(runner);
+    try{
+      await runner.getByRole('button', { name: 'Save session' }).click();
+      const saving = runner.getByRole('button', { name: /Saving/ });
+      await expect(saving).toBeVisible();
+      await expect(saving).toBeDisabled();
+      await expect(runner.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      await expect(runner.getByRole('button', { name: 'Close session' })).toBeDisabled();
+      await expect(runner.getByText(/Keep this screen open/)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(runner).toBeVisible();
+    }finally{
+      releaseSave();
+    }
+    await expect(runner).toBeHidden({ timeout: 15_000 });
+    await expect(page.getByText(/saved/i)).toBeVisible();
+  });
+
+  test('a failed save remains announced until it is dismissed', async ({ page }) => {
+    await completeOnboarding(page);
+    await page.route('**/workoutService*', (route) => route.abort());
+    const runner = await openRunner(page);
+    await fillRunnableSession(runner);
+    await runner.getByRole('button', { name: 'Save session' }).click();
+    const error = page.locator('[role="status"], [role="alert"]').filter({ hasText: 'Workout not saved' });
+    await expect(error).toBeVisible({ timeout: 5_000 });
+    await page.waitForTimeout(6500);
+    await expect(error).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Workout not saved' })).toBeVisible();
+    await error.getByRole('button', { name: 'Dismiss' }).click();
+    await expect(error).toHaveCount(0);
+    await expect(runner).toBeVisible();
   });
 
   test('discard confirmation guards completed sets inside the runner', async ({ page }) => {

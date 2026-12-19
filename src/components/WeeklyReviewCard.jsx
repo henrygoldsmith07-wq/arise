@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { reviewCompletedWeek, weekOf } from '../lib/mesocycle.js';
 import { acknowledgeWeeklyReview } from '../services/settingsService.js';
 import { e1rm } from '../lib/progression.js';
@@ -6,7 +6,7 @@ import { EXERCISE_BY_ID } from '../lib/data.js';
 import { totalVolumeKg } from '../lib/store.js';
 import { confidenceLanguage } from '../lib/performance.js';
 import { readinessTrend, readinessCoverageTrend, readinessCoverageLine } from '../lib/readinessLog.js';
-import { buildWeeklyReviewMarkdown, readinessVerdictLabel } from '../lib/weeklyReviewMarkdown.js';
+import { buildWeeklyReviewMarkdown, isDeloadPlanned, readinessVerdictLabel } from '../lib/weeklyReviewMarkdown.js';
 import { shareTextAsFile } from '../lib/nativeShare.js';
 
 const pctDelta = (a,b)=> b>0 ? Math.round((a-b)/b*1000)/10 : null;
@@ -19,16 +19,16 @@ const exName = (id)=> EXERCISE_BY_ID[id]?.name || id;
 //   4. What changes next week? — the engine's directives, each with its reason
 // Analytics are converted into decisions; nothing here is a metric wall.
 export default function WeeklyReviewCard({ store, setStore }){
-  const [expanded,setExpanded]=useState(false);
+  const [reasonOverrides,setReasonOverrides]=useState(()=>new Map());
   const [exportNote,setExportNote]=useState(null);
+  const cardRef=useRef(null);
 
   const data = useMemo(()=>{
     try{
       const review = reviewCompletedWeek({ schedule: store.activeSchedule, history: store.history||[], readinessLog: store.readinessLog||[], availableEquipment: store.onboarding?.equipment||[], policy: store.preferences?.progressionPolicy || 'standard' });
       if(!review.ready) return null;
       const ackKey = `week:${review.reviewedWeekKey}`;
-      if((store.lastWeeklyReviewAck||'') === ackKey && !review.directives.some(d=>d.kind!=='hold')) return null;
-      if((store.lastWeeklyReviewAck||'') === ackKey) return { review, ackKey, alreadyApplied:true };
+      if((store.lastWeeklyReviewAck||'') === ackKey) return null;
 
       const wkSessions = (store.history||[]).filter(h=> weekOf(h.dateISO)===review.reviewedWeekKey);
       const allPrev = (store.history||[]).filter(h=> weekOf(h.dateISO)<review.reviewedWeekKey);
@@ -151,6 +151,24 @@ export default function WeeklyReviewCard({ store, setStore }){
   if(!data || !data.review) return null;
   const { review } = data;
   const structural = review.directives.filter(d=>d.kind!=='hold');
+  const deloadPlanned = isDeloadPlanned(review);
+  const directiveKey = (d)=>`${review.reviewedWeekKey}:${d.exerciseId}:${d.kind}:${d.toExerciseId||''}`;
+  const reasonId = (d)=>`weekly-reason-${directiveKey(d).replace(/[^a-zA-Z0-9_-]/g,'-')}`;
+  // Rotation reasons start open; every other reason starts closed. Overrides
+  // are keyed by review week so one week's choices never leak into the next.
+  const isReasonOpen = (d)=>{
+    const key = directiveKey(d);
+    return reasonOverrides.has(key) ? reasonOverrides.get(key) : d.kind==='rotate';
+  };
+  const toggleReason = (d)=>{
+    const key = directiveKey(d);
+    setReasonOverrides(current=>new Map(current).set(key,!isReasonOpen(d)));
+  };
+  const allReasonsOpen = structural.length>0 && structural.every(isReasonOpen);
+  const toggleAllReasons = ()=>{
+    const open = !allReasonsOpen;
+    setReasonOverrides(new Map(structural.map(d=>[directiveKey(d),open])));
+  };
   const fmtDir = (d)=>{
     const name = exName(d.exerciseId);
     if(d.kind==='add-sets') return `${name}: sets → ${d.sets}`;
@@ -159,10 +177,20 @@ export default function WeeklyReviewCard({ store, setStore }){
     return `${name}: hold`;
   };
 
-  const accept = ()=>{ try{ setStore(acknowledgeWeeklyReview(store, data.ackKey)); }catch{} };
+  const accept = ()=>{
+    const card = cardRef.current;
+    try{ setStore(acknowledgeWeeklyReview(store, data.ackKey)); }catch{}
+    // Acknowledging can remove this card. If it does, keep keyboard users
+    // oriented instead of leaving focus on the document body.
+    requestAnimationFrame(()=> {
+      if(card?.isConnected === false && document.activeElement === document.body){
+        document.getElementById('main')?.focus({ preventScroll:true });
+      }
+    });
+  };
 
   return (
-    <section className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Weekly review">
+    <section ref={cardRef} className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Weekly review">
       <div className="flex items-baseline gap-2">
         <p className="text-sm font-extrabold tracking-tight">Your week{data.weekNumber != null ? ` — week ${data.weekNumber}` : ''}</p>
         <span className={`ml-auto text-[11px] font-bold px-2 py-0.5 rounded-full border ${structural.length?'border-success text-success':'border-line text-ink3'}`}>{structural.length?`${structural.length} change${structural.length===1?'':'s'} next week`:'no changes needed'}</span>
@@ -175,7 +203,7 @@ export default function WeeklyReviewCard({ store, setStore }){
       </div>
 
       {/* Deload as a first-class state */}
-      {review.deloadDecision?.yes && (
+      {deloadPlanned && (
         <div className="rounded-lg bg-reviewsoft border border-review/30 px-3 py-2" role="status">
           <p className="text-xs font-bold text-review">🔄 Deload week ahead</p>
           <p className="text-[11px] text-ink2 leading-snug">Next week's volume is reduced on purpose — the plan is the deload. Keep the loads honest, let the fatigue clear.</p>
@@ -231,25 +259,30 @@ export default function WeeklyReviewCard({ store, setStore }){
       {structural.length > 0 && (
         <div className="space-y-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Next week</p>
-          {structural.map((d,i)=>(
-            <div key={i} className="rounded-lg bg-surface2 px-3 py-2">
-              <button onClick={()=>setExpanded(e=>!e)} className="w-full text-left flex items-center gap-2">
-                <span className="text-xs font-bold">{fmtDir(d)}</span>
-                <span className="ml-auto text-[11px] text-ink3">{expanded?'Hide reason':'Why?'}</span>
-              </button>
-              {(expanded || d.kind==='rotate') && <p className="text-[11px] text-ink3 mt-1">{d.reason}</p>}
-            </div>
-          ))}
-          <p className="text-[11px] text-ink3">Programme: {review.deloadDecision?.yes ? 'deload planned — no new stress.' : 'no deload needed.'}</p>
+          {structural.map((d)=>{
+            const open = isReasonOpen(d);
+            return (
+              <div key={directiveKey(d)} className="rounded-lg bg-surface2 px-3 py-2">
+                <button type="button" onClick={()=>toggleReason(d)} aria-expanded={open} aria-controls={reasonId(d)} className="w-full min-h-11 text-left flex items-center gap-2">
+                  <span className="text-xs font-bold">{fmtDir(d)}</span>
+                  <span className="ml-auto text-[11px] text-ink3">{open?'Hide reason':'Why?'}</span>
+                </button>
+                <p id={reasonId(d)} hidden={!open} className="text-[11px] text-ink3 mt-1">{d.reason}</p>
+              </div>
+            );
+          })}
+          <p className="text-[11px] text-ink3">Programme: {deloadPlanned ? 'deload planned — no new stress.' : 'no deload needed.'}</p>
         </div>
       )}
       {structural.length === 0 && (
-        <p className="text-[11px] text-ink3">Programme: no deload needed — next week continues as planned.</p>
+        <p className="text-[11px] text-ink3">Programme: {deloadPlanned ? 'deload planned — no new stress.' : 'no deload needed — next week continues as planned.'}</p>
       )}
 
       <div className="flex gap-2">
-        <button onClick={accept} className="btn btn-primary flex-1 min-h-11 rounded-lg">{data.alreadyApplied ? 'Done' : 'Accept week'}</button>
-        <button onClick={()=>setExpanded(e=>!e)} className="btn btn-secondary min-h-11 rounded-lg px-4">{expanded?'Hide reasons':'Show reasons'}</button>
+        <button type="button" onClick={accept} className="btn btn-primary flex-1 min-h-11 rounded-lg">Accept week</button>
+        {structural.length > 0 && (
+          <button type="button" onClick={toggleAllReasons} aria-expanded={allReasonsOpen} aria-controls={structural.map(reasonId).join(' ')} className="btn btn-secondary min-h-11 rounded-lg px-4">{allReasonsOpen?'Hide reasons':'Show reasons'}</button>
+        )}
       </div>
 
       {/* Backlog item 6: the week as a Markdown file. Built from the same
@@ -258,7 +291,7 @@ export default function WeeklyReviewCard({ store, setStore }){
           share sheet where one exists, clipboard elsewhere; 'cancelled' stays
           silent and a download is not offered here — the full export surface
           lives in More → Data. */}
-      {data && !data.alreadyApplied && (
+      {data && (
         <div className="flex items-center gap-2">
           <button
             onClick={async ()=>{
@@ -279,6 +312,7 @@ export default function WeeklyReviewCard({ store, setStore }){
                   readinessInWeek: data.readinessInWeek,
                   directives: structural.map(d=> ({ text: fmtDir(d), reason: d.reason })),
                   deloadDecision: review.deloadDecision,
+                  mesoDeloadDue: review.mesoDeloadDue,
                 });
                 const result = await shareTextAsFile({
                   text: md,

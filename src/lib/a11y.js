@@ -7,7 +7,8 @@
 //      the backlog — an unusable wall of "47 seconds… 46 seconds…". The
 //      announcer here collapses that: per-key dedupe (the same message is
 //      never announced twice in a row), a minimum interval per key (minute
-//      marks, not ticks), and a global cap so bursts queue as one.
+//      marks, not ticks), and a global cap so a burst settles into one
+//      trailing announcement.
 //
 //   2. Dialog focus. Modals trapped Tab but never gave focus back, so closing
 //      a session runner left keyboard users at <body>. useDialogA11y captures
@@ -26,8 +27,9 @@ const MIN_GLOBAL_MS = 800;     // across all keys: throttle bursts to one
 //   - an identical repeat is suppressed until the per-key window (2s) has
 //     elapsed since its announcement — but IS re-announced later (rest rounds
 //     legitimately repeat "2 minutes remaining" across exercises),
-//   - different text is suppressed only inside a global burst window (800ms),
-//     so rapid UI churn settles into one announcement instead of a queue.
+//   - different text is held only inside a global burst window (800ms), then
+//     the newest held message is delivered so rapid UI churn settles into one
+//     trailing announcement instead of a queue.
 export function createAnnouncerState(){
   return { lastGlobal: 0, lastByKey: new Map(), lastMessage: '' };
 }
@@ -57,16 +59,51 @@ export function planAnnouncement(state, message, { key = 'default' } = {}, now =
 // aloud (voice and SR read the same pane without double-speaking).
 const announcerState = createAnnouncerState();
 let sink = ()=> {};
+let pendingAnnouncement = null;
+let pendingTimer = null;
+
+function clearPendingAnnouncement(){
+  if(pendingTimer !== null) clearTimeout(pendingTimer);
+  pendingTimer = null;
+  pendingAnnouncement = null;
+}
+
+function schedulePendingAnnouncement(){
+  const delay = Math.max(0, MIN_GLOBAL_MS - (Date.now() - announcerState.lastGlobal));
+  if(pendingTimer !== null) clearTimeout(pendingTimer);
+  pendingTimer = setTimeout(()=> {
+    pendingTimer = null;
+    const next = pendingAnnouncement;
+    pendingAnnouncement = null;
+    // Re-enter the planner so an early timer or a newer delivery cannot
+    // bypass the same per-key and global gates.
+    if(next) announce(next.message, { key: next.key, spoken: next.spoken });
+  }, delay);
+}
 
 export function announce(message, { key = 'default', spoken = false } = {}){
   const planned = planAnnouncement(announcerState, message, { key });
-  if(!planned) return;
-  sink(planned, spoken);
+  if(planned){
+    clearPendingAnnouncement();
+    sink(planned, spoken);
+    return;
+  }
+  // Hold only the newest distinct message during the global burst window.
+  // Identical repeats remain suppressed by the per-key gate above.
+  if(!message || message === announcerState.lastMessage) return;
+  pendingAnnouncement = { message, key, spoken };
+  schedulePendingAnnouncement();
 }
 
-export function setLiveSink(fn){ sink = typeof fn === 'function' ? fn : ()=> {}; }
+export function setLiveSink(fn){
+  sink = typeof fn === 'function' ? fn : ()=> {};
+  // Do not let an announcement from an unmounted live region leak into a
+  // later mount. A replacement sink may still receive an already-pending one.
+  if(typeof fn !== 'function') clearPendingAnnouncement();
+}
 
 export function _resetAnnouncerForTests(){
+  clearPendingAnnouncement();
   const fresh = createAnnouncerState();
   announcerState.lastGlobal = fresh.lastGlobal;
   announcerState.lastByKey.clear();
@@ -107,6 +144,20 @@ export function focusTrapDecision(focusables, activeElement, shiftKey){
   if(shiftKey && activeElement === first) return 'last';
   if(!shiftKey && activeElement === last) return 'first';
   return null;
+}
+
+// Only controls the browser can actually focus belong at the trap boundary.
+// Disabled and hidden controls are skipped by native Tab navigation; counting
+// them as the last stop lets focus escape instead of wrapping to the first.
+export function focusableElements(root){
+  if(!root) return [];
+  return [...root.querySelectorAll('button, [href], input, select, textarea, [tabindex]')]
+    .filter(el => {
+      if(el.disabled || el.tabIndex < 0) return false;
+      if(typeof el.getClientRects === 'function' && el.getClientRects().length === 0) return false;
+      const style = globalThis.getComputedStyle?.(el);
+      return style?.display !== 'none' && style?.visibility !== 'hidden' && style?.visibility !== 'collapse';
+    });
 }
 
 // A native button fires `click` on Enter/Space and when assistive technology
@@ -155,10 +206,8 @@ export function useDialogA11y({ active = true, onClose = null } = {}){
 
   const trapTab = (e)=>{
     if(e.key !== 'Tab' || !rootRef.current) return;
-    const focusables = rootRef.current.querySelectorAll(
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
-    );
-    const wrap = focusTrapDecision([...focusables], document.activeElement, e.shiftKey);
+    const focusables = focusableElements(rootRef.current);
+    const wrap = focusTrapDecision(focusables, document.activeElement, e.shiftKey);
     if(wrap === 'first'){ e.preventDefault(); focusables[0].focus(); }
     else if(wrap === 'last'){ e.preventDefault(); focusables[focusables.length - 1].focus(); }
   };

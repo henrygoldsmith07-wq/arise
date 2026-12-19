@@ -15,6 +15,8 @@ export default function SessionSummary({
   onNoteChange,
   onToggleNoteTag,
   onQualityToggle,
+  snippets = [],
+  onSnippetPick = null,
 }){
   return (
     <section className="rounded-xl border border-line bg-surface p-3 space-y-2">
@@ -47,6 +49,19 @@ export default function SessionSummary({
         </label>
       )}
       <textarea value={note} onChange={e=> onNoteChange(e.target.value)} rows={2} aria-label="Session notes" placeholder="What should change next time? Mention sleep, pain, technique, ROM, time or load." className="w-full rounded-lg border border-line bg-surface2 px-3 py-2.5 text-sm" />
+      {/* Roadmap #5: one-tap reuse of your own recent note text. Chips wrap
+          (never truncate) and the full text rides into the note on tap. */}
+      {onSnippetPick && snippets.length > 0 && (
+        <div role="group" aria-label="Reuse a recent note" className="flex flex-wrap items-start gap-1.5">
+          <span className="text-[11px] text-ink3 leading-[2.75rem] mr-1 shrink-0">Reuse:</span>
+          {snippets.map(s => (
+            <button key={s.text} type="button" title={s.text} onClick={()=> onSnippetPick(s.text)}
+              className="min-h-11 min-w-11 max-w-full text-left text-xs font-semibold px-2.5 py-1.5 rounded-full border bg-surface2 border-line">
+              {s.label}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

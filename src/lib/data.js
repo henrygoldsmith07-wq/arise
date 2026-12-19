@@ -86,6 +86,7 @@ import { EXERCISES_PRIMARY } from './data/exercises-primary.js';
 import { EXERCISES_COVERAGE } from './data/exercises-coverage.js';
 import { PROGRAMS as BUILTIN_PROGRAMS, PROGRAM_VERSION_HISTORY as BUILTIN_PROGRAM_VERSION_HISTORY } from './data/programs.js';
 import { RIDER_UPPER_3X, RIDER_UPPER_3X_HISTORY, RIDER_UPPER_2X, RIDER_UPPER_2X_HISTORY } from './data/programs-rider.js';
+import { matchesQuery } from './exercisePicker.js';
 // Substitution edges are stored once (in the exercise listed first) and made
 // reciprocal here, which halves the catalogue's substitution data (~1.7 kB gz).
 // An edge a lister keeps stays first in its own order; reverse edges are appended.
@@ -177,12 +178,15 @@ export function templateHistory(templateId){
 }
 
 export function searchExercises({ q = '', muscle = '', equipment = '', level = '', tag = '', availableEquipment = null }) {
-  const qq = q.trim().toLowerCase();
+  const qq = String(q ?? '').trim();
   const tagList = Array.isArray(tag) ? tag : (tag ? [tag] : []);
   return EXERCISES.filter(e => {
-    // Query matches name, id, muscle — or any registered alias, so a user
-    // typing what they call the lift still finds it.
-    if (qq && !(e.name.toLowerCase().includes(qq) || e.muscle.toLowerCase().includes(qq) || e.id.includes(qq) || (e.aliases || []).some(a => a.toLowerCase().includes(qq)))) return false;
+    // Forgiving query, shared with the onboarding picker and quick workout:
+    // case/diacritic-insensitive, hyphen and run-together tolerant, plural
+    // tolerant, and it knows gym shorthand (db, bb, kb, rdl, ohp). It also
+    // reads any registered aliases, so what the user calls the lift finds it.
+    // The old raw substring test missed "push up", "squats" and "crunches".
+    if (qq && !matchesQuery(e, qq)) return false;
     if (muscle && e.muscle !== muscle) return false;
     if (level && e.level !== level) return false;
     // AND semantics: every selected tag must be present (chips narrow the set).

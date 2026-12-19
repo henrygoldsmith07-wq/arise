@@ -217,7 +217,7 @@ export function decompose(store, { existingArchive = null } = {}){
     // activeWorkout rides on the profile row: the crashed-session draft must
     // survive restart or the recovery dialog can never be offered (it is the
     // whole point of the draft — losing it on a save defeats crash recovery).
-    profile: { id: PROFILE_ID, version: store.version || 6, onboarding: store.onboarding || null, preferences: store.preferences || {}, gymPrefs: store.gymPrefs || null, demo: store.demo === true, healthSummary: store.healthSummary || null, studyParticipantId: store.studyParticipantId || null, studyEnrollment: store.studyEnrollment || null, studyStatus: store.studyStatus || null, studyStatusChangedAtISO: store.studyStatusChangedAtISO || null, activeWorkout: store.activeWorkout ?? null },
+    profile: { id: PROFILE_ID, version: store.version || 6, onboarding: store.onboarding || null, preferences: store.preferences || {}, gymPrefs: store.gymPrefs || null, demo: store.demo === true, healthSummary: store.healthSummary || null, studyParticipantId: store.studyParticipantId || null, studyEnrollment: store.studyEnrollment || null, studyStatus: store.studyStatus || null, studyStatusChangedAtISO: store.studyStatusChangedAtISO || null, activeWorkout: store.activeWorkout ?? null, lastWeeklyReviewAck: store.lastWeeklyReviewAck ?? null },
     sessions: portable.history,
     sets: splitSets(portable.history),
     programme: { id: PROGRAMME_ID, activeSchedule: schedule, programHistory: store.programHistory || [] },
@@ -363,6 +363,7 @@ export async function loadStoreFromIdb(){
     studyStatus: profile?.studyStatus ?? null,
     studyStatusChangedAtISO: profile?.studyStatusChangedAtISO ?? null,
     activeWorkout: profile?.activeWorkout ?? null,
+    lastWeeklyReviewAck: profile?.lastWeeklyReviewAck ?? null,
     history: sessions || [],
     archivedHistory,
     activeSchedule: schedule,

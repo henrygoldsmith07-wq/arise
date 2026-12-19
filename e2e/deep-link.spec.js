@@ -13,6 +13,9 @@ import { test, expect } from '@playwright/test';
 // never reached its pushState branch and initialTabSeen was dead code.
 
 const tabButton = (page, name) => page.getByRole('button', { name, exact: true });
+// Scroll tests tap the visible nav directly. Playwright's actionability scroll
+// would otherwise change the very window position these tests are measuring.
+const tapTab = (page, name) => tabButton(page, name).evaluate((el) => el.click());
 const tabOf = (page) => page.evaluate(() => new URLSearchParams(window.location.search).get('tab'));
 
 const WIPE = (page) => page.evaluate(() => new Promise((resolve) => {
@@ -127,5 +130,49 @@ test.describe('deep-link routing', () => {
 
     await page.goBack();
     expect(page.url(), 'the first back leaves the deep-linked tab entirely').not.toContain('tab=progress');
+  });
+
+  test('a tab opened for the first time starts at its root', async ({ page }) => {
+    await bootToShell(page);
+    await tapTab(page, 'Train');
+    await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+
+    await tapTab(page, 'Exercises');
+    await expect(tabButton(page, 'Exercises')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('back and forward restore each tab’s own scroll position', async ({ page }) => {
+    await bootToShell(page);
+    await tapTab(page, 'Train');
+    await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    const trainY = await page.evaluate(() => window.scrollY);
+
+    await tapTab(page, 'Today');
+    await expect(tabButton(page, 'Today')).toHaveAttribute('aria-current', 'page');
+    await page.evaluate(() => window.scrollTo(0, 200));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(200);
+
+    await page.goBack();
+    await expect(tabButton(page, 'Train')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(trainY);
+    await page.goForward();
+    await expect(tabButton(page, 'Today')).toHaveAttribute('aria-current', 'page');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(200);
+  });
+
+  test('re-tapping the active tab returns it to its root', async ({ page }) => {
+    await bootToShell(page);
+    await tapTab(page, 'Train');
+    await expect(page.getByRole('heading', { name: 'Train', exact: true })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(500);
+
+    await tapTab(page, 'Train');
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   });
 });

@@ -14,8 +14,14 @@ const SPORTS = [
   { id:'triathlon', label:'Triathlon' },
 ];
 
+// Short names for the jump chips shown when re-editing an existing profile
+// (roadmap "faster profile re-editing"): first-run users walk every step,
+// editors can jump straight to the one they want and save from there.
+const EDIT_STEP_NAMES = ['Goal', 'Place', 'Kit', 'Schedule', 'Fine-tune'];
+
 export default function Onboarding({ open, onClose, onComplete, initial, units = 'kg', onLoadDemo = null }){
   const unit = asUnit(units);
+  const editing = Boolean(initial);
   const toKg = (value)=> Number(weightInputToKg(value, unit));
   const displayList = (values)=> (values || []).map((value)=> weightInputValue(value, unit)).join(', ');
   const [step,setStep]=useState(0);
@@ -35,8 +41,13 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   const [dumbbellsInput,setDumbbellsInput]=useState(Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '');
   const [machineIncrementInput,setMachineIncrementInput]=useState(initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '');
   const dialogRef = useRef(null);
+  const headingRef = useRef(null);
   const [ready,setReady]=useState(false);
   const [restored,setRestored]=useState(false);
+  const goToStep = (next)=>{
+    setStep(next);
+    requestAnimationFrame(()=> headingRef.current?.focus({ preventScroll:true }));
+  };
 
   // Reset to initial values only when the dialog opens — not whenever the
   // parent re-creates onClose, which would silently wipe in-progress edits.
@@ -189,17 +200,19 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               The remaining steps still walk through with these defaults, so
               the user sees and can change every choice — nothing is decided
               invisibly on their behalf. */}
-          <button
-            onClick={()=> {
-              setGoal('general'); setLocation('home'); setEquipment(['bodyweight']);
-              setLevel('Beginner'); setDays(3); setMinutes(30);
-              setStep(1);
-            }}
-            className="text-left rounded-xl border border-line bg-surface2 p-3 hover:border-ink3"
-          >
-            <span className="block font-bold">New to training? Start here</span>
-            <span className="block text-xs text-ink3 mt-0.5">Pre-fills a gentle starter: bodyweight at home, 3×30 min. Every answer stays editable on the following screens.</span>
-          </button>
+          {!editing && (
+            <button
+              onClick={()=> {
+                setGoal('general'); setLocation('home'); setEquipment(['bodyweight']);
+                setLevel('Beginner'); setDays(3); setMinutes(30);
+                goToStep(1);
+              }}
+              className="text-left rounded-xl border border-line bg-surface2 p-3 hover:border-ink3"
+            >
+              <span className="block font-bold">New to training? Start here</span>
+              <span className="block text-xs text-ink3 mt-0.5">Pre-fills a gentle starter: bodyweight at home, 3×30 min. Every answer stays editable on the following screens.</span>
+            </button>
+          )}
           {/* Medical/safety disclaimer: shown before any training decision so
               the app's nature is clear from the first screen. Full text lives
               in docs/DISCLAIMERS.md; the Legal section in More links to it. */}
@@ -415,7 +428,8 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   const cur = steps[step];
   const startOver = ()=>{
     clearDraft();
-    setStep(0); setGoal(initial?.goal || 'general'); setEquipment(initial?.equipment || ['bodyweight']);
+    goToStep(0); setSport(initial?.sport || 'none'); setRideDaysPerWeek(Number(initial?.rideDaysPerWeek) || 0);
+    setGoal(initial?.goal || 'general'); setEquipment(initial?.equipment || ['bodyweight']);
     setLocation(initial?.location || 'home'); setLevel(initial?.level || 'Beginner');
     setDays(initial?.daysPerWeek || 3); setMinutes(initial?.availableMinutes || 45);
     setPreferredExerciseIds(initial?.preferredExerciseIds || []); setDislikedExerciseIds(initial?.dislikedExerciseIds || []);
@@ -431,7 +445,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
       <div ref={dialogRef} className="w-full max-w-lg rounded-2xl bg-surface border border-line overflow-hidden max-h-[90dvh] flex flex-col">
         <div className="px-6 pt-6 pb-3 border-b border-line">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-lg font-extrabold tracking-tight">{cur.title}</h2>
+            <h2 ref={headingRef} tabIndex={-1} className="text-lg font-extrabold tracking-tight">{cur.title}</h2>
             <button onClick={onClose} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close">✕</button>
           </div>
           <div className="mt-3 flex gap-1.5" aria-hidden>
@@ -444,7 +458,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               <button onClick={startOver} className="underline font-bold text-ink min-h-11 px-1">Start over</button>
             </p>
           )}
-          {step === 0 && onLoadDemo && (
+          {step === 0 && !editing && onLoadDemo && (
             <p className="text-[11px] text-ink3 mt-1">
               Just looking?{' '}
               <button onClick={onLoadDemo} className="underline font-bold text-ink min-h-11 px-1 inline-flex items-center">Explore with sample data</button> — a
@@ -454,13 +468,27 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
         </div>
         <div className="flex-1 overflow-auto p-6">{cur.body}</div>
         <div className="p-4 border-t border-line bg-surface2 space-y-2">
-          {step === steps.length-1 && (
+          {editing && (
+            <nav aria-label="Jump to a setup step" data-testid="onboarding-step-jumps" className="flex flex-wrap gap-1.5">
+              {steps.map((s, i)=> (
+                <button key={s.title} type="button" aria-current={i===step ? 'step' : undefined}
+                  className={`min-h-11 min-w-11 rounded-lg border px-3 text-xs font-semibold ${i===step ? 'bg-ink text-bg border-ink' : 'bg-surface border-line'}`}
+                  onClick={()=> goToStep(i)}>
+                  {EDIT_STEP_NAMES[i]}
+                </button>
+              ))}
+            </nav>
+          )}
+          {!editing && step === steps.length-1 && (
             <button onClick={complete} disabled={saving} className="btn btn-secondary w-full min-h-11 rounded-lg">Skip these — build my programme with sensible defaults</button>
           )}
+          {editing && step < steps.length-1 && (
+            <button onClick={complete} disabled={saving} data-testid="onboarding-save-changes" className="btn btn-secondary w-full min-h-11 rounded-lg">Save changes</button>
+          )}
           <div className="flex gap-2">
-            <button disabled={step===0} onClick={()=> setStep(s=> Math.max(0,s-1))} className="btn btn-secondary flex-1 min-h-11 rounded-lg disabled:opacity-40">Back</button>
+            <button disabled={step===0} onClick={()=> goToStep(Math.max(0,step-1))} className="btn btn-secondary flex-1 min-h-11 rounded-lg disabled:opacity-40">Back</button>
             {step < steps.length-1 ? (
-              <button disabled={step===2 && !equipment.length} onClick={()=> setStep(s=> Math.min(steps.length-1,s+1))} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Next</button>
+              <button disabled={step===2 && !equipment.length} onClick={()=> goToStep(Math.min(steps.length-1,step+1))} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Next</button>
             ) : (
               <button onClick={complete} disabled={saving} aria-busy={saving} className="btn btn-primary flex-1 min-h-11 rounded-lg">Save & continue</button>
             )}
