@@ -10,6 +10,7 @@
 // line through recent per-session best e1RM; with too little or too flat data it
 // says so instead of inventing a date.
 import { e1rm, parseReps } from './trainingMath.js';
+import { localDateISO } from './dateOnly.js';
 
 const MAX_GOALS = 60;
 const MIN_KG = 1, MAX_KG = 1000, MAX_REPS = 30;
@@ -33,6 +34,7 @@ export function sanitizeGoal(raw){
   const reps = Math.round(Number(raw.reps));
   if(!(kg >= MIN_KG && kg <= MAX_KG) || !(reps >= 1 && reps <= MAX_REPS)) return null;
   const out = { kg, reps, createdAt: iso(raw.createdAt) || updatedAt, updatedAt };
+  out.startDateISO = day(raw.startDateISO) || out.createdAt.slice(0, 10);
   const deadline = day(raw.deadlineISO);
   if(deadline) out.deadlineISO = deadline;
   return out;
@@ -74,7 +76,7 @@ export function listLiftGoals(gymPrefs){
  * must be a future date; an unchanged save keeps the old timestamps so a no-op
  * never wins a sync merge.
  */
-export function setLiftGoal(gymPrefs, exerciseId, { kg, reps, deadlineISO = null } = {}, nowISO = new Date().toISOString(), todayISO = nowISO.slice(0, 10)){
+export function setLiftGoal(gymPrefs, exerciseId, { kg, reps, deadlineISO = null } = {}, nowISO = new Date().toISOString(), todayISO = localDateISO(nowISO)){
   if(!/^[\w.\-:]{1,80}$/.test(String(exerciseId || ''))) return { error: 'Pick a lift first.' };
   const k = Number(kg), r = Math.round(Number(reps));
   if(!(k >= MIN_KG && k <= MAX_KG)) return { error: `Target load must be between ${MIN_KG} and ${MAX_KG} kg.` };
@@ -84,13 +86,16 @@ export function setLiftGoal(gymPrefs, exerciseId, { kg, reps, deadlineISO = null
   if(deadline && deadline <= todayISO) return { error: 'Pick a deadline after today.' };
   const prevMap = sanitizeLiftGoals(gymPrefs?.liftGoals);
   const prev = prevMap[exerciseId];
-  const next = { kg: Math.round(k * 100) / 100, reps: r, createdAt: nowISO, updatedAt: nowISO };
+  const next = { kg: Math.round(k * 100) / 100, reps: r, createdAt: nowISO, updatedAt: nowISO, startDateISO: todayISO };
   if(deadline) next.deadlineISO = deadline;
   if(prev && !prev.deleted && prev.kg === next.kg && prev.reps === next.reps && (prev.deadlineISO || null) === (next.deadlineISO || null)){
     return { patch: { liftGoals: prevMap } };
   }
   // Re-targeting an existing goal keeps its start date so milestones stay put.
-  if(prev && !prev.deleted) next.createdAt = prev.createdAt;
+  if(prev && !prev.deleted){
+    next.createdAt = prev.createdAt;
+    next.startDateISO = prev.startDateISO;
+  }
   return { patch: { liftGoals: { ...prevMap, [exerciseId]: next }, updatedAt: nowISO } };
 }
 
@@ -145,8 +150,9 @@ export function e1rmSeries(history, exerciseId){
 /** First session with a real set at/above the goal (load and reps), or null. */
 export function goalHitOn(history, exerciseId, goal){
   if(!goal) return null;
+  const from = sanitizeGoal(goal)?.startDateISO;
   for(const s of liftSessions(history, exerciseId)){
-    if(s.dateISO < String(goal.createdAt || '').slice(0, 10)) continue;
+    if(s.dateISO < from) continue;
     if(s.sets.some((x) => x.kg >= goal.kg && x.reps >= goal.reps)) return s.dateISO;
   }
   return null;
@@ -177,7 +183,7 @@ export function projectGoal(history, exerciseId, goal, todayISO){
   const best = series.reduce((m, p) => Math.max(m, p.e1rm), 0);
   const current = series.length ? series[series.length - 1].e1rm : 0;
   const startE1rm = (() => {
-    const from = String(goal.createdAt || '').slice(0, 10);
+    const from = sanitizeGoal(goal)?.startDateISO;
     const first = series.find((p) => p.dateISO >= from) || series[0];
     return first ? Math.min(first.e1rm, best) : 0;
   })();
