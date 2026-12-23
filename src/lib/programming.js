@@ -21,11 +21,12 @@ import { plateauAttribution, deloadReadinessAssessment } from './sessionQuality.
 import { weeklyVolume, deloadOutcomes, recommendationFollowThrough } from './analytics.js';
 import { resolveArisePriors } from './priors.js';
 import { parseReps } from './trainingMath.js';
+import { localDateISO } from './dateOnly.js';
 
 const DAY_MS = 86400000;
 
-export function isoToday(){
-  return toISO(new Date());
+export function isoToday(now = new Date()){
+  return localDateISO(now);
 }
 
 function dateAt(iso){

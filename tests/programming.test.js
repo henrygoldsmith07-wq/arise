@@ -17,6 +17,7 @@ import {
   resumeProgramme,
   shortWorkoutMode,
   validateDeloadLogic,
+  isoToday,
 } from '../src/lib/programming.js';
 
 const session = (id, dateISO, exerciseId = 'bench-press-dumbbell', reps = '8', weightKg = '20', extra = {}) => ({
@@ -307,6 +308,28 @@ describe('programming layer', ()=>{
     // Resuming a never-paused, on-track schedule changes nothing.
     const steady = resumeProgramme(schedule, [], { today: '2026-02-01' });
     assert.equal(steady.changed, false);
+  });
+
+  it('uses the local calendar day for today, not the UTC day', ()=>{
+    const RealDate = globalThis.Date;
+    class LocalDayDate extends RealDate {
+      constructor(...args){
+        if(args.length) super(...args);
+        else super('2026-06-01T23:30:00.000Z');
+      }
+      getFullYear(){ return 2026; }
+      getMonth(){ return 5; }
+      getDate(){ return 2; }
+      getUTCFullYear(){ return 2026; }
+      getUTCMonth(){ return 5; }
+      getUTCDate(){ return 1; }
+    }
+    globalThis.Date = LocalDayDate;
+    try {
+      assert.equal(isoToday(), '2026-06-02');
+    } finally {
+      globalThis.Date = RealDate;
+    }
   });
 
   it('reports deload evidence and recommendation calibration limits', ()=>{
