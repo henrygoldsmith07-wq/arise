@@ -79,6 +79,16 @@ describe('gym mode — equipment-aware load jumps', () => {
     // engine snaps to the nearest achievable load — 20, not up to 30.
     assert.equal(applyQuickJump('20', { delta: 2.5 }, { equipment: 'barbell', config }), '20');
   });
+
+  it('holds at the top of a machine stack or dumbbell rack instead of inventing a load', () => {
+    const machine = { machineIncrementKg: 10 };
+    // 10 kg pin anchored at 5 kg tops out at 115 — stepping up must not return 125.
+    assert.equal(adjacentLoad('115', 1, { equipment: 'machine', config: machine }), '115');
+    assert.equal(applyQuickJump('115', { delta: 10 }, { equipment: 'machine', config: machine }), '115');
+    // The default dumbbell rack ends at 30 kg.
+    assert.equal(adjacentLoad('30', 1, { equipment: 'dumbbells' }), '30');
+    assert.equal(applyQuickJump('30', { delta: 2 }, { equipment: 'dumbbells' }), '30');
+  });
 });
 
 describe('gym mode — rest presets', () => {

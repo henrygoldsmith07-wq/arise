@@ -88,7 +88,9 @@ export function adjacentLoad(currentKg, direction, { equipment = 'barbell', conf
       raw = up ? raw + inc : raw - inc;
     }
   }catch{}
-  return String(Math.round((up ? current + inc : current) * 100) / 100);
+  // No achievable load further in this direction (top of the stack/rack, or
+  // unknown kit): hold at the current load instead of inventing one.
+  return String(Math.round(current * 100) / 100);
 }
 
 // ── Rest presets ────────────────────────────────────────────────────────────
