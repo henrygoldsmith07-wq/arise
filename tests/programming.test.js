@@ -88,6 +88,42 @@ describe('programming layer', ()=>{
     assert.deepEqual(Object.fromEntries(replanned.schedule.sessions.map(s=> [s.id, s.dateISO])), { s1: '2026-09-01', s2: '2026-09-06', s3: '2026-09-08' });
   });
 
+  it('re-plan never folds two sessions onto the same day', ()=>{
+    const schedule = {
+      programId: 'starter-3x',
+      sessions: [
+        { id: 'a', dateISO: '2026-01-01', week: 1, blocks: [] },
+        { id: 'b', dateISO: '2026-01-03', week: 1, blocks: [] },
+        { id: 'c', dateISO: '2026-01-05', week: 1, blocks: [] },
+        { id: 'd', dateISO: '2026-01-12', week: 2, blocks: [] },
+        { id: 'e', dateISO: '2026-01-14', week: 2, blocks: [] },
+      ],
+    };
+    const replanned = replanSchedule(schedule, [], { today: '2026-01-10', spacingDays: 2 });
+    const dates = replanned.schedule.sessions.map(s=> s.dateISO);
+    assert.equal(new Set(dates).size, dates.length, `duplicate dates: ${dates.join(', ')}`);
+    assert.deepEqual(dates, ['2026-01-10', '2026-01-12', '2026-01-14', '2026-01-16', '2026-01-18']);
+  });
+
+  it('re-plan keeps a missed session off a day that already has a completed session', ()=>{
+    const schedule = {
+      programId: 'starter-3x',
+      sessions: [
+        { id: 's1', dateISO: '2026-08-15', week: 1, blocks: [] },
+        { id: 's2', dateISO: '2026-08-17', week: 1, blocks: [] },
+        { id: 's3', dateISO: '2026-08-19', week: 1, blocks: [] },
+      ],
+    };
+    const history = [{ id: 's2', dateISO: '2026-08-17', blocks: [] }];
+    const replanned = replanSchedule(schedule, history, { today: '2026-08-17', spacingDays: 2 });
+    const byId = Object.fromEntries(replanned.schedule.sessions.map(s=> [s.id, s.dateISO]));
+    assert.equal(byId.s2, '2026-08-17', 'completed session keeps its date');
+    assert.notEqual(byId.s1, '2026-08-17', 'missed session must not land on the completed session day');
+    assert.equal(byId.s1, '2026-08-19');
+    assert.equal(byId.s3, '2026-08-21');
+    assert.equal(new Set(Object.values(byId)).size, 3);
+  });
+
   it('creates a short workout without mutating the planned session', ()=>{
     const planned = {
       id: 's1',

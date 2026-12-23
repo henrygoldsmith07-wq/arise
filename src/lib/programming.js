@@ -339,6 +339,9 @@ export function replanSchedule(schedule, history = [], { today = isoToday(), spa
   const moved = [];
   const pendingById = new Map();
   const taken = new Set();
+  // Completed sessions keep their dates, so a folded session must not land on
+  // one of them either.
+  for(const session of original) if(isDone(session, historyIds)) taken.add(session.dateISO);
   let cursor = today; // earliest date an overdue session can land on
   // A not-overdue session sitting exactly on the cursor claims it first: the
   // user's planned "today" outranks a missed session's claim on today.
@@ -355,7 +358,7 @@ export function replanSchedule(schedule, history = [], { today = isoToday(), spa
       // Upcoming: keep its date if still free; otherwise the minimum shift
       // that preserves recovery spacing past everything already placed.
       let nextDate = session.dateISO;
-      while(nextDate < addDays(cursor, 0)) nextDate = addDays(nextDate, step);
+      while(nextDate < cursor || taken.has(nextDate)) nextDate = addDays(nextDate, step);
       if(nextDate !== session.dateISO) moved.push({ id: session.id, title: session.title, from: session.dateISO, to: nextDate });
       pendingById.set(session.id, { ...session, dateISO: nextDate, status: 'planned', rescheduledFrom: session.dateISO === nextDate ? session.rescheduledFrom : session.dateISO });
       taken.add(nextDate);
@@ -363,13 +366,12 @@ export function replanSchedule(schedule, history = [], { today = isoToday(), spa
       continue;
     }
     // Overdue: fold forward onto the earliest free slot in programme order.
-    let nextDate = cursor;
-    while(taken.has(nextDate) && nextDate < session.dateISO) nextDate = addDays(nextDate, step);
-    if(nextDate < today) nextDate = today;
+    let nextDate = cursor < today ? today : cursor;
+    while(taken.has(nextDate)) nextDate = addDays(nextDate, step);
     if(nextDate !== session.dateISO) moved.push({ id: session.id, title: session.title, from: session.dateISO, to: nextDate });
     pendingById.set(session.id, { ...session, dateISO: nextDate, status: 'planned', rescheduledFrom: session.dateISO === nextDate ? session.rescheduledFrom : session.dateISO });
     taken.add(nextDate);
-    cursor = addDays(cursor, step);
+    cursor = addDays(nextDate, step);
   }
   const nextSessions = original.map(session=> pendingById.get(session.id) || session).sort(sessionDateSort);
   return {
