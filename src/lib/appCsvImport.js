@@ -11,9 +11,9 @@
 // and nothing here touches the store — the caller applies the result through
 // the same preview/confirm import flow as any other import.
 
-import { isHevyCsv, parseHevyCsv, hevyRowsToHistory, stableImportId } from './hevyCsvImport.js';
+import { isHevyCsv, parseHevyCsv, hevyRowsToHistory, hevyDate, stableImportId } from './hevyCsvImport.js';
 import { isStrongCsv, parseStrongCsv, strongRowsToHistory } from './strongCsvImport.js';
-import { parseDateOnlyUTC } from './dateOnly.js';
+import { parseDateOnlyUTC, localDateISO } from './dateOnly.js';
 
 // Column aliases per logical field. Match is case-insensitive, first hit wins.
 const ALIASES = {
@@ -89,20 +89,51 @@ export function resolveExerciseId(name, byId = null){
   return id;
 }
 
-function parseWeight(rawCell, unitCell, name){
+const LB_UNIT = /(?:^|[^a-z])(lb|lbs|pound)/;
+const KG_UNIT = /(?:^|[^a-z])(kg|kgs|kilo|kilograms?)/;
+
+function parseWeight(rawCell, unitCell, name, headerUnit = ''){
   const rawText = String(rawCell ?? '');
   const raw = rawText.replace(/[^\d.,-]/g, '').replace(',', '.');
+  if(!/\d/.test(raw)) return null;
   let n = Number(raw);
   if(!Number.isFinite(n)) return null;
-  const unitText = `${rawText} ${unitCell || ''} ${name || ''}`.toLowerCase();
-  if(/\b(lb|lbs|pound)/.test(unitText)) n = Math.round(n * 0.4536 * 10) / 10;
+  const cellUnit = `${rawText} ${unitCell || ''}`.toLowerCase();
+  // A unit written in the cell or its unit column wins over the column header.
+  const unitText = KG_UNIT.test(cellUnit) ? cellUnit : `${cellUnit} ${headerUnit || ''} ${name || ''}`.toLowerCase();
+  if(LB_UNIT.test(unitText)) n = Math.round(n * 0.4536 * 10) / 10;
   return Math.max(0, n);
+}
+
+const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const MONTH_NAME = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b/i;
+
+function namedMonthDate(s){
+  const datePart = s.replace(/[T\s]+\d{1,2}:\d{2}(?::\d{2})?.*$/, '');
+  const build = (y, m, d) => {
+    const iso = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    return Number.isFinite(parseDateOnlyUTC(iso)) ? iso : null;
+  };
+  let m = datePart.match(/^(\d{1,2})[\s./-]+([A-Za-z]{3})[a-z]*\.?[\s./,-]+(\d{4})$/);
+  if(m && MONTHS[m[2].toLowerCase()]) return build(m[3], MONTHS[m[2].toLowerCase()], Number(m[1]));
+  m = datePart.match(/^([A-Za-z]{3})[a-z]*\.?[\s./-]+(\d{1,2}),?[\s./,-]+(\d{4})$/);
+  if(m && MONTHS[m[1].toLowerCase()]) return build(m[3], MONTHS[m[1].toLowerCase()], Number(m[2]));
+  m = datePart.match(/^(\d{4})[\s./-]+([A-Za-z]{3})[a-z]*\.?[\s./-]+(\d{1,2})$/);
+  if(m && MONTHS[m[2].toLowerCase()]) return build(m[1], MONTHS[m[2].toLowerCase()], Number(m[3]));
+  return null;
 }
 
 function normaliseDate(v){
   const s = String(v || '').trim();
   if(/^\d{4}-\d{2}-\d{2}/.test(s)){
     const iso = s.slice(0, 10);
+    return Number.isFinite(parseDateOnlyUTC(iso)) ? iso : null;
+  }
+  // YYYY/MM/DD or YYYY.MM.DD: validate the written day instead of letting
+  // Date.parse roll an impossible date into the next month.
+  const ymd = s.match(/^(\d{4})[/.](\d{1,2})[/.](\d{1,2})(?:$|[T\s])/);
+  if(ymd){
+    const iso = `${ymd[1]}-${String(ymd[2]).padStart(2, '0')}-${String(ymd[3]).padStart(2, '0')}`;
     return Number.isFinite(parseDateOnlyUTC(iso)) ? iso : null;
   }
   const m = s.match(/^(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/); // dd/mm/yyyy or mm/dd — ambiguous, prefer day-first
@@ -117,8 +148,18 @@ function normaliseDate(v){
     const iso = `${m[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
     return Number.isFinite(parseDateOnlyUTC(iso)) ? iso : null;
   }
+  // Named-month text ("16 Jul 2026", "Jul 16, 2026"): read the calendar day as
+  // written and reject impossible days. Date.parse would roll "31 Feb 2026"
+  // into 3 March and reads a summer date at local midnight, which is the
+  // previous day in UTC.
+  const named = hevyDate(s);
+  if(named) return named;
+  if(MONTH_NAME.test(s)) return namedMonthDate(s);
   const t = Date.parse(s);
-  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+  if(!Number.isFinite(t)) return null;
+  // Non-ISO date text is parsed in the device's local time; read the local
+  // calendar day so a summer-time offset cannot move it a day earlier.
+  return localDateISO(new Date(t));
 }
 
 /**
@@ -137,6 +178,7 @@ export function parseAppCsv(text, { byId = null, weightUnit = null } = {}){
   if(looksLikeHeader){ headers = probe; start = 1; }
   const idx = (f) => headers ? findColumn(headers, f) : -1;
   const idxDate = idx('date'), idxEx = idx('exercise'), idxW = idx('weight'), idxU = idx('unit'), idxR = idx('reps'), idxS = idx('sets'), idxRpe = idx('rpe');
+  const weightHeader = headers && idxW >= 0 ? headers[idxW] : '';
   const rows = [], unmapped = new Set();
   let skipped = 0;
   for(let i = start; i < lines.length; i++){
@@ -149,18 +191,15 @@ export function parseAppCsv(text, { byId = null, weightUnit = null } = {}){
       skipped++;
       continue;
     }
-    const weight = parseWeight(cells[idxW >= 0 ? idxW : 2], idxU >= 0 ? cells[idxU] : '', exName);
+    const weight = parseWeight(cells[idxW >= 0 ? idxW : 2], idxU >= 0 ? cells[idxU] : '', exName, weightHeader);
     const repsRaw = headers && idxR >= 0 ? cells[idxR] : (cells[3] ?? '');
-    const reps = Number(String(repsRaw).replace(/[^\d.]/g, ''));
+    const repsText = String(repsRaw ?? '').replace(/[^\d.]/g, '');
+    const repsNum = repsText === '' ? null : Number(repsText);
+    const reps = Number.isFinite(repsNum) ? repsNum : null;
     if(!date){ skipped++; continue; }
-    const expandSets = (reps) => {
-      const list = [];
-      const nSets = headers && idxS >= 0 ? Math.max(1, Math.min(10, Number(cells[idxS]) || 1)) : 1;
-      for(let s = 0; s < nSets; s++) list.push({ reps: Number.isFinite(reps) ? reps : null, weightKg: weight, rpe: idxRpe >= 0 ? String(cells[idxRpe] || '') : '' });
-      return list;
-    };
-    const sets = expandSets(Number(String(repsRaw).replace(/[^\d.]/g, '')));
-    if(!sets.some(s => s.reps != null || s.weightKg > 0)){ skipped++; continue; }
+    const nSets = headers && idxS >= 0 ? Math.max(1, Math.min(10, Number(cells[idxS]) || 1)) : 1;
+    const sets = Array.from({ length: nSets }, () => ({ reps, weightKg: weight, rpe: idxRpe >= 0 ? String(cells[idxRpe] || '') : '' }));
+    if(!sets.some(s => s.reps != null || (s.weightKg ?? 0) > 0)){ skipped++; continue; }
     rows.push({ dateISO: date, exerciseId, sets });
   }
   return { rows, unmappedExercises: [...unmapped], skipped, totalRows: lines.length - start };

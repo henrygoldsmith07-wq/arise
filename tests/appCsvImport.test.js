@@ -43,3 +43,57 @@ describe('app CSV import — date-only trust boundary', () => {
     assert.deepEqual(rowsToHistory(parsed.rows).map((h) => h.dateISO), ['2026-10-23', '2026-11-16']);
   });
 });
+
+describe('app CSV import — written dates, column units and blank cells', () => {
+  it('reads a textual date as the day written, even in British Summer Time', () => {
+    const prev = process.env.TZ;
+    process.env.TZ = 'Europe/London';
+    try {
+      assert.deepEqual(dates(csv('16 Jul 2026')), ['2026-07-16']);
+      assert.deepEqual(dates(csv('"Jul 16, 2026"')), ['2026-07-16']);
+      assert.deepEqual(dates(csv('2026/07/16')), ['2026-07-16']);
+      assert.deepEqual(dates(csv('16-Jul-2026')), ['2026-07-16']);
+    } finally {
+      if (prev === undefined) delete process.env.TZ;
+      else process.env.TZ = prev;
+    }
+  });
+
+  it('rejects an impossible textual date instead of rolling it into another day', () => {
+    for (const bad of ['31 Feb 2026', '"Feb 31, 2026"', '2026/02/31', '31-Feb-2026']) {
+      const parsed = parseAppCsv(csv(bad), { byId });
+      assert.deepEqual(parsed.rows, [], bad);
+      assert.equal(parsed.skipped, 1, bad);
+    }
+  });
+
+  it('converts pounds when the weight column header declares lbs', () => {
+    for (const header of ['weight_lbs', 'weight (lbs)', 'lbs', 'pounds']) {
+      const text = `date,exercise,${header},reps\n2026-08-01,Bench Press,225,5`;
+      const parsed = parseAppCsv(text, { byId });
+      assert.equal(parsed.rows[0].sets[0].weightKg, 102.1, header);
+    }
+    const kg = parseAppCsv('date,exercise,weight_kg,reps\n2026-08-01,Bench Press,100,5', { byId });
+    assert.equal(kg.rows[0].sets[0].weightKg, 100);
+    const cell = parseAppCsv('date,exercise,weight_lbs,reps\n2026-08-01,Bench Press,100 kg,5', { byId });
+    assert.equal(cell.rows[0].sets[0].weightKg, 100, 'a unit in the cell wins over the header');
+  });
+
+  it('skips a row with neither reps nor load instead of importing a 0-rep set', () => {
+    const parsed = parseAppCsv('date,exercise,weight,reps\n2026-11-16,Squat,,', { byId });
+    assert.deepEqual(parsed.rows, []);
+    assert.equal(parsed.skipped, 1);
+  });
+
+  it('keeps blank reps and load blank instead of turning them into 0', () => {
+    const parsed = parseAppCsv('date,exercise,weight,reps\n2026-11-16,Squat,100,\n2026-11-16,Bench Press,,8', { byId });
+    assert.equal(parsed.rows.length, 2);
+    assert.equal(parsed.rows[0].sets[0].reps, null);
+    assert.equal(parsed.rows[0].sets[0].weightKg, 100);
+    assert.equal(parsed.rows[1].sets[0].reps, 8);
+    assert.equal(parsed.rows[1].sets[0].weightKg, null);
+    const history = rowsToHistory(parsed.rows);
+    assert.equal(history[0].blocks[0].sets[0].reps, '');
+    assert.equal(history[0].blocks[1].sets[0].weightKg, 0);
+  });
+});
