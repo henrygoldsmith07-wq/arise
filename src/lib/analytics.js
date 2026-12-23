@@ -4,6 +4,7 @@
 import { recommendNext, activePrescriptionOutcomes } from "./progression.js";
 import { EXERCISE_BY_ID } from "./data.js";
 import { parseReps, e1rm } from "./trainingMath.js";
+import { mondayKeyISO } from "./dateOnly.js";
 
 export function weeklyVolume(history){
   const byWeek = {};
@@ -16,20 +17,15 @@ export function weeklyVolume(history){
   }
   return Object.entries(byWeek).sort(([a],[b])=> a.localeCompare(b)).map(([week, vol])=> ({ week, vol: Math.round(vol) }));
 }
-// Monday-start week keys (week 1 = the week containing Jan 1). All math is UTC
-// so a 23h/25h DST day can never shift the day index and mis-bucket a session
-// into the adjacent week. Local-time midnights made that depend on the device's
-// timezone; date-only values are calendar dates, so UTC is canonical here (the
-// same basis dateOnly.js uses). offset = days since Monday.
+// Week buckets are Monday-start weeks keyed by their Monday's date (ISO
+// YYYY-MM-DD), via dateOnly's mondayKeyISO — the same key mesocycle's weekly
+// review uses. UTC throughout, so a 23h/25h DST day can never shift the day
+// index and mis-bucket a session into the adjacent week. The old key was
+// calendar year + week-of-year, which restarted at 1 January: a single Mon–Sun
+// week that straddled New Year split into two half-volume buckets, one of which
+// read as a deload and both of which dragged the per-week landmarks down.
 function weekKey(dateISO){
-  const ms = Date.parse(`${dateISO}T00:00:00Z`);
-  if(!Number.isFinite(ms)) return null;
-  const d = new Date(ms);
-  const year = d.getUTCFullYear();
-  const days = Math.floor((ms - Date.UTC(year, 0, 1)) / 86400000);
-  const offset = (d.getUTCDay() + 6) % 7;
-  const wk = Math.floor((days - offset + 7) / 7);
-  return `${year}-W${String(wk).padStart(2, '0')}`;
+  return mondayKeyISO(dateISO);
 }
 
 export function frequencyByMuscleSync(history, byId){
@@ -264,7 +260,7 @@ export function deloadOutcomes(history){
       if(!wk.has(weekKey(h.dateISO))) continue;
       for(const b of h.blocks||[]) for(const s of b.sets||[]){
         const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
-        if(w>0 && r>0) vals.push(w*(1+r/30));
+        if(w>0 && r>0) vals.push(e1rm(w,r));
       }
     }
     return vals.length? vals.reduce((a,b)=>a+b,0)/vals.length : null;
@@ -299,7 +295,7 @@ export function mesocycleComparison(history){
     for(const b of h.blocks||[]) for(const s of b.sets||[]){
       const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
       cur.volume += (Number(s.reps)||0)*w;
-      if(w>0 && r>0) cur.e1rms.push(w*(1+r/30));
+      if(w>0 && r>0) cur.e1rms.push(e1rm(w,r));
     }
   }
   const cycles = blocks.map((bl,i)=> ({
@@ -347,7 +343,7 @@ export function longitudinalOutcomes(history, schedule = null, { weeks = 4 } = {
   for(const h of sessions) for(const b of h.blocks||[]) for(const s of b.sets||[]){
     const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
     if(!(w>0 && r>0)) continue;
-    const e1=w*(1+r/30);
+    const e1=e1rm(w,r);
     if(!byEx.has(b.exerciseId)) byEx.set(b.exerciseId, []);
     byEx.get(b.exerciseId).push({ dateISO: h.dateISO, e1 });
   }
@@ -407,7 +403,7 @@ export function recommendationFollowThrough(history){
     if(best.length) byEx.get(b.exerciseId).push({ dateISO:h.dateISO, sets: best });
   }
   let followed=0, total=0; const gainsF=[], gainsN=[];
-  const e1 = s=> (s.w||0)*(1+(s.r||0)/30);
+  const e1 = s=> e1rm(s.w,s.r);
   for(const [exId, sessions] of byEx){
     if(sessions.length < 3) continue;
     for(let i=1;i<sessions.length;i++){

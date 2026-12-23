@@ -115,7 +115,7 @@ describe('analytics week buckets do not depend on the device timezone', ()=>{
       process.env.TZ = 'America/New_York';
       const ny = weeklyVolume(history);
       assert.deepEqual(ny, utc, 'week bucketing must be timezone independent');
-      assert.deepEqual(ny, [{ week: '2024-W11', vol: 1000 }]);
+      assert.deepEqual(ny, [{ week: '2024-03-11', vol: 1000 }]);
     }finally{
       if(originalTZ === undefined) delete process.env.TZ;
       else process.env.TZ = originalTZ;
