@@ -142,6 +142,34 @@ describe('rested muscles', () => {
   });
 });
 
+describe('soft-deleted sessions', () => {
+  const live = entry('live', '2026-10-20', [{ exerciseId: CHEST, sets: [set(10)] }]);
+  const gone = {
+    ...entry('gone', '2026-10-28', [{ exerciseId: LEGS, sets: [set(8)] }]),
+    deletedAt: '2026-10-29T08:00:00.000Z',
+  };
+  it('sameAsLastTime and recentlyLogged ignore a deleted newer session', () => {
+    assert.deepEqual(sameAsLastTime([live, gone]), { ids: [CHEST], title: 'S live', dateISO: '2026-10-20' });
+    assert.deepEqual(recentlyLogged([live, gone]), [CHEST]);
+  });
+  it('daysSinceByMuscle and restedMuscleLifts do not count a deleted session as training', () => {
+    const d = daysSinceByMuscle([live, gone], '2026-10-29');
+    assert.equal(d.Chest, 9);
+    assert.equal(d.Legs, undefined);
+    const f = restedMuscleLifts({ history: [live, gone], equipment: ['machine'], todayISO: '2026-10-29', muscleCount: 10 });
+    assert.equal(f.reasons.Legs, 'not logged yet');
+  });
+  it('buildQuickSession ignores a deleted session when following the last prescription', () => {
+    const deletedChest = {
+      ...entry('gone-chest', '2026-10-28', [{ exerciseId: CHEST, sets: [set(12), set(12), set(12), set(12), set(12)] }]),
+      deletedAt: '2026-10-29T08:00:00.000Z',
+    };
+    const b = buildQuickSession({ exerciseIds: [CHEST], history: [live, deletedChest], now: NOW }).blocks[0];
+    assert.equal(b.sets, 2);
+    assert.equal(b.reps, '8–12');
+  });
+});
+
 describe('quickCandidates', () => {
   it('respects kit, avoided lifts, picked lifts and deprecated ids', () => {
     const list = quickCandidates({ equipment: ['machine'], disliked: [ROW], exclude: [CHEST], limit: 500 });

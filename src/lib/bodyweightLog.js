@@ -273,7 +273,7 @@ export function relativeStrength(
   const today = dayNumber(todayISO);
   const rows = new Map();
   for (const session of Array.isArray(history) ? history : []) {
-    if (!session || !validDate(session.dateISO)) continue;
+    if (!session || session.deletedAt || !validDate(session.dateISO)) continue;
     const age = today - dayNumber(session.dateISO);
     if (age < 0 || age >= windowDays * 2) continue;
     const bw = bodyweightAsOf(log, session.dateISO)?.kg || null;
