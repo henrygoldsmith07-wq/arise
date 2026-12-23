@@ -40,7 +40,7 @@ describe('plate-aware loadability', ()=>{
   });
 });
 
-import { nearestAchievableLoad } from '../src/lib/plates.js';
+import { nearestAchievableLoad, nearestMachineLoad } from '../src/lib/plates.js';
 
 describe('equipment profiles from onboarding', ()=>{
   it('rounds dumbbell targets to pairs the user actually owns', ()=>{
@@ -52,5 +52,27 @@ describe('equipment profiles from onboarding', ()=>{
     const result = nearestAchievableLoad(31, { equipment: 'machine', config: { machineIncrementKg: 2.5 } });
     assert.equal(result.loadKg % 2.5, 0);
     assert.ok(Math.abs(result.loadKg - 31) <= 1.25);
+  });
+  it('clamps to the highest real pin when the top of the range is off-grid', ()=>{
+    // 10 kg pin anchored at 5 kg: 5, 15, … 115 (120 is not a real pin).
+    assert.equal(nearestMachineLoad(120, { machineIncrementKg: 10 }).loadKg, 115);
+    assert.equal(nearestMachineLoad(125, { machineIncrementKg: 10 }).loadKg, 115);
+    assert.equal(nearestMachineLoad(125, { machineIncrementKg: 10 }).direction, 'under');
+    // 15 kg pin: 5, 20, … 110.
+    assert.equal(nearestMachineLoad(118, { machineIncrementKg: 15 }).loadKg, 110);
+    // 10 lb pin (4.5 kg): 5, 9.5, … 117.5.
+    assert.equal(nearestMachineLoad(120, { machineIncrementKg: 4.5 }).loadKg, 117.5);
+  });
+  it('keeps the nearest-pin rounding inside the range', ()=>{
+    assert.equal(nearestMachineLoad(37, { machineIncrementKg: 2.5, machineMinKg: 5 }).loadKg, 37.5);
+    assert.equal(nearestMachineLoad(110, { machineIncrementKg: 10 }).loadKg, 115);
+    assert.equal(nearestMachineLoad(500, { machineMaxKg: 120 }).loadKg, 120);
+  });
+  it('rounds a machine prescription at the top of the range to a real pin', ()=>{
+    const history = [{ id: 'h1', dateISO: '2026-10-01', blocks: [{ exerciseId: 'lat-pulldown', sets: [{ reps: 12, weightKg: 115, rpe: 8 }] }] }];
+    const r = recommendNext({ exerciseId: 'lat-pulldown', history, targetReps: '8–12', asOfDateISO: '2026-10-06', plateConfig: { machineIncrementKg: 10 } });
+    assert.equal(r.load, 115);
+    assert.equal(r.plateLoad.loadKg, 115);
+    assert.equal(r.plateLoad.direction, 'under');
   });
 });

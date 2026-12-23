@@ -124,11 +124,16 @@ export function nearestMachineLoad(targetKg, config = {}){
   if(!Number.isFinite(target) || target < 0) return null;
   const { machineIncrementKg, machineMinKg, machineMaxKg } = normaliseConfig(config);
   const step = Math.max(0.5, machineIncrementKg);
-  const clamped = Math.max(machineMinKg, Math.min(machineMaxKg, target));
-  const steps = Math.round((clamped - machineMinKg) / step);
+  // The stack is anchored at its minimum weight: min, min+step, … The top of
+  // the range may fall between two pins (a 10 kg pin on a 5–120 kg stack tops
+  // out at 115), so clamp to the highest real pin instead of returning null.
+  const maxSteps = Math.floor((machineMaxKg - machineMinKg) / step + 1e-9);
+  if(maxSteps < 0) return null;
+  const topKg = Math.round((machineMinKg + maxSteps * step) * SCALE) / SCALE;
+  const clamped = Math.max(machineMinKg, Math.min(topKg, target));
+  const steps = Math.min(maxSteps, Math.round((clamped - machineMinKg) / step));
   const loadKg = Math.round((machineMinKg + steps * step) * SCALE) / SCALE;
   const deltaKg = Math.round((loadKg - target) * SCALE) / SCALE;
-  if(loadKg < machineMinKg || loadKg > machineMaxKg) return null;
   return {
     targetKg: Math.round(target * SCALE) / SCALE,
     loadKg,
