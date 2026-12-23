@@ -19,7 +19,7 @@ function completedSets(block){
 }
 
 function sessionsNewestFirst(history){
-  return [...(history || [])].filter((h) => h && h.dateISO && Array.isArray(h.blocks))
+  return [...(history || [])].filter((h) => h && !h.deletedAt && h.dateISO && Array.isArray(h.blocks))
     .sort((a, b) => String(b.dateISO).localeCompare(String(a.dateISO)));
 }
 
@@ -76,7 +76,7 @@ export function daysSinceByMuscle(history, todayISO = localDateISO()){
   const out = {};
   const today = Date.parse(`${todayISO}T00:00:00Z`);
   for(const h of history || []){
-    if(!h || !h.dateISO) continue;
+    if(!h || h.deletedAt || !h.dateISO) continue;
     const days = Math.round((today - Date.parse(`${String(h.dateISO).slice(0, 10)}T00:00:00Z`)) / 864e5);
     if(!Number.isFinite(days)) continue;
     for(const b of h.blocks || []){
@@ -89,7 +89,10 @@ export function daysSinceByMuscle(history, todayISO = localDateISO()){
 
 function timesLogged(history){
   const n = {};
-  for(const h of history || []) for(const b of h.blocks || []) if(completedSets(b).length) n[b.exerciseId] = (n[b.exerciseId] || 0) + 1;
+  for(const h of history || []){
+    if(!h || h.deletedAt) continue;
+    for(const b of h.blocks || []) if(completedSets(b).length) n[b.exerciseId] = (n[b.exerciseId] || 0) + 1;
+  }
   return n;
 }
 

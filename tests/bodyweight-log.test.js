@@ -216,6 +216,33 @@ describe("bodyweight log", () => {
     assert.equal(rows[0].ratio, 1.17);
   });
 
+  it("ignores soft-deleted sessions in both windows", () => {
+    const l = log(["2026-08-20", 70], ["2026-10-20", 70]);
+    const history = [
+      sess("2026-08-25", "machine-row", [{ reps: "10", weightKg: "40" }]),
+      sess("2026-10-20", "machine-row", [{ reps: "10", weightKg: "45" }]),
+      {
+        ...sess("2026-10-22", "machine-row", [{ reps: "10", weightKg: "80" }]),
+        deletedAt: "2026-10-23T00:00:00.000Z",
+      },
+    ];
+    const rows = relativeStrength(history, l, "2026-10-28");
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].e1rmKg, 60);
+    assert.equal(rows[0].ratio, 0.86);
+    assert.equal(rows[0].beforeRatio, 0.76);
+    assert.equal(rows[0].sessions, 1);
+    const beforeDeleted = relativeStrength([
+      {
+        ...sess("2026-08-25", "machine-row", [{ reps: "10", weightKg: "80" }]),
+        deletedAt: "2026-08-26T00:00:00.000Z",
+      },
+      sess("2026-10-20", "machine-row", [{ reps: "10", weightKg: "45" }]),
+    ], l, "2026-10-28");
+    assert.equal(beforeDeleted[0].beforeRatio, null);
+    assert.equal(beforeDeleted[0].verdict, "new");
+  });
+
   it("returns nothing without a log, orders by recent frequency", () => {
     const history = [
       sess("2026-10-25", "machine-row", [{ reps: "10", weightKg: "40" }]),
