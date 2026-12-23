@@ -7,8 +7,12 @@ import {
   createAnnouncerState,
   planAnnouncement,
   focusTrapDecision,
+  focusableElements,
   isKeyboardActivation,
   scrollIntoViewWithReducedMotion,
+  announce,
+  setLiveSink,
+  _resetAnnouncerForTests,
 } from '../src/lib/a11y.js';
 
 describe('a11y — live announcer scheduling', () => {
@@ -42,6 +46,25 @@ describe('a11y — live announcer scheduling', () => {
     assert.equal(planAnnouncement(state, '1 minute remaining', { key: 'rest-timer' }, now), '');
     t += 600; // past the burst window: the newest state gets through
     assert.equal(planAnnouncement(state, '1 minute remaining', { key: 'rest-timer' }, now), '1 minute remaining');
+  });
+
+  it('delivers the latest distinct message after a rapid burst', (t) => {
+    _resetAnnouncerForTests();
+    t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1000 });
+    const delivered = [];
+    setLiveSink((message) => delivered.push(message));
+    try {
+      announce('First');
+      announce('Second');
+      announce('Third');
+      assert.deepEqual(delivered, ['First']);
+      t.mock.timers.tick(800);
+      assert.deepEqual(delivered, ['First', 'Third']);
+    } finally {
+      _resetAnnouncerForTests();
+      setLiveSink(null);
+      t.mock.timers.reset();
+    }
   });
 
   it('different keys do not wait on each other beyond the global gap', () => {
@@ -78,6 +101,39 @@ describe('a11y — focus trap wrap decision', () => {
   it('does nothing with no focusable elements', () => {
     assert.equal(focusTrapDecision([], 'a', false), null);
     assert.equal(focusTrapDecision(null, 'a', false), null);
+  });
+});
+
+describe('a11y — focusable element filtering', () => {
+  const element = (overrides = {}) => ({
+    disabled: false,
+    tabIndex: 0,
+    getClientRects: () => [{}],
+    ...overrides,
+  });
+  const rootWith = (elements) => ({ querySelectorAll: () => elements });
+
+  it('keeps enabled visible controls and excludes disabled, hidden and negative-tabindex controls', () => {
+    const visible = element();
+    const disabled = element({ disabled: true });
+    const hidden = element({ getClientRects: () => [] });
+    const negative = element({ tabIndex: -1 });
+    assert.deepEqual(focusableElements(rootWith([visible, disabled, hidden, negative])), [visible]);
+  });
+
+  it('excludes CSS-hidden controls and handles a missing root', () => {
+    const hadGetComputedStyle = Object.prototype.hasOwnProperty.call(globalThis, 'getComputedStyle');
+    const realGetComputedStyle = globalThis.getComputedStyle;
+    globalThis.getComputedStyle = (el) => el.style;
+    try {
+      const hiddenByCss = element({ style: { display: 'block', visibility: 'hidden' } });
+      const collapsedByCss = element({ style: { display: 'block', visibility: 'collapse' } });
+      assert.deepEqual(focusableElements(rootWith([hiddenByCss, collapsedByCss])), []);
+      assert.deepEqual(focusableElements(null), []);
+    } finally {
+      if(hadGetComputedStyle) globalThis.getComputedStyle = realGetComputedStyle;
+      else delete globalThis.getComputedStyle;
+    }
   });
 });
 

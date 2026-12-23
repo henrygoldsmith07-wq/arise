@@ -28,7 +28,7 @@ export default function CalendarExportCard({ store, setStore }) {
     const file = new File([text], filename, { type: 'text/calendar' });
     if (canShareFiles({ mimeType: 'text/calendar', filename })) {
       const r = await shareFile({ file, title: 'Arise training plan' });
-      if (r === 'shared') { setMsg(`Sent ${n} sessions to your calendar.`); return; }
+      if (r === 'shared') { setMsg(`Shared ${n} sessions as a calendar file. The receiving app controls import and updates.`); return; }
       if (r === 'cancelled') return;
     }
     saveBlob(file);
@@ -38,7 +38,7 @@ export default function CalendarExportCard({ store, setStore }) {
   return (
     <section className="rounded-xl bg-surface2 p-3 space-y-2" aria-label="Add to calendar" data-testid="calendar-export">
       <p className="text-xs font-bold">Add to calendar</p>
-      <p className="text-[11px] text-ink3">Your next {count} planned sessions as a calendar file. Moved a session? Export again and your calendar updates the same events.</p>
+      <p className="text-[11px] text-ink3">Your next {count} planned sessions as a calendar file. The receiving app controls import and whether later exports update or duplicate events.</p>
       <div className="flex flex-wrap gap-2">
         <label className="text-[11px] text-ink3">Start time
           <input type="time" value={time} onChange={(e) => setPref({ calendarTime: normaliseTime(e.target.value, time) })}

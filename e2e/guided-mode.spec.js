@@ -162,4 +162,67 @@ test.describe('Full guided workout', () => {
     await page.getByRole('button', { name: 'Progress', exact: true }).click();
     await expect(page.getByText(/planned done|adherence/i).first()).toBeVisible({ timeout: 8_000 });
   });
+
+  test('cancelling unfinished save restores focus and confirming still saves', async ({ page }) => {
+    await completeOnboarding(page);
+    await dismissConsent(page);
+    await scheduleProgram(page);
+    await openOptions(page);
+    await page.getByRole('button', { name: 'Guided mode' }).click();
+    const runner = page.getByRole('dialog', { name: /Guided session/ });
+    await expect(runner).toBeVisible({ timeout: 8_000 });
+
+    await runner.getByRole('button', { name: 'Done — next' }).click();
+    await runner.getByRole('button', { name: 'Skip rest' }).click();
+    const save = runner.getByRole('button', { name: 'Save session' });
+    await save.click();
+    const confirm = page.getByRole('dialog', { name: 'Save with unfinished sets?' });
+    await expect(confirm).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(confirm).toBeHidden();
+    await expect(runner).toBeVisible();
+    await expect(save).toBeFocused();
+
+    await save.click();
+    await expect(confirm).toBeVisible();
+    await confirm.getByRole('button', { name: 'Save anyway' }).click();
+    await expect(runner).toBeHidden({ timeout: 8_000 });
+    await expect(page.getByRole('heading', { name: 'Progress' })).toBeVisible();
+  });
+
+  test('a delayed guided save blocks exit until the durable commit settles', async ({ page }) => {
+    await completeOnboarding(page);
+    await dismissConsent(page);
+    await scheduleProgram(page);
+    let releaseSave;
+    const saveGate = new Promise((resolve) => { releaseSave = resolve; });
+    await page.route('**/workoutService*', async (route) => {
+      await saveGate;
+      await route.continue();
+    });
+    await openOptions(page);
+    await page.getByRole('button', { name: 'Guided mode' }).click();
+    const runner = page.getByRole('dialog', { name: /Guided session/ });
+    await expect(runner).toBeVisible({ timeout: 8_000 });
+    await runner.getByRole('button', { name: 'Done — next' }).click();
+    await runner.getByRole('button', { name: 'Skip rest' }).click();
+    try{
+      await runner.getByRole('button', { name: 'Save session' }).click();
+      const confirm = page.getByRole('dialog', { name: 'Save with unfinished sets?' });
+      await confirm.getByRole('button', { name: 'Save anyway' }).click();
+      const saving = runner.getByRole('button', { name: /Saving/ });
+      await expect(saving).toBeVisible();
+      await expect(saving).toBeDisabled();
+      await expect(runner.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+      await expect(runner.getByRole('button', { name: 'Close guided session' })).toBeDisabled();
+      await expect(runner.getByText(/Keep this screen open/)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('alertdialog')).toHaveCount(0);
+      await expect(runner).toBeVisible();
+    }finally{
+      releaseSave();
+    }
+    await expect(runner).toBeHidden({ timeout: 15_000 });
+  });
 });

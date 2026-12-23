@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Arise — Training, levelled up</title>
-<meta name="description" content="The offline-first training companion that shows its work. No account, no server, your data on your device. Explainable progression, honest evidence." />
+<title>Arise — Training log and coach</title>
+<meta name="description" content="Offline-first training log with explainable progression. No account; data stays in this browser unless you export, sync or opt in." />
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f7f2e7" />
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#141210" />
-<meta property="og:title" content="Arise — Training, levelled up" />
-<meta property="og:description" content="An offline-first training companion that shows its work: explainable progression, honest evidence, your data on your device." />
+<meta property="og:title" content="Arise — Training log and coach" />
+<meta property="og:description" content="An offline-first training log with explainable progression and honest evidence. No account; exports, sync and integrations are separate choices." />
 <meta property="og:type" content="website" />
 <meta name="twitter:card" content="summary" />
 <link rel="icon" type="image/svg+xml" href="logo.svg" />
@@ -40,6 +40,8 @@
     line-height:1.55; -webkit-font-smoothing:antialiased;
   }
   :focus-visible{ outline:3px solid var(--ascent-fill); outline-offset:2px; border-radius:4px; }
+  .skip-link{ position:absolute; left:12px; top:-80px; z-index:10; padding:10px 16px; background:var(--ink); color:var(--bg); border-radius:var(--radius); font-weight:700; }
+  .skip-link:focus{ top:12px; }
   .wrap{ max-width:980px; margin:0 auto; padding:0 20px; }
   header{ padding:28px 0; display:flex; align-items:center; gap:12px; flex-wrap:wrap; border-bottom:1px solid var(--line); }
   .logo{ width:38px; height:38px; display:block; }
@@ -65,13 +67,14 @@
   .shot{ margin:28px auto 10px; max-width:460px; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--surface); }
   .shot img{ display:block; width:100%; height:auto; }
   .shot figcaption{ padding:10px 16px; font-size:13px; color:var(--ink3); border-top:1px solid var(--line); background:var(--surface); }
+  .shot figcaption strong{ color:var(--ink2); }
   /* Ruled ledger rows: hairline rules group entries instead of identical
      cards in a grid (the card kit this page used to copy from the app). */
   .ledger{ margin-top:22px; border-bottom:1px solid var(--line); }
   .row{ border-top:1px solid var(--line); padding:16px 4px; }
   .row h3{ font-size:15.5px; letter-spacing:-0.01em; margin-bottom:4px; }
   .row p{ font-size:14px; color:var(--ink2); max-width:62ch; }
-  .row .k{ display:block; font-size:12px; font-weight:700; color:var(--ascent); margin-bottom:4px; }
+  .row .k{ display:block; font-size:12px; font-weight:700; color:var(--ink2); margin-bottom:4px; }
   @media(min-width:760px){
     .row{ display:grid; grid-template-columns:220px 1fr; gap:24px; align-items:baseline; }
     .row h3{ margin-bottom:0; }
@@ -83,15 +86,17 @@
   ul.checks{ list-style:none; padding:0; margin:18px 0 0; }
   ul.checks li{ padding:9px 0 9px 30px; position:relative; font-size:14.5px; color:var(--ink2); border-top:1px solid var(--line); }
   ul.checks li:first-child{ border-top:0; }
-  ul.checks li::before{ content:"✓"; position:absolute; left:4px; font-weight:900; color:var(--ascent); }
+  ul.checks li::before{ content:"✓"; position:absolute; left:4px; font-weight:900; color:var(--ink2); }
   ul.checks li strong{ color:var(--ink); }
-  blockquote{ border-left:3px solid var(--ascent-fill); padding:6px 0 6px 18px; margin:18px 0; color:var(--ink2); font-size:15px; max-width:64ch; }
+  blockquote{ border-left:3px solid var(--ink2); padding:6px 0 6px 18px; margin:18px 0; color:var(--ink2); font-size:15px; max-width:64ch; }
   footer{ border-top:1px solid var(--line); padding:26px 0 44px; font-size:13px; color:var(--ink3); }
+  footer p + p{ margin-top:12px; }
   footer a{ color:var(--ink2); }
   .pill{ display:inline-block; font-size:12px; font-weight:700; border:1px solid var(--line); background:var(--surface); border-radius:999px; padding:5px 12px; color:var(--ink2); margin:0 6px 8px 0; }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to main content</a>
 <div class="wrap">
   <header>
     <img class="logo" src="logo.svg" width="38" height="38" alt="" />
@@ -104,117 +109,121 @@
     </nav>
   </header>
 
-  <div class="hero">
-    <h1>Training, levelled up. <em>A coach that shows its work.</em></h1>
-    <p class="lede">
-      Arise is an offline-first training companion: a dated plan, a one-thumb
-      gym runner, and a progression engine that explains every number —
-      confidence, evidence and reasons included. Your logs never leave your
-      device.
-    </p>
-    <svg class="ascent" viewBox="0 0 420 46" aria-hidden="true" focusable="false">
-      <line x1="0" y1="38" x2="420" y2="38" stroke="var(--line)" stroke-width="3"/>
-      <path d="M0 38 L300 38 L392 8 L420 38 Z" fill="var(--ascent-fill)" opacity="0.28"/>
-      <path d="M0 38 L300 38 L392 8" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linejoin="round"/>
-      <path d="M392 8 l-11 2 M392 8 l1 11" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linecap="round"/>
-    </svg>
-    <div class="cta">
-      <a class="btn primary" href="./#today">Open the app — free</a>
-      <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/INSTALL.md">Install as an app</a>
+  <main id="main" tabindex="-1">
+    <div class="hero">
+      <h1>Training, levelled up. <em>A coach that shows its work.</em></h1>
+      <p class="lede">
+        Arise is an offline-first training companion: a dated plan, a one-thumb
+        gym runner, and a progression engine that explains every number, with
+        confidence, evidence and reasons included. Training data stays in this
+        browser unless you export, sync or opt into an integration.
+      </p>
+      <svg class="ascent" viewBox="0 0 420 46" aria-hidden="true" focusable="false">
+        <line x1="0" y1="38" x2="420" y2="38" stroke="var(--line)" stroke-width="3"/>
+        <path d="M0 38 L300 38 L392 8 L420 38 Z" fill="var(--ascent-fill)" opacity="0.28"/>
+        <path d="M0 38 L300 38 L392 8" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M392 8 l-11 2 M392 8 l1 11" fill="none" stroke="var(--ascent-fill)" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <div class="cta">
+        <a class="btn primary" href="./#today">Open the app — free</a>
+        <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/INSTALL.md">Install as an app</a>
+      </div>
+      <p class="proof">No account · Works offline after caching · MIT-licensed code · Your data stays yours</p>
     </div>
-    <p class="proof">No account · Works offline · MIT-licensed · Your data stays yours</p>
-  </div>
 
-  <figure class="shot">
-    <img src="screenshots/today-scheduled.png" width="780" height="1688" alt="Arise Today screen: the scheduled session with exercise blocks, duration estimate and a start button." loading="lazy" decoding="async" />
-    <figcaption>Today — the session that matters now. Why each prescription was chosen is one tap away.</figcaption>
-  </figure>
+    <figure class="shot">
+      <img src="screenshots/today-scheduled.png" width="780" height="1688" alt="Arise Today screen with synthetic data: the scheduled training card, programme reasons and today's focus." loading="lazy" decoding="async" />
+      <figcaption><strong>Synthetic app data.</strong> Today puts the scheduled session first. Why each prescription was chosen is one tap away.</figcaption>
+    </figure>
 
-  <section id="how">
-    <h2>A logger, a coach, and an evidence engine — in that order</h2>
-    <p class="sub">
-      First, logging must be effortless between sets. Second, the coach must
-      prescribe the next session with a stated reason. Third — only ever
-      third — the evidence engine tells you how much to trust that coach.
-      The order is the product.
-    </p>
-    <div class="ledger">
-      <div class="row">
-        <div><span class="k">Logger</span><h3>One thumb, sweaty hands</h3></div>
-        <p>Gym Mode: large targets, swipe to complete or fail, equipment-aware
-        quick-add, rest timer with sound and haptics. Logging never gets in
-        the way of training.</p>
+    <section id="how">
+      <h2>A logger, a coach, and an evidence engine — in that order</h2>
+      <p class="sub">
+        First, logging should be usable between sets. Second, the coach should
+        prescribe the next session with a stated reason. Third, the evidence
+        engine shows how much trust that coach has earned. The order is the product.
+      </p>
+      <div class="ledger">
+        <div class="row">
+          <div><span class="k">Logger</span><h3>One thumb, sweaty hands</h3></div>
+          <p>Gym Mode provides large targets, button equivalents for swipe actions,
+          equipment-aware quick-add, and a rest timer with optional sound and
+          haptics. Real-device feel still needs physical-device testing.</p>
+        </div>
+        <div class="row">
+          <div><span class="k">Coach</span><h3>Every number carries a reason</h3></div>
+          <p>Double progression with conservative defaults, plate-math honesty,
+          sustained-trend deloads, and guardrails against overshoot. Tap a
+          prescription to see the rule and the evidence.</p>
+        </div>
+        <div class="row">
+          <div><span class="k">Evidence engine</span><h3>Honest about uncertainty</h3></div>
+          <p>Recommendations are frozen before each workout and scored against what
+          actually happened. Charts carry confidence labels, and conclusions are
+          withheld until sample sizes earn them.</p>
+        </div>
       </div>
-      <div class="row">
-        <div><span class="k">Coach</span><h3>Every number carries a reason</h3></div>
-        <p>Double progression with conservative defaults, plate-math honesty,
-        sustained-trend deloads, guardrails against overshoot. Tap any
-        prescription to see the rule and the evidence.</p>
-      </div>
-      <div class="row">
-        <div><span class="k">Evidence engine</span><h3>Honest about uncertainty</h3></div>
-        <p>Recommendations frozen before each workout, scored against what
-        actually happened. Confidence bands on charts. Conclusions withheld
-        until sample sizes earn them.</p>
-      </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="trust">
-    <h2>Trust is a feature</h2>
-    <div class="split">
-      <div>
-        <ul class="checks">
-          <li><strong>No account, no server.</strong> Local-first: your history lives in your browser, on your device.</li>
-          <li><strong>Export everything, any time.</strong> Open formats, optional encryption, no lock-in mechanism exists.</li>
-          <li><strong>Telemetry off by default.</strong> Optional local measurements are consent-gated and never leave the device.</li>
-          <li><strong>Open source, MIT.</strong> Audit the engine, not just the copy.</li>
-          <li><strong>Sync only if you want it.</strong> Bring your own WebDAV storage, end-to-end encrypted. No Arise server exists.</li>
-        </ul>
-        <blockquote>
-          “What Arise cannot prove” is a page in the docs, not a fine print:
-          training logs cannot measure muscle growth, and this app will not
-          pretend otherwise.
-        </blockquote>
+    <section id="trust">
+      <h2>Trust is a feature</h2>
+      <div class="split">
+        <div>
+          <ul class="checks">
+            <li><strong>No account.</strong> Local-first: your history lives in this browser profile. Public illustration frames come from a separate static host.</li>
+            <li><strong>Export your data.</strong> Open formats and optional encryption are available. The receiving app controls imports, updates and duplicates.</li>
+            <li><strong>Telemetry off by default.</strong> Optional local measurements are consent-gated and stay on the device unless you export them.</li>
+            <li><strong>Open source, MIT.</strong> Audit the engine, not just the copy. Illustration assets have a separate CC BY-SA 4.0 license.</li>
+            <li><strong>Sync only if you want it.</strong> WebDAV uses your chosen storage and optional end-to-end encryption. Custom hosts are currently blocked by the shipped CSP; see the privacy guide.</li>
+          </ul>
+          <blockquote>
+            “What Arise cannot prove” is a page in the docs, not fine print:
+            training logs cannot measure muscle growth, and this app will not
+            pretend otherwise.
+          </blockquote>
+        </div>
+        <figure class="shot" style="margin-top:18px">
+          <img src="screenshots/progress.png" width="780" height="1688" alt="Arise Progress screen with synthetic data: training age, milestones, consistency and volume insights with confidence labels." loading="lazy" decoding="async" />
+          <figcaption><strong>Synthetic app data.</strong> Progress shows trends with confidence labels and milestones. Sample content is not a prediction of your results.</figcaption>
+        </figure>
       </div>
-      <figure class="shot" style="margin-top:18px">
-        <img src="screenshots/progress.png" width="780" height="1688" alt="Arise Progress screen: level, training age, milestones, consistency and volume insights with confidence labels." loading="lazy" decoding="async" />
-        <figcaption>Progress — trends with confidence, milestones that count showing up, no guilt anywhere.</figcaption>
-      </figure>
-    </div>
-  </section>
+    </section>
 
-  <section id="install">
-    <h2>Install in under a minute</h2>
-    <p class="sub">Arise is a PWA: install it and it runs standalone, offline,
-    with its own icon. Android and desktop install in one tap from the app;
-    iPhone uses Safari’s Add to Home Screen.</p>
-    <div class="ledger">
-      <div class="row">
-        <div><span class="k">Beginner</span><h3>Start gently</h3></div>
-        <p>A beginner path pre-fills a proven starter setup — every answer stays editable.</p>
+    <section id="install">
+      <h2>Install through your browser</h2>
+      <p class="sub">Arise is a PWA. Install availability and steps depend on your
+      browser and OS. Android and desktop browsers may offer an install prompt;
+      iPhone uses Safari’s Add to Home Screen. Offline launch depends on a successful
+      first cache and still needs real-device verification.</p>
+      <div class="ledger">
+        <div class="row">
+          <div><span class="k">Beginner</span><h3>Start gently</h3></div>
+          <p>A beginner path pre-fills an editable starter setup. It is a starting
+          point, not evidence of results.</p>
+        </div>
+        <div class="row">
+          <div><span class="k">Curious</span><h3>Explore the demo</h3></div>
+          <p>Load a clearly labeled month of sample data on a live schedule. One tap exits to a clean slate.</p>
+        </div>
+        <div class="row">
+          <div><span class="k">Advanced</span><h3>Expert mode</h3></div>
+          <p>Backtests, calibration, and evidence segments use progressive disclosure to keep simple mode simple.</p>
+        </div>
       </div>
-      <div class="row">
-        <div><span class="k">Curious</span><h3>Explore the demo</h3></div>
-        <p>Load a clearly labeled month of sample data on a live schedule. One tap exits to a clean slate.</p>
+      <div class="cta" style="margin-top:8px">
+        <a class="btn primary" href="./#today">Open Arise</a>
+        <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">Read the user guide</a>
       </div>
-      <div class="row">
-        <div><span class="k">Advanced</span><h3>Expert mode</h3></div>
-        <p>Backtests, calibration, evidence segments — progressive disclosure keeps simple mode simple.</p>
-      </div>
-    </div>
-    <div class="cta" style="margin-top:8px">
-      <a class="btn primary" href="./#today">Open Arise</a>
-      <a class="quiet-link" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">Read the user guide</a>
-    </div>
-    <p style="margin-top:10px">
-      <span class="pill">Free</span><span class="pill">MIT license</span><span class="pill">No ads</span><span class="pill">No trackers</span><span class="pill">Works offline</span>
-    </p>
-  </section>
+      <p style="margin-top:10px">
+        <span class="pill">Free</span><span class="pill">MIT code</span><span class="pill">CC BY-SA illustrations</span><span class="pill">No account</span><span class="pill">Offline after caching</span>
+      </p>
+    </section>
+  </main>
 
   <footer>
-    <p><strong>Arise</strong> — training, levelled up. Code licensed MIT; exercise illustrations CC BY-SA 4.0.
-    Docs: <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">user guide</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/METHODOLOGY.md">methodology</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/PRIVACY.md">privacy</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/CANNOT_PROVE.md">what it cannot prove</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+    <p><strong>Arise</strong> — training, levelled up. Code licensed MIT. Docs: <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/USER_GUIDE.md">user guide</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/METHODOLOGY.md">methodology</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/PRIVACY.md">privacy</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/CANNOT_PROVE.md">what it cannot prove</a> · <a href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/ROADMAP.md">roadmap</a>.</p>
+    <p><strong>Illustration attribution.</strong> Frames are by <strong>Bryl Lim</strong> from the <a href="https://github.com/bryllim/workout-guide/blob/main/packages/workout-guide/ATTRIBUTION.md">workout-guide attribution</a>, derived from <a href="https://github.com/everkinetic/data">Everkinetic</a> and licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The upstream package identifies 76 Everkinetic-source exercises; 74 are shipped in Arise. No endorsement is implied.</p>
+    <p><strong>Changes and requests.</strong> Arise selects and times the remote SVG frames, holds frame 1 for reduced motion, and applies a light-theme filter. Public frame requests go to <strong>bryllim.github.io</strong> and can expose standard network metadata such as an IP address; no training fields are added. <code>Referrer-Policy: no-referrer</code> is configured for Vercel by <code>vercel.json</code>, not guaranteed on every host.</p>
   </footer>
 </div>
 </body>

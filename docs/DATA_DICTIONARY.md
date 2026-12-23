@@ -8,7 +8,7 @@ vocabulary.
 ## Identity and IDs
 
 IDs are branded strings (`exerciseId`, `sessionId`, `programId`,
-`templateId`) validated by Zod schemas on every write. Records also carry
+`templateId`) validated by Arise's local runtime schemas on every write. Records also carry
 provenance metadata:
 
 | Field | Meaning |
@@ -88,6 +88,12 @@ classify past sessions.
 | `syncEnabled` + `sync` | sync toggle + WebDAV config — **device-local by policy: stripped from exports, denied on import** |
 | `telemetryEnabled`, `pulseEnabled`, `healthSummaryEnabled` | independent, revocable consents (null = never asked) |
 | `accessibility` | `largeText`, `highContrast`, `reduceMotion` |
+
+## Weekly review (profile store)
+
+| Field | Meaning |
+|---|---|
+| `lastWeeklyReviewAck` | last accepted review key (`week:YYYY-MM-DD`), or null; keeps the same review from being asked again after reload |
 
 ## Health summary (optional adapter)
 

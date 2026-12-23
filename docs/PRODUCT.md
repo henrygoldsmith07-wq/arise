@@ -98,34 +98,35 @@ empty start. It answers "is this for me?" in ninety seconds without
 compromising the no-demo-user data-integrity principle, because demo data
 is *visibly* not yours.
 
-## Local-first posture: data stays on your device unless you say otherwise
+## Local-first posture: local decisions, explicit transfers
 
-Arise is local-first by default. No training data leaves the device
-automatically: the canonical store is IndexedDB on your device, and the only
-standing network path is sync against WebDAV storage the user owns. Explicit
-user-initiated integrations may send a deliberately minimised payload to a
-named third party — each one is opt-in, separately consented, and disclosed
-in full in [`docs/PRIVACY.md`](docs/PRIVACY.md):
+Arise is local-first. The canonical store is IndexedDB in the browser, and the
+on-device deterministic coach computes prescriptions, progression, substitutions
+and safety decisions locally. In the default build `requestCoachInsight` refuses
+every endpoint before `fetch`, including loopback. Public exercise frames may be
+requested from `bryllim.github.io` without training fields; that static host can
+still receive ordinary network metadata.
 
-- **NVIDIA AI coach** (bring-your-own-key) — sends aggregated training
-  numbers plus the deterministic engine's own findings so the model can
-  explain them. It never receives raw set-by-set history, notes or the
-  health summary, and it **only explains — the deterministic progression
-  engine is authoritative and the AI never creates training prescriptions**.
-- **classifier.dev** — either redacted feedback text for categorisation, or
-  a redacted ambiguous coach question for lane selection. Both off by
-  default; routing returns a lane only, never a prescription.
-- **Pulse** — completed-workout summary through an adapter the
-  user/integrator supplies.
-- **Health summary import** — an import *into* Arise from your device's
-  health platform after separate consent, minimised to training-relevant
-  fields; it is not an outbound sharing channel.
+Explicit transfers are separately disclosed in
+[`docs/PRIVACY.md`](docs/PRIVACY.md):
 
-**No cloud AI is required for any training functionality.** Every
-prescription, progression, substitution and safety decision is computed
-locally and works fully offline; the AI coach is an optional explanation
-layer bolted on top, and losing it (or never enabling it) costs the product
-nothing.
+- **AI coach, integrations-enabled build only** — after an explicit request, key
+  and endpoint check, sends the allowlisted aggregate plus deterministic
+  findings. It receives no raw set rows, notes or health summary. It only
+  explains; the deterministic engine remains authoritative. Custom remote hosts
+  also require a CSP change.
+- **classifier.dev, integrations-enabled build only** — separately consented
+  redacted feedback text or an ambiguous redacted coach question. Routing
+  returns a lane only, never a prescription.
+- **Pulse** — a completed-workout summary through an adapter the
+  user/integrator supplies, with separate consent.
+- **WebDAV sync** — a user-configured backup destination, currently blocked by
+  the shipped CSP for custom hosts.
+- **Health summary import** — an import *into* Arise after separate consent,
+  minimised to training-relevant fields; it is not an outbound channel.
+
+**No cloud AI is required for any training functionality.** Losing or never
+enabling endpoint AI does not disable the local deterministic coach.
 
 ## Sync posture: user-owned storage only — no hosted accounts
 

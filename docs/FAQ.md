@@ -2,19 +2,22 @@
 
 ## The basics
 
-**Do I need an account?** No. Arise has no account, no server and no login.
-Your data lives in your browser's storage on your device.
+**Do I need an account?** No. Arise has no account, login, or hosted
+training-data database. Your data lives in this browser profile. A host can
+still keep ordinary logs for serving the app files.
 
-**Does it work offline?** Yes — fully. Install it as an app (see
-`docs/INSTALL.md`) and every screen, including logging workouts, works with
-the network off.
+**Does it work offline?** The app shell and logging work offline after a
+successful first cache. Install it as an app (see `docs/INSTALL.md`). Remote
+exercise frames need to have been cached already, and real-device offline
+behavior remains unchecked.
 
-**Is my training data private?** It never leaves the device automatically.
-It travels only when you export it, enable the optional WebDAV sync to *your
-own* storage, or explicitly use a consent-gated integration — the NVIDIA AI
-coach (aggregated numbers + engine findings only), classifier.dev (redacted
-feedback or a redacted coach question, off by default), or Pulse. Telemetry
-is off by default and stays on-device. Details: `docs/PRIVACY.md`.
+**Is my training data private?** The default build keeps training data local
+and blocks every remote-coach endpoint request. Data can leave when you export,
+configure sync, or explicitly use an integration in an integrations-enabled
+build. Public illustration frames come from `bryllim.github.io` without training
+fields, but that host can receive standard network metadata. Custom WebDAV and
+remote-coach hosts are currently blocked by the shipped CSP. Telemetry is off by
+default and stays local unless you export it. Details: `docs/PRIVACY.md`.
 
 **Does it cost anything?** The code is MIT-licensed. The exercise
 illustrations are CC BY-SA 4.0 (attribution required).
@@ -48,11 +51,11 @@ companion; nutrition is out of scope.
 
 ## The study
 
-**What is the "real-world study"?** With your consent, Arise records what it
-recommended before each workout and what you actually did, and compares that
-against simple textbook baselines on the same sessions. Aggregate results
-tell the developers (and you) whether the engine's advice actually helps.
-Nothing is automatic: study data leaves the device only when YOU export it.
+**What is the "real-world study"?** With your consent, Arise can record locally
+what it recommended before each workout and what you actually did, then compare
+that with simple textbook baselines on the same sessions. You choose whether to
+export and share those records. No aggregate result or baseline is currently
+published, and no measurement upload is scheduled or automatic.
 
 **How do I take part?** More → Progression evidence → *Join the study*.
 You need measurement consent on and at least 3 logged workouts. You get a
@@ -89,13 +92,15 @@ field.
 the export habit and `docs/BACKUP_RECOVERY.md` exist. Export before clearing.
 
 **How do I move to a new phone or laptop?** Export a backup on the old
-device, import (Merge) on the new one. For continuous two-way sync, configure
-your own WebDAV storage: `docs/SYNC_GUIDE.md`. There is no hosted account
-sync — including Google-account sync — by charter: see `docs/PRODUCT.md`.
+device, then import (Merge) on the new one. WebDAV sync is designed for
+continuous two-way sync (`docs/SYNC_GUIDE.md`), but the current production CSP
+blocks custom WebDAV hosts. There is no hosted account sync; see
+`docs/PRODUCT.md`.
 
-**Can I use it on two devices at once?** Yes, with sync enabled; edits merge
-per-session by newest save, and deletions win over stale edits. Without sync,
-devices simply have independent histories until you merge.
+**Can I use it on two devices at once?** The merge design handles per-session
+newest-save edits and deletion tombstones, but a custom sync host is currently
+blocked by CSP and real-device sync is unverified. Without sync, devices have
+independent histories until you export and merge.
 
 **I imported a backup and something looks wrong.** Import always shows a
 preview before applying; use Replace only when you mean total replacement.
@@ -108,9 +113,10 @@ Corrupt or partial files are quarantined, not half-applied — see
 Screen only (Chrome on iOS can't install PWAs). Steps and edge cases:
 `docs/INSTALL.md`.
 
-**Why no vibration on iPhone?** iOS Safari does not expose the Vibration
-API. Haptics work on Android and desktop browsers that support it; the
-setting reports honestly when the platform can't.
+**Why no vibration on iPhone?** iOS Safari does not expose the Vibration API.
+Other browsers may expose it, but real-device feel is not verified. Automated
+tests check the requested patterns and the off switch, not how a pulse feels on
+a physical device.
 
 **Why does the rest timer stop announcing in the background?** Browsers
 throttle background tabs. Keep the screen on (Gym mode wake lock) or the tab
@@ -124,11 +130,11 @@ in the foreground during rest; a native wrapper is documented but optional.
 **Is there a changelog?** Release notes are generated from conventional
 commits per tag (`scripts/changelog.cjs`); `CHANGELOG.md` indexes releases.
 
-**How is this tested?** 600+ unit tests, engine benchmarks with regression
-gates, Playwright e2e for user journeys, resilience, PWA/offline, plus the
-study/field-study harnesses. See
-`docs/TESTING.md` and `docs/device-test-matrix.md` for what still needs
-physical devices.
+**How is this tested?** Unit and integration suites, engine benchmarks with
+regression gates, and Playwright journeys for logging, resilience, PWA/offline,
+keyboard and reduced-motion behavior. See `docs/TESTING.md`,
+`docs/HANDOVER.md`, and `docs/device-test-matrix.md` for current results and
+the physical-device, screen-reader, CI, Firefox and WebKit cells still unchecked.
 
 **How do I report a bug?** GitHub Issues — but never attach training history,
 health data or backup files. See `CONTRIBUTING.md`.

@@ -16,8 +16,7 @@
 // inline `confirm(...)` calls.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-
-const FOCUSABLE = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+import { focusableElements } from '../lib/a11y.js';
 
 function DialogShell({ role = 'dialog', title, description, titleId, descriptionId, initialFocusRef, restoreFocus = true, children }){
   const rootRef = useRef(null);
@@ -28,11 +27,13 @@ function DialogShell({ role = 'dialog', title, description, titleId, description
     // close. The restore is deferred one microtask and tagged with the mount
     // sequence: React StrictMode re-invokes this effect in dev, and a restore
     // firing inside that gap costs a spurious focus round-trip per dialog.
+    // Capture the opener only once: the second StrictMode setup must not replace
+    // it with the safe action focused by the first setup.
     // `restoreFocus: false` is for a dialog whose confirm dismisses the whole
     // surface: that surface's own dialog lifecycle restores focus, so a second
     // restore here would fight it (and fire against a detaching element).
     const seq = ++mountSeqRef.current;
-    openerRef.current = document.activeElement;
+    if(!openerRef.current) openerRef.current = document.activeElement;
     const target = initialFocusRef?.current;
     if(target && typeof target.focus === 'function'){
       try{ target.focus({ preventScroll: true }); }catch{ target.focus(); }
@@ -50,7 +51,7 @@ function DialogShell({ role = 'dialog', title, description, titleId, description
   },[]);
   const trapTab = (e)=>{
     if(e.key !== 'Tab' || !rootRef.current) return;
-    const focusables = [...rootRef.current.querySelectorAll(FOCUSABLE)];
+    const focusables = focusableElements(rootRef.current);
     if(!focusables.length) return;
     // The dialog is its own modal: stop the event here so a wrapping modal's
     // trap (session runners render outside App's tree) never double-handles a

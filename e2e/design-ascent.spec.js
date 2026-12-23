@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { measureHitArea, gateVerdict } from './hit-target.js';
+import { makeDemoStore } from '../src/lib/demoData.js';
+import { reviewCompletedWeek } from '../src/lib/mesocycle.js';
 
 // Dawn Ledger design pass (2026-12-11, docs/DESIGN.md): the browser contract
 // the units cannot see —
@@ -28,6 +30,49 @@ async function bootToShell(page) {
   await dialog.getByRole('button', { name: /Explore with sample data/i }).click();
   await expect(dialog).toBeHidden({ timeout: 15_000 });
   await expect(page.getByRole('region', { name: 'Demo mode banner' })).toBeVisible({ timeout: 15_000 });
+}
+
+/** Demo data with normal saves enabled: demo mode intentionally skips them. */
+async function bootToPersistentShell(page) {
+  await bootToShell(page);
+  await page.evaluate(() => new Promise((resolve, reject) => {
+    const request = indexedDB.open('arise-idb-v1');
+    request.onerror = () => reject(request.error);
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('profile', 'readwrite');
+      const store = tx.objectStore('profile');
+      const get = store.get('profile');
+      get.onsuccess = () => store.put({ ...get.result, demo: false });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => reject(tx.error);
+    };
+  }));
+  await page.reload();
+}
+
+function makeDirectiveReviewStore() {
+  const store = makeDemoStore();
+  const options = () => ({
+    schedule: store.activeSchedule,
+    history: store.history || [],
+    readinessLog: store.readinessLog || [],
+    availableEquipment: store.onboarding?.equipment || [],
+    policy: store.preferences?.progressionPolicy || 'standard',
+  });
+  const initial = reviewCompletedWeek(options());
+  if (!initial.ready || initial.targetWeekNumber == null) throw new Error('Directive fixture needs a reviewable week');
+  store.activeSchedule.mesocycle = { ...(store.activeSchedule.mesocycle || {}), deloadWeek: initial.targetWeekNumber };
+  store.demo = false;
+  store.preferences = { ...store.preferences, telemetryEnabled: false };
+  return store;
+}
+
+async function bootWithStore(page, store) {
+  await page.goto('/');
+  await WIPE(page);
+  await page.evaluate((value) => localStorage.setItem('arise.store.v1', JSON.stringify(value)), store);
+  await page.reload();
 }
 
 test('nav chrome is SVG, not emoji', async ({ page }) => {
@@ -338,6 +383,63 @@ test('placeholder text meets AA contrast in both themes', async ({ page }) => {
   }
 });
 
+test('form control borders meet 3:1 in both themes', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await bootToShell(page);
+  await page.getByRole('button', { name: 'Exercises', exact: true }).click();
+  const search = page.getByLabel('Search exercises');
+  await expect(search).toBeVisible();
+  for (const wantDark of [true, false]) {
+    await cycleThemeTo(page, wantDark);
+    const ratio = await search.evaluate((el) => {
+      const rgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number);
+      const lum = (p) => {
+        const f = (v) => {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        };
+        return 0.2126 * f(p[0]) + 0.7152 * f(p[1]) + 0.0722 * f(p[2]);
+      };
+      const cs = getComputedStyle(el);
+      const a = lum(rgb(cs.borderTopColor));
+      const b = lum(rgb(cs.backgroundColor));
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+    expect(ratio, `control border contrast ${wantDark ? 'dark' : 'light'}`).toBeGreaterThanOrEqual(3);
+  }
+});
+
+test('landing metadata and accent stay on the Dawn Ledger lock-in', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/landing.html');
+  await expect(page).toHaveTitle('Arise — Training log and coach');
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Arise — Training log and coach');
+  const colors = await page.evaluate(() => ({
+    label: getComputedStyle(document.querySelector('.row .k')).color,
+    check: getComputedStyle(document.querySelector('ul.checks li'), '::before').color,
+    quote: getComputedStyle(document.querySelector('blockquote')).borderLeftColor,
+  }));
+  expect(colors).toEqual({
+    label: 'rgb(81, 71, 58)',
+    check: 'rgb(81, 71, 58)',
+    quote: 'rgb(81, 71, 58)',
+  });
+});
+
+test('landing skip link, synthetic-data captions and small-screen flow stay keyboard readable', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/landing.html');
+  const skip = page.getByRole('link', { name: 'Skip to main content' });
+  await skip.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page.locator('figcaption').filter({ hasText: /Synthetic app data/ })).toHaveCount(2);
+  await expect(page.getByText(/Bryl Lim/)).toBeVisible();
+  await expect(page.getByText(/Everkinetic/)).toBeVisible();
+  const widths = await page.evaluate(() => ({ viewport: window.innerWidth, content: document.documentElement.scrollWidth }));
+  expect(widths.content, `landing horizontal overflow: ${JSON.stringify(widths)}`).toBeLessThanOrEqual(widths.viewport);
+});
+
 test('gym mode search, completed tick and rest dock label fit their targets', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await bootToShell(page);
@@ -501,4 +603,127 @@ test('larger text preference persists and bumps the smallest type', async ({ pag
     return Math.min(...els.slice(0, 20).map((el) => parseFloat(getComputedStyle(el).fontSize)));
   });
   if (minSize !== null) expect(minSize).toBeGreaterThanOrEqual(11.5);
+});
+
+test('unilateral side selects keep 44px targets at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/?e2e=1');
+  await WIPE(page);
+  await page.reload();
+  const dialog = page.getByRole('dialog', { name: 'Onboarding' });
+  await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await dialog.getByRole('button', { name: /Get stronger/i }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await dialog.getByRole('button', { name: 'Gym' }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await dialog.getByLabel(/Dumbbells/i).click();
+  await dialog.getByLabel(/Bench/i).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await dialog.getByRole('button', { name: 'Intermediate' }).click();
+  await dialog.getByRole('button', { name: '3×' }).click();
+  await dialog.getByRole('button', { name: '45 min' }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await dialog.getByRole('button', { name: /Save & continue/i }).click();
+  await expect(dialog).toBeHidden({ timeout: 10_000 });
+
+  await page.getByRole('button', { name: /Start workout|Start this session/ }).first().click();
+  const runner = page.getByRole('dialog', { name: /Session —/ });
+  await expect(runner).toBeVisible({ timeout: 15_000 });
+  const sides = runner.locator('select[aria-label^="Side set"]');
+  expect(await sides.count()).toBeGreaterThan(0);
+  for (let i = 0; i < await sides.count(); i += 1) {
+    const box = await sides.nth(i).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(43.5);
+    expect(box.height).toBeGreaterThanOrEqual(43.5);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
+});
+
+test('settings search moves keyboard focus to the jumped setting', async ({ page }) => {
+  await bootToShell(page);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: 'Search settings' });
+  await search.focus();
+  await search.fill('voice');
+  await expect(page.getByRole('button', { name: 'Guided mode', exact: true })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#sec-guided h3').first()).toBeFocused();
+});
+
+test('weekly review accept restores focus when the card dismisses', async ({ page }) => {
+  await bootToShell(page);
+  const card = page.getByRole('region', { name: 'Weekly review' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const accept = card.getByRole('button', { name: 'Accept week' });
+  await accept.focus();
+  await page.keyboard.press('Enter');
+  await expect(card).toBeHidden();
+  await expect(page.locator('#main')).toBeFocused();
+});
+
+test('weekly review acknowledgement survives reload with persistence enabled', async ({ page }) => {
+  await bootToPersistentShell(page);
+  const card = page.getByRole('region', { name: 'Weekly review' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: 'Accept week' }).click();
+  await expect(card).toBeHidden();
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(page.getByRole('region', { name: /Today's workout|No program scheduled/ })).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+  await expect(card).toHaveCount(0);
+});
+
+test('weekly review hides an empty reasons control', async ({ page }) => {
+  await bootToShell(page);
+  const card = page.getByRole('region', { name: 'Weekly review' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByRole('button', { name: /reasons/i })).toHaveCount(0);
+});
+
+test('weekly review programmed deload wording and reason controls stay truthful', async ({ page }) => {
+  await bootWithStore(page, makeDirectiveReviewStore());
+  const card = page.getByRole('region', { name: 'Weekly review' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await expect(card.getByText(/Deload week ahead/)).toBeVisible();
+  await expect(card.getByText(/Programme: deload planned/)).toBeVisible();
+  const why = card.getByRole('button', { name: /Why\?$/ });
+  const count = await why.count();
+  expect(count).toBeGreaterThan(1);
+  for (let i = 0; i < count; i += 1) {
+    const box = await why.nth(i).boundingBox();
+    expect(box.height).toBeGreaterThanOrEqual(43.5);
+  }
+  const first = why.first();
+  await expect(first).toHaveAttribute('aria-expanded', 'false');
+  await expect(card.locator('p.mt-1:visible')).toHaveCount(0);
+  await first.click();
+  await expect(card.getByRole('button', { name: /Hide reason$/ }).first()).toHaveAttribute('aria-expanded', 'true');
+  await expect(card.locator('p.mt-1:visible')).toHaveCount(1);
+  const showAll = card.getByRole('button', { name: 'Show reasons', exact: true });
+  await expect(showAll).toHaveAttribute('aria-expanded', 'false');
+  await showAll.click();
+  await expect(card.locator('p.mt-1:visible')).toHaveCount(count);
+  const hideAll = card.getByRole('button', { name: 'Hide reasons', exact: true });
+  await expect(hideAll).toHaveAttribute('aria-expanded', 'true');
+  await hideAll.click();
+  await expect(card.locator('p.mt-1:visible')).toHaveCount(0);
+});
+
+test('weekly review accept with directives dismisses without crashing and stays dismissed', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(String(error)));
+  await bootWithStore(page, makeDirectiveReviewStore());
+  const card = page.getByRole('region', { name: 'Weekly review' });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByRole('button', { name: 'Accept week' }).click();
+  await expect(card).toBeHidden();
+  await expect(page.getByText('Something broke', { exact: true })).toHaveCount(0);
+  await page.waitForTimeout(1200);
+  await page.reload();
+  await expect(page.getByRole('region', { name: /Today's workout|No program scheduled/ })).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(1200);
+  await expect(card).toHaveCount(0);
+  expect(errors).toEqual([]);
 });

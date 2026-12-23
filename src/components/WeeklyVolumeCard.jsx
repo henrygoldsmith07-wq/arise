@@ -1,5 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { localDateISO } from "../lib/dateOnly.js";
+import { scrollIntoViewWithReducedMotion } from "../lib/a11y.js";
 import { VOLUME_GUIDE } from "../lib/blockPlan.js";
 import {
   weeklyMuscleVolume,
@@ -60,6 +61,17 @@ export default function WeeklyVolumeCard({ store, setStore = null }) {
   const [picked, setPicked] = useState(rows.length - 1);
   const sel = rows[Math.min(picked, rows.length - 1)];
   const max = Math.max(VOLUME_GUIDE.high, ...rows.map((r) => r.total));
+  // The selected bar stays in view: at narrow widths the row scrolls and the
+  // newest week (selected by default) would otherwise sit off-screen right.
+  const barRefs = useRef(new Map());
+  useEffect(() => {
+    const el = sel && barRefs.current.get(sel.weekISO);
+    scrollIntoViewWithReducedMotion(el, {
+      inline: "center",
+      block: "nearest",
+      behavior: "smooth",
+    });
+  }, [sel?.weekISO]);
   if (!rows.length || !muscles.length) return null;
   return (
     <section
@@ -74,40 +86,48 @@ export default function WeeklyVolumeCard({ store, setStore = null }) {
         </p>
       </div>
       <div
-        className="flex items-end gap-1"
+        className="overflow-x-auto"
         style={{ height: PX + 20 }}
-        role="group"
-        aria-label="Hard sets per week"
       >
-        {rows.map((r, i) => (
-          <button
-            key={r.weekISO}
-            type="button"
-            onClick={() => setPicked(i)}
-            aria-pressed={sel === r}
-            aria-label={`Week of ${label(r.weekISO)}: ${r.total} hard sets${r.deload ? ", deload" : ""}`}
-            data-testid="weekly-volume-bar"
-            className={`flex-1 min-h-11 min-w-0 flex flex-col justify-end items-center gap-1 rounded-lg border ${sel === r ? "border-ink" : "border-transparent"}`}
-            style={{ height: PX + 20 }}
-          >
-            <span className="text-[10px] tabular-nums text-ink3">
-              {r.total || ""}
-            </span>
-            <span
-              className="flex w-full flex-col-reverse overflow-hidden rounded-md"
-              style={{ height: Math.round((r.total / max) * PX) }}
-              aria-hidden="true"
+        <div
+          className="flex h-full w-max min-w-full items-end gap-1"
+          role="group"
+          aria-label="Hard sets per week"
+        >
+          {rows.map((r, i) => (
+            <button
+              key={r.weekISO}
+              ref={(el) => {
+                if (el && sel === r) barRefs.current.set(r.weekISO, el);
+                else barRefs.current.delete(r.weekISO);
+              }}
+              type="button"
+              onClick={() => setPicked(i)}
+              aria-pressed={sel === r}
+              aria-label={`Week of ${label(r.weekISO)}: ${r.total} hard sets${r.deload ? ", deload" : ""}`}
+              data-testid="weekly-volume-bar"
+              className={`flex-1 min-h-11 min-w-11 flex flex-col justify-end items-center gap-1 rounded-lg border ${sel === r ? "border-ink" : "border-transparent"}`}
+              style={{ height: PX + 20 }}
             >
-              {Object.entries(r.byMuscle).map(([m, n]) => (
-                <span
-                  key={m}
-                  className={COLOR[m] || "bg-line"}
-                  style={{ flexGrow: n }}
-                />
-              ))}
-            </span>
-          </button>
-        ))}
+              <span className="text-[10px] tabular-nums text-ink3">
+                {r.total || ""}
+              </span>
+              <span
+                className="flex w-full flex-col-reverse overflow-hidden rounded-md"
+                style={{ height: Math.round((r.total / max) * PX) }}
+                aria-hidden="true"
+              >
+                {Object.entries(r.byMuscle).map(([m, n]) => (
+                  <span
+                    key={m}
+                    className={COLOR[m] || "bg-line"}
+                    style={{ flexGrow: n }}
+                  />
+                ))}
+              </span>
+            </button>
+          ))}
+        </div>
       </div>
       <ul className="flex flex-wrap gap-x-3 gap-y-1" aria-label="Muscles">
         {muscles.map((m) => (

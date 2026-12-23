@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arise brand use sheet</title>
+<style>
+  :root{color-scheme:light dark;--paper:#f7f2e7;--card:#fffdf7;--ink:#211a13;--muted:#51473a;--line:#ddd2bd;--accent:#92400e}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:1120px;margin:auto;padding:32px 20px 48px}h1{font-size:32px;line-height:1.15;margin:0 0 8px}h2{font-size:20px;margin:32px 0 12px}p{max-width:70ch;color:var(--muted)}
+  .sentence{font-size:18px;max-width:75ch}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px}
+  figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;text-align:center;min-width:0}
+  figcaption{font-size:14px;font-weight:700;margin-top:12px}figure p{font-size:13px;margin:6px 0 0}.stage{min-height:160px;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+  .mark{width:128px;height:128px;display:block}.clear{outline:2px dashed var(--accent);outline-offset:32px}.light{background:#f7f2e7}.dark{background:#141210}
+  .sizes{display:flex;align-items:end;gap:28px;flex-wrap:wrap}.sizes figure{flex:1;min-width:140px}.s32{width:32px;height:32px}.s64{width:64px;height:64px}.s128{width:128px;height:128px}
+  .stretch{transform:scaleX(1.35)}.recolour{filter:hue-rotate(100deg)}.shadow{filter:drop-shadow(0 10px 8px rgb(0 0 0 / .5))}.gradient{background:linear-gradient(135deg,#fbbf24,#b45309,#141210)}
+  .busy{background:repeating-linear-gradient(45deg,#f7f2e7 0 12px,#b45309 12px 24px,#141210 24px 36px,#f5eee3 36px 48px)}
+  .do{border-top:5px solid #287a4d}.dont{border-top:5px solid #a43b32}code{font-size:14px}a{color:var(--accent)}
+  @media(max-width:480px){main{padding:24px 14px}.grid{grid-template-columns:1fr 1fr;gap:10px}figure{padding:10px}.stage{min-height:130px;padding:14px}.mark{width:96px;height:96px}.clear{outline-offset:24px}}
+  @media(prefers-color-scheme:dark){:root{--paper:#141210;--card:#201b17;--ink:#f5eee3;--muted:#c9bda9;--line:#3d352c;--accent:#fbbf24}.light{background:#f7f2e7}.do{border-top-color:#70c48e}.dont{border-top-color:#ef8c82}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Arise brand use sheet</h1>
+  <p class="sentence">Arise feels like a coach's dawn training ledger because every set, session and week is ruled in as a line under a rising amber horizon. The signature is the ascent driven by real logged work, never an invented number.</p>
+  <p>Master: <a href="../public/logo.svg"><code>public/logo.svg</code></a>. Every example below uses that file. These are brand-use illustrations, not product screenshots. Full tokens and evidence: <a href="BRANDING.md"><code>docs/BRANDING.md</code></a>.</p>
+
+  <h2>Do: plain backgrounds and token colours</h2>
+  <div class="grid">
+    <figure class="do"><div class="stage light"><img class="mark clear" src="../public/logo.svg" alt="Arise mark with clear space equal to one quarter of its width"></div><figcaption>Clear space: 25% of mark width</figcaption><p>Dashed guide is annotation only.</p></figure>
+    <figure class="do"><div class="stage dark"><img class="mark" src="../public/logo.svg" alt="Arise mark on a plain dark background"></div><figcaption>Plain dark field</figcaption><p>No added effects.</p></figure>
+  </div>
+
+  <h2>Minimum digital sizes</h2>
+  <div class="sizes">
+    <figure><div class="stage light"><img class="s32" src="../public/logo.svg" alt="Arise mark at 32 pixels"></div><figcaption>32 px</figcaption><p>Adopted minimum</p></figure>
+    <figure><div class="stage light"><img class="s64" src="../public/logo.svg" alt="Arise mark at 64 pixels"></div><figcaption>64 px</figcaption><p>Home-screen check</p></figure>
+    <figure><div class="stage light"><img class="s128" src="../public/logo.svg" alt="Arise mark at 128 pixels"></div><figcaption>128 px</figcaption><p>Detail view</p></figure>
+  </div>
+  <p>Do not use the full lockup below 32 px. A print minimum is not set and remains unchecked.</p>
+
+  <h2>Do not alter the mark</h2>
+  <div class="grid">
+    <figure class="dont"><div class="stage light"><img class="mark stretch" src="../public/logo.svg" alt="Example of a stretched Arise mark"></div><figcaption>Do not stretch</figcaption><p>Keep the square geometry.</p></figure>
+    <figure class="dont"><div class="stage light"><img class="mark recolour" src="../public/logo.svg" alt="Example of a recoloured Arise mark"></div><figcaption>Do not recolour</figcaption><p>Keep the amber gradient and cream bar.</p></figure>
+    <figure class="dont"><div class="stage gradient"><img class="mark shadow" src="../public/logo.svg" alt="Example of an Arise mark with an added shadow and gradient"></div><figcaption>Do not add shadows or gradients</figcaption><p>The master already contains its only gradient.</p></figure>
+    <figure class="dont"><div class="stage busy"><img class="mark" src="../public/logo.svg" alt="Example of an Arise mark on a simulated busy background"></div><figcaption>Do not use busy backgrounds</figcaption><p>Simulated pattern; require a contrast check.</p></figure>
+  </div>
+</main>
+</body>
+</html>

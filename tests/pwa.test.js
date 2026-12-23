@@ -108,7 +108,7 @@ describe('haptic policy (pure core)', () => {
     assert.equal(patternForEvent('set-complete'), 'setComplete');
     assert.equal(patternForEvent('rest-complete'), 'restComplete');
     assert.equal(patternForEvent('set-failed'), 'failedSet');
-    assert.equal(patternForEvent('guided-finish'), 'guidedFinish');
+    assert.equal(patternForEvent('guided-rest-complete'), 'guidedRestComplete');
     // unknown events degrade to the safe tap
     assert.equal(patternForEvent('mystery'), 'tap');
   });

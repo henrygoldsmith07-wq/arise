@@ -1,7 +1,7 @@
 {
   "name": "Arise — Training log and coach",
   "short_name": "Arise",
-  "description": "Training log with scheduled programs, load tracking, and progress derived from your real history. Offline-first.",
+  "description": "Training log with scheduled programs and honest progression math. Offline-first; data stays in this browser unless you export, sync or opt in.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

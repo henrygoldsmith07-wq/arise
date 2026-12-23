@@ -815,6 +815,29 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
                 <figcaption className="text-[10px] text-ink3 mt-1">
                   Points are observed session e1RM estimates; the solid line is the fitted linear trend{trendBand.intervalAvailable ? '; shading is the 95% confidence interval around that fitted trend.' : '. More sessions are needed for a confidence interval.'}
                 </figcaption>
+                <details className="mt-1" data-testid="trend-data-explorer">
+                  <summary className="flex min-h-11 cursor-pointer items-center text-xs font-semibold">Show the numbers</summary>
+                  <div className="mt-1 max-h-72 overflow-y-auto">
+                    <table className="w-full border-collapse text-xs tabular-nums">
+                      <thead>
+                        <tr className="border-b border-line text-left">
+                          <th scope="col" className="py-1 pr-2 font-semibold">Session</th>
+                          <th scope="col" className="py-1 pr-2 font-semibold">Date</th>
+                          <th scope="col" className="py-1 text-right font-semibold">Estimated 1RM</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {trendBand.rows.map(row=> (
+                          <tr key={row.session} className="border-b border-line/60">
+                            <th scope="row" className="py-1 pr-2 text-left font-normal">{row.session}</th>
+                            <td className="py-1 pr-2">{row.date}</td>
+                            <td className="py-1 text-right">{fmtWeight(row.e1rm, unitsPref)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </details>
               </figure>
             )}
             <div className="rounded-lg bg-surface2 px-3 py-2">

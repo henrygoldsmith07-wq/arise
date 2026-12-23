@@ -87,6 +87,11 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
     const gate = el.closest?.('details');
     if(gate) gate.open = true;
     scrollIntoViewWithReducedMotion(el, { behavior:'smooth', block:'start' });
+    // Clearing the query removes the result button. Move focus to the
+    // destination heading so keyboard users do not fall back to the body.
+    const focusTarget = el.querySelector('h2, h3, h4') || el;
+    if(!focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1;
+    focusTarget.focus({ preventScroll:true });
     el.classList.add('settings-flash');
     setTimeout(()=> el.classList.remove('settings-flash'), 1800);
   };
@@ -98,6 +103,11 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
   const demoGuard = ()=> {
     if(store.demo === true){ flashMsg('Export is disabled in demo mode — this is sample data.', 4000); return false; }
     return true;
+  };
+  const openFilePickerWithKeyboard = (event)=>{
+    if(event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.currentTarget.querySelector('input[type="file"]')?.click();
   };
 
   const exportNow = async ()=>{
@@ -516,7 +526,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
 
           <ToggleRow
             label="Haptic feedback"
-            hint="Short vibration pulses when a set is logged, rest ends, or a guided step advances. Android and most non-iOS browsers; iOS Safari does not expose vibration to web apps."
+            hint="On browsers with vibration support, short pulses mark set completion, rest events, guided ticks and recognised gestures. iOS Safari has no Vibration API; real-device feel is not verified."
             checked={prefs.haptics !== false}
             onChange={value=> setPreference({ haptics: value })}
           />
@@ -596,15 +606,15 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <button onClick={exportCsv} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40">Export CSV</button>
             <button onClick={()=> setNotesOpen(true)} data-testid="notes-open" className="btn btn-secondary min-h-11 rounded-lg px-4" title="Search session notes and machine setups">Training notes</button>
             <button onClick={()=> setHevyOpen(true)} disabled={store.demo === true} data-testid="hevy-export-open" className="btn btn-secondary min-h-11 rounded-lg px-4 disabled:opacity-40" title="Your workouts in Hevy's own CSV layout">Export for Hevy</button>
-            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer">
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer" role="button" tabIndex={0} onKeyDown={openFilePickerWithKeyboard}>
               Import backup
               <input ref={fileRef} type="file" accept=".arise,.json,application/json" className="hidden" onChange={onPickFile} />
             </label>
-            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer">
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer" role="button" tabIndex={0} onKeyDown={openFilePickerWithKeyboard}>
               Import encrypted
               <input type="file" accept=".arisebak,application/octet-stream" className="hidden" onChange={onPickEncrypted} />
             </label>
-            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer" title="Import a CSV exported from another gym app">
+            <label className="btn btn-secondary min-h-11 rounded-lg px-4 cursor-pointer" role="button" tabIndex={0} onKeyDown={openFilePickerWithKeyboard} title="Import a CSV exported from another gym app">
               Import from other apps (CSV)
               <input type="file" accept=".csv,text/csv,text/plain" className="hidden" onChange={onPickAppCsv} />
             </label>
@@ -751,7 +761,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               </p>
             </div>
           )}
-          <Suspense fallback={null}><StorageDiagnostics setMsg={setMsg} /></Suspense>
+          <Suspense fallback={null}><StorageDiagnostics setMsg={setMsg} historyCount={(store.history || []).length} /></Suspense>
         </section>
       </div>
 
@@ -871,10 +881,10 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           <details className="rounded-lg bg-surface2 px-3 py-2">
             <summary className="text-sm font-semibold cursor-pointer">Privacy, ownership & disclaimers</summary>
             <div className="text-xs text-ink3 mt-2 space-y-2">
-              <p><span className="font-semibold text-ink">Data ownership.</span> Everything Arise stores is yours: it lives on your device, exports are plain files, and deleting the data removes it from this device. There is no server copy and no account — but files you already shared (backups, study exports) are copies outside the app that deleting here cannot reach.</p>
-              <p><span className="font-semibold text-ink">Not medical advice.</span> Arise is a training-log tool with heuristic recommendations. It does not diagnose, treat or prevent any condition. Consult a qualified health professional before starting or changing an exercise program, especially with pre-existing conditions, injuries or during pregnancy.</p>
-              <p><span className="font-semibold text-ink">High-intensity caution.</span> Aggressive progression policies and proximity-to-failure targets raise injury risk when misapplied. Treat every recommendation as a suggestion — reduce load or stop entirely if you feel sharp pain, dizziness or unusual discomfort.</p>
-              <p><span className="font-semibold text-ink">Privacy policy (short form).</span> Arise is local-first: data stays on this device unless you export it or explicitly enable a sharing integration. Telemetry is opt-in and device-local. No third-party trackers, ads or analytics are included. Crash logs (opt-in) stay local, are capped at 50 and are excluded from exports.</p>
+              <p><span className="font-semibold text-ink">Data ownership.</span> Your data lives in this browser profile and exports are plain files. Arise has no account or hosted training-data database. Deleting here cannot reach copies you already exported or synced.</p>
+              <p><span className="font-semibold text-ink">Not medical advice.</span> Arise does not diagnose, treat or prevent conditions. Consult a qualified health professional before changing exercise, especially with conditions, injuries or pregnancy.</p>
+              <p><span className="font-semibold text-ink">High-intensity caution.</span> Progression and proximity-to-failure targets can raise injury risk. Treat suggestions as optional; reduce load or stop for sharp pain, dizziness or unusual discomfort.</p>
+              <p><span className="font-semibold text-ink">Privacy policy (short form).</span> Training data stays here unless you export, sync or opt in. Public illustration frames use bryllim.github.io without training fields. Telemetry is opt-in and local. Crash logs are opt-in, local, capped at 50 and excluded from exports. No third-party analytics or ads.</p>
             </div>
           </details>
         </section>
@@ -892,27 +902,27 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           <details className="rounded-lg bg-surface2 px-3 py-2">
             <summary className="text-sm font-semibold cursor-pointer">Accessibility statement</summary>
             <div className="text-xs text-ink2 mt-2 space-y-2">
-              <p>Arise aims to conform to <strong>WCAG 2.1 AA</strong>. What that means in the app today:</p>
+              <p>Arise uses <strong>WCAG 2.2 AA</strong> as a working target, not a certified conformance claim.</p>
               <ul className="list-disc pl-4 space-y-1">
-                <li><strong>Keyboard</strong> — every control is reachable by Tab; modal dialogs (sessions, onboarding, template builder) trap Tab inside and restore focus to the opener on close; a visible focus ring is shown for keyboard input only.</li>
-                <li><strong>Screen readers</strong> — controls carry programmatic labels; status changes (rest minute marks, rest completion, guided step changes, set progress) go through one throttled, deduplicated polite live region so the countdown never spams; the e1RM chart ships a text summary plus a full data table.</li>
-                <li><strong>Motion</strong> — Reduce motion (in-app or your OS setting) disables animations and smooth scrolling. Voice coach and screen-reader announcements never fight: TTS-spoken text is excluded from the live region.</li>
-                <li><strong>Vision</strong> — Large-text mode scales type; high-contrast mode strengthens ink/lines; the layout survives Windows High Contrast (forced-colors). Status is never color alone — chips carry text or icons; gestures (swipe to complete/fail, long-press) all have button equivalents.</li>
-                <li><strong>Timing</strong> — rest timers are wall-clock based and pause-safe; nothing expires mid-interaction.</li>
+                <li><strong>Keyboard</strong> — audited controls are Tab reachable; dialogs trap and restore focus; keyboard focus is visible.</li>
+                <li><strong>Screen readers</strong> — controls have labels; status uses one throttled, deduplicated polite live region; the e1RM chart has a text summary and data table.</li>
+                <li><strong>Motion</strong> — Reduce motion (app or OS) limits animation and smooth scrolling. Arise cannot reliably detect VoiceOver or TalkBack. Voice-coach text stays out of the live region; real screen-reader behavior needs device testing.</li>
+                <li><strong>Vision</strong> — Large-text and high-contrast modes are available. Status uses text or icons as well as color; gestures have button equivalents. Windows High Contrast remains unchecked.</li>
+                <li><strong>Timing</strong> — rest timers use wall-clock time; background behavior varies by browser.</li>
               </ul>
-              <p>Known gaps: VoiceOver/TalkBack behaviour is verified by manual testing only (the checklist below), not automated; some third-party illustration labels are decorative. Report anything you hit via the feedback link — fixes land fast.</p>
+              <p>Known gaps: No completed VoiceOver or TalkBack pass is recorded. Automation checks structure, not speech. Some illustration labels are decorative.</p>
             </div>
           </details>
           <details className="rounded-lg bg-surface2 px-3 py-2">
             <summary className="text-sm font-semibold cursor-pointer">Test on a real phone (30-second checklist)</summary>
             <ol className="list-decimal pl-5 text-xs text-ink2 mt-2 space-y-1">
-              <li>Open this app on your phone (same Wi-Fi → use the dev URL, or deploy preview).</li>
-              <li>Install to home screen (Share → Add to Home Screen / Install). Verify standalone display, icon, splash.</li>
-              <li>Airplane mode → reload. Today + Exercises + last schedule should render from cache; saving a session queues locally.</li>
-              <li>Log a session with varied loads — check Progress attributes and PRs update immediately and persist after reload.</li>
-              <li>Export → airplane off → import on a second device (Merge) → verify history appears (conflict resolution is last-write-wins per session).</li>
-              <li>Keyboard-only: Tab through Today → Train → Exercises; focus ring visible, no trap, landmarks announced.</li>
-              <li>VoiceOver/TalkBack: headers, session rows, and form fields read with labels and live regions.</li>
+              <li>Open the app on your phone (same Wi-Fi dev URL or deploy preview).</li>
+              <li>Install to the home screen. Record standalone display, icon and splash.</li>
+              <li>Airplane mode → reload. Record cached tabs and whether saving persists locally.</li>
+              <li>Log a session. Check Progress updates and persistence after reload.</li>
+              <li>Export, then import (Merge) on a second device. Record history and conflict behavior.</li>
+              <li>Keyboard-only: Tab through Today → Train → Exercises; record focus and traps.</li>
+              <li>With VoiceOver/TalkBack, record headers, fields and live-region announcements; do not assume a pass.</li>
             </ol>
           </details>
           <details className="rounded-lg bg-surface2 px-3 py-2">
@@ -920,12 +930,10 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <p className="text-xs text-ink3 mt-2">A training log and coach: scheduled programs, honest load tracking, and progress derived from what you actually log — with the reasoning shown. <span className="font-semibold text-ink">No nutrition system</span> — that would recreate Forq and dilute the training proposition.</p>
           </details>
           <details className="rounded-lg bg-surface2 px-3 py-2">
-            <summary className="text-sm font-semibold cursor-pointer">Legal & disclaimers</summary>
+            <summary className="text-sm font-semibold cursor-pointer">Terms, privacy & licenses</summary>
             <div className="text-xs text-ink2 mt-2 space-y-2">
-              <p><span className="font-semibold text-ink">Not medical advice.</span> Arise is not a medical device and does not diagnose, treat, or predict anything about your health. Suggestions are arithmetic over your own logs. Consult a qualified health professional before starting or changing an exercise program.</p>
-              <p><span className="font-semibold text-ink">Train at your own risk.</span> High-intensity suggestions raise injury risk when misapplied — reduce load or stop if you feel sharp pain, dizziness or unusual discomfort.</p>
-              <p><span className="font-semibold text-ink">Your data is yours.</span> It lives in this browser on this device; Arise claims no license over it and cannot read it. Export or erase it any time from More → Data. Full statements: <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms</a> · <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/PRIVACY_POLICY.md" target="_blank" rel="noreferrer">Privacy policy</a> · <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/DISCLAIMERS.md" target="_blank" rel="noreferrer">Disclaimers</a>.</p>
-              <p><span className="font-semibold text-ink">License.</span> Code: MIT. Exercise illustrations: CC BY-SA 4.0 (attributed per illustration).</p>
+              <p>Full statements: <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/TERMS.md" target="_blank" rel="noreferrer">Terms</a> · <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/PRIVACY_POLICY.md" target="_blank" rel="noreferrer">Privacy policy</a> · <a className="underline" href="https://github.com/henrygoldsmith07-wq/arise/blob/main/docs/DISCLAIMERS.md" target="_blank" rel="noreferrer">Disclaimers</a>.</p>
+              <p><span className="font-semibold text-ink">License.</span> Code: MIT. Illustrations: Bryl Lim / Everkinetic, CC BY-SA 4.0. Arise adaptations and the light-theme filter are noted on the landing page.</p>
             </div>
           </details>
         </section>

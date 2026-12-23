@@ -1,4 +1,4 @@
-// domain.js — the canonical domain model: Zod schemas, branded IDs,
+// domain.js — the canonical domain model: local runtime schemas, branded IDs,
 // provenance/source tags, soft-delete and tombstones.
 //
 // Every entity the app persists (sessions, blocks, sets, programmes,

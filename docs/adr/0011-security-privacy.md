@@ -1,6 +1,12 @@
 # ADR 0011 — Security & privacy: CSP allowlist, hostile-import hardening, and consent granularity
 
-Date: 2026-09-04 · Status: accepted
+Date: 2026-09-04 · Status: accepted, partly superseded on 2026-12-18
+
+> Current implementation note: this ADR preserves the original decision record.
+> The retired vendor endpoint and hand-maintained CSP copies are no longer
+> current. See `docs/NETWORK_BOUNDARY.md` and `scripts/gen-csp.cjs` for the
+> actual default request gate, loopback allowances and integration host. The
+> Referrer-Policy header in `vercel.json` is proven for Vercel only.
 
 ## Context
 

@@ -14,16 +14,15 @@ let getHapticsPref = () => true;
 
 export function resetHapticsForTests(){ getHapticsPref = () => true; cachedPref = null; }
 
-/** Named patterns (ms or [ms, pause, ms…]) — durations are guesses refined on real devices. */
+/** Named patterns (ms or [ms, pause, ms…]) — starting guesses, not device-verified feel. */
 export const HAPTIC_PATTERNS = Object.freeze({
-  tap: 15,               // button feedback, nav taps — barely there, just confirmation
-  setComplete: 45,       // a set is logged
-  restComplete: 180,     // rest finished — must cut through a pocket
+  tap: 15,               // a long-press is recognised
+  setComplete: 45,       // a set is marked complete in the local workout draft
+  restComplete: 180,     // standard rest finished — must cut through a pocket
   failedSet: [80, 40, 80],   // marked failed/skipped — distinct double-pulse
-  guidedStep: 30,        // guided mode advances to next step
-  guidedFinish: [140, 60, 140], // guided workout finished — celebratory
+  guidedStep: 30,        // guided rest countdown tick
+  guidedRestComplete: [140, 60, 140], // guided rest finished — distinct double-pulse
   swipe: 20,             // swipe gesture crossed the threshold
-  warning: [60, 50, 60, 50, 120], // destructive/danger confirmation
 });
 
 export function hapticSupported(){
@@ -54,9 +53,8 @@ export function patternForEvent(event){
     'rest-complete': 'restComplete',
     'set-failed': 'failedSet',
     'guided-step': 'guidedStep',
-    'guided-finish': 'guidedFinish',
+    'guided-rest-complete': 'guidedRestComplete',
     'swipe-threshold': 'swipe',
-    'danger-confirm': 'warning',
     'button-tap': 'tap',
   };
   return map[event] || 'tap';

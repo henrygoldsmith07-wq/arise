@@ -1,12 +1,15 @@
 # Screenshot gallery
 
-Captured from the real app by `npm run screenshots` (Playwright drives
-onboarding, a scheduled program and a logged session; the data is the
-synthetic fixture the script creates). Re-run after meaningful UI changes.
+Captured from the real production app by `npm run screenshots` (Playwright drives
+onboarding, clears the auto-started plan, restarts it and logs a session; the data
+is the synthetic fixture the script creates). Identical PNG buffers are written to
+`docs/screenshots/` and `public/screenshots/` only after every frame passes.
+Visible alerts and duplicate frames fail the capture before either gallery is written.
+Re-run after meaningful UI changes.
 
-## Today — the session for today
+## Today — no program scheduled
 
-![Today — the session for today](./today.png)
+![Today — no program scheduled](./today.png)
 
 ## Train — programs and templates
 

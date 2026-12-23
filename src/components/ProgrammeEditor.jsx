@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useDialogA11y } from '../lib/a11y.js';
 import { useDialogs } from './Dialog.jsx';
+import JargonHelp from './JargonHelp.jsx';
 import { saveEditsAsTemplate } from '../services/programmeService.js';
 import { encodeShareCode } from '../lib/shareCodes.js';
 import {
@@ -223,7 +224,7 @@ export default function ProgrammeEditor({ store, setStore, availableEquipment = 
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm">{block.name}</p>
                         <p className="text-[11px] text-ink3 tabular-nums">{block.sets} × {block.reps} · rest {formatRestShort(rest)} · {block.muscle}</p>
-                        {partner != null && <p className="text-[11px] font-bold text-ink2" data-testid="programme-superset">Superset {i < partner ? 'A' : 'B'} · with {day.blocks[partner].name}</p>}
+                        {partner != null && <p className="text-[11px] font-bold text-ink2" data-testid="programme-superset">Superset {i < partner ? 'A' : 'B'}<JargonHelp term="superset" /> · with {day.blocks[partner].name}</p>}
                       </div>
                       {block.edited && <span className={EDITED}>Edited</span>}
                     </div>
