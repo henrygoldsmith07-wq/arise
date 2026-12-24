@@ -374,6 +374,8 @@ them before opening a PR.
 | 6 | `TrainView.jsx` current programme | completion % in a pill | plain tabular text |
 | 6 | `ExerciseBrowser.jsx` rows | every tag as a pill | plain "compound · push" text |
 | 3 | `SessionRunner.jsx` → `ExerciseHistorySheet` | modal sheet opened inside the session dialog | inline panel inside the block (`inline` prop) |
+| 3 | `SessionRunner.jsx`, `GuidedRunner.jsx` discard confirmation | `WorkoutDiscardDialog` (`alertdialog`) opened inside the session dialog | inline `RunnerConfirmBar` in the runner footer |
+| 3 | `GuidedRunner.jsx` save-unfinished confirmation | `ConfirmDialog` "Save with unfinished sets?" opened inside the guided dialog | inline `RunnerConfirmBar` in the runner footer |
 | 10 | `MoreView.jsx` sync settings fallback | text "Loading sync settings…" | same `animate-pulse` skeleton blocks as `TabFallback` |
 
 Checked and already compliant: no nested modals in page-level sheets
@@ -384,9 +386,11 @@ fonts (no webfont swap); `ToggleRow` and `ExerciseBrowser` rows are full-row
 labels/buttons; `TabFallback` is the single tab skeleton; no exclamation
 marks or marketing verbs in UI copy.
 
-Remaining rule 3 work (next round): the runner's discard and save-unfinished
-confirmations (`WorkoutDiscardDialog` in `SessionRunner.jsx` and
-`GuidedRunner.jsx`, `ConfirmDialog` "Save with unfinished sets?" in
-`GuidedRunner.jsx`) are still modal dialogs opened from the full-screen
-session dialog. Convert them to inline confirmation bars in the runner
-footer and update the e2e specs that assert `alertdialog`.
+Rule 3 follow-up (2026-12-24, Round 11): the runner's discard and
+save-unfinished confirmations (`WorkoutDiscardDialog` in `SessionRunner.jsx`
+and `GuidedRunner.jsx`, `ConfirmDialog` "Save with unfinished sets?" in
+`GuidedRunner.jsx`) were the last nested modals. They are now one inline
+`RunnerConfirmBar` (`role="group"`) in the runner footer: the safe action
+gets focus on open, Escape cancels the bar before the runner, and focus
+returns to the opener or the footer control that replaced it. No modal is
+opened from inside another modal anywhere in the app.

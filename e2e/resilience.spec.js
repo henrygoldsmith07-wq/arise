@@ -126,11 +126,17 @@ test.describe('active workout resilience', () => {
     const doneButtons = runner.getByRole('button', { name: 'Done' });
     if (await doneButtons.count()) await doneButtons.first().click();
     await runner.getByRole('button', { name: 'Cancel' }).click();
-    const confirm = page.getByRole('alertdialog');
+    // Unslop rule 3: the runner is already a dialog, so the confirmation is
+    // an inline bar in the footer — never a nested alertdialog.
+    const confirm = runner.getByRole('group', { name: 'Discard this workout?' });
     await expect(confirm).toBeVisible();
     await expect(confirm.getByText(/Discarding cannot be undone/)).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(confirm.getByRole('button', { name: 'Keep editing' })).toBeFocused();
     await confirm.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(confirm).toBeHidden();
     await expect(page.getByRole('dialog', { name: /Session —/ })).toBeVisible();
+    await expect(runner.getByRole('button', { name: 'Cancel' })).toBeFocused();
   });
 });
 

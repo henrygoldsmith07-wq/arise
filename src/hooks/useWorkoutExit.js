@@ -7,7 +7,8 @@
 //     destroyed — Cancel, ✕ and Escape all funnel through the same guard;
 //   - confirming calls the caller's already-confirmed onCancel exactly once.
 //
-// The dialog itself is presentation (WorkoutDiscardDialog); this hook owns the
+// The confirmation bar itself is presentation (RunnerConfirmBar, rendered
+// inline in the runner footer — rule 3: never nest modals); this hook owns the
 // decision of WHEN to show it. Durable discard, telemetry and cross-tab
 // guarantees live in App's already-confirmed discard operation.
 

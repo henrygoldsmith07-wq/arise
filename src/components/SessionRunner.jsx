@@ -24,7 +24,7 @@ import SessionSummary from './session/SessionSummary.jsx';
 import { getDayNote } from '../lib/dayNotes.js';
 import { RestDock } from './session/RestDock.jsx';
 import ExerciseIllustration from './ExerciseIllustration.jsx';
-import WorkoutDiscardDialog from './WorkoutDiscardDialog.jsx';
+import RunnerConfirmBar from './RunnerConfirmBar.jsx';
 import { runnerHasLoggedWork, useWorkoutExit } from '../hooks/useWorkoutExit.js';
 import { useRestTimer } from '../hooks/useRestTimer.js';
 import { confidenceLanguage } from '../lib/performance.js';
@@ -159,6 +159,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   const [keypadOpen,setKeypadOpen]=useState(null);
   const announcedRestRef=useRef(null);
   const { rootRef, closeRef, trapTab } = useDialogA11y();
+  const cancelBtnRef = useRef(null);
   const startedAtRef=useRef(draft?.startedAt || new Date().toISOString());
   const lastSetAtRef=useRef(draft?.lastSetAt || startedAtRef.current);
   const shownRecommendationRef=useRef(new Set());
@@ -1150,24 +1151,29 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             />
           )}
           {saveBlocker && <p className="text-xs text-review bg-reviewsoft border border-review/30 rounded-lg px-3 py-2">{saveBlocker}</p>}
-          <div className="flex gap-2">
-            {/* Exit is one shared contract across Standard and Guided: any
-                logged work asks exactly once (the in-app alertdialog below),
-                and confirming runs the already-confirmed discard in App. */}
-            <button onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
-            <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
-          </div>
+          {/* Exit is one shared contract across Standard and Guided: any
+              logged work asks exactly once in the inline bar below (rule 3:
+              the runner is already a dialog, so no second modal), and
+              confirming runs the already-confirmed discard in App. */}
+          {discardConfirmOpen ? (
+            <RunnerConfirmBar
+              title="Discard this workout?"
+              description={`${completedSets}/${totalSets} sets logged. Discarding cannot be undone.`}
+              confirmLabel="Discard"
+              cancelLabel="Keep editing"
+              destructive
+              fallbackFocusRef={cancelBtnRef}
+              onConfirm={confirmDiscard}
+              onCancel={keepEditing}
+            />
+          ) : (
+            <div className="flex gap-2">
+              <button ref={cancelBtnRef} onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
+              <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
+            </div>
+          )}
         </div>
       </div>
-
-      {discardConfirmOpen && (
-        <WorkoutDiscardDialog
-          completedSets={completedSets}
-          totalSets={totalSets}
-          onKeepEditing={keepEditing}
-          onDiscard={confirmDiscard}
-        />
-      )}
     </div>
   );
 }
