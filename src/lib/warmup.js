@@ -29,7 +29,9 @@ export function warmupSets({ exerciseId, targetLoad, targetReps, lastSets }){
 }
 
 function snapWarmup(v){
-  if(v<20) return Math.round(v/1);
+  // Round warm-up loads down: rounding up can land on the working load itself
+  // on light targets (1–3 kg), prescribing a "warm-up" at the target weight.
+  if(v<20) return Math.floor(v/1);
   if(v<60) return Math.round(v/2.5)*2.5;
   return Math.round(v/5)*5;
 }

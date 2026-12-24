@@ -179,6 +179,24 @@ describe("analytics + generator + sync + migrations", ()=>{
     assert.ok(dur>=5);
     assert.ok(supersetScore('push-up','band-row', EXERCISE_BY_ID) > 0.5);
   });
+  it("warm-up ramp stays below the working load on light targets", ()=>{
+    for(const targetLoad of [0.5, 0.8, 0.9, 1, 2, 3, 4, 5, 10, 60]){
+      const w = warmupSets({ exerciseId:'front-raise', targetLoad, targetReps:'12', lastSets:null });
+      assert.ok(w.every(s => Number(s.weightKg) < targetLoad), `target ${targetLoad}: ${JSON.stringify(w)}`);
+    }
+    assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:1, targetReps:'12', lastSets:null }), []);
+    assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:2, targetReps:'12', lastSets:null }).map(s=>s.weightKg), ['1']);
+    assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:3, targetReps:'12', lastSets:null }).map(s=>s.weightKg), ['1','2']);
+    assert.deepEqual(warmupSets({ exerciseId:'bench-press-barbell', targetLoad:60, targetReps:'5', lastSets:null }).map(s=>s.weightKg), ['30','42.5','50']);
+    const reminder = warmupSets({ exerciseId:'bench-press-barbell', targetLoad:60, targetReps:'5', lastSets:[{weightKg:'70'}] });
+    assert.equal(reminder[reminder.length-1].note, 'Work sets at 60kg');
+    const history = [{ id:'h1', dateISO:'2026-12-20', blocks:[{ exerciseId:'front-raise', sets:[{reps:'12', weightKg:'2', rpe:'8'}] }] }];
+    const s = generateSession({ goal:'general', availableEquipment:['dumbbells'], history, length:1, includeWarmup:true });
+    const b = s.blocks.find(x => x.exerciseId === 'front-raise');
+    assert.ok(b, 'front-raise block generated');
+    assert.ok(b.warmups.length >= 1);
+    assert.ok(b.warmups.every(w => Number(w.weightKg) < 3), JSON.stringify(b.warmups));
+  });
   it("runMigrations adds syncEnabled, activeWorkout and bumps to current schema", ()=>{ const m=runMigrations({ version:1, onboarding:null, history:[], preferences:{ units:"kg", theme:null }}); assert.equal(m.version,STORE_SCHEMA_VERSION); assert.equal(m.preferences.syncEnabled,false); assert.equal(m.activeWorkout,null); assert.deepEqual(m.eventHistory,[]); assert.equal(m.preferences.healthSummaryEnabled,false); });
   it("prsHitBySession respects ROM guard", ()=>{
     const prior=[{dateISO:'2026-01-01', note:'', blocks:[{exerciseId:'bench-press-dumbbell', sets:[{reps:'8',weightKg:'20'}]}]}];
