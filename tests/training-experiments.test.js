@@ -7,6 +7,7 @@ import {
   createExperiment,
   evaluateExperiment,
   experimentDaysRemaining,
+  experimentAddDays,
   experimentObservations,
   mergeExperiments,
   newExperimentId,
@@ -143,6 +144,23 @@ describe('experiment evaluation + conclusion', () => {
     const left = experimentDaysRemaining(exp, '2026-01-10');
     assert.ok(left > 0);
     assert.equal(experimentDaysRemaining(exp, '2027-01-01'), 0);
+  });
+
+  it('adds days on the calendar across a DST fall-back', () => {
+    const realParse = Date.parse;
+    Date.parse = (value) => {
+      const s = String(value);
+      if (s === '2026-10-24T00:00:00' || s === '2026-10-25T00:00:00') return realParse('2026-10-23T23:00:00Z');
+      return realParse(value);
+    };
+    try {
+      assert.equal(experimentAddDays('2026-10-24', 2), '2026-10-26');
+      assert.equal(experimentAddDays('2026-10-25', 1), '2026-10-26');
+      const exp = createExperiment({ name: 'X', metric: 'strength', exerciseId: 'bench-press-dumbbell', baselineDays: 7, interventionDays: 7 }, [], { createdAtISO: '2026-10-24' });
+      assert.equal(exp.expectedEndISO, '2026-11-07');
+    } finally {
+      Date.parse = realParse;
+    }
   });
 });
 
