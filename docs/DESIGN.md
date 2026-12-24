@@ -321,3 +321,72 @@ specific survives a swap).
   full history. Weekday labels and underlines supplement colour. Below
   seven 44px targets, show a wrapping list of trained dates. No animations,
   scheduling changes, sharing or new storage.
+
+## UI unslop rules (2026-12-24)
+
+Source: @gkurttech, "How to unslop your UI, part 1 — 10 things that make an
+interface look AI-generated, and how to fix each one"
+(https://x.com/gkurttech/status/2136014514784989589). Henry: "Do all of this."
+Every Arise screen follows these ten rules; a round that touches UI checks
+them before opening a PR.
+
+1. **No colored left borders.** No coloured accent bar on the left of a card,
+   list row, callout or alert. Use spacing, weight, a neutral border or a
+   plain background.
+2. **Delete extra text.** Cut every word that does not help the user act or
+   understand: helper sentences that repeat the label, eyebrows, subtitles
+   under headings, "please note", filler.
+3. **Never nest modals.** A dialog opened from inside a dialog is a slop
+   tell. Use one layer: inline expansion, a popover, a separate page or a
+   sheet.
+4. **Write plain copy.** Short, concrete, human words. No jargon, no
+   marketing voice ("seamlessly", "effortlessly", "unlock", "supercharge"),
+   no exclamation marks. Say what the thing does and what happens next.
+5. **Critique it, then delete more.** After the first pass, review the screen
+   like a picky designer and remove what does not earn its place.
+6. **Badges are for exceptions.** Status pills, chips and badges only for the
+   unusual state (deload, PR, customised). Normal states are plain text.
+7. **No layout shift.** Reserve space for images, fonts, async data and
+   banners (fixed aspect boxes, skeletons with the final size).
+8. **Make the full row clickable.** A list row is one target — the whole row
+   is the link or button with hover/focus state, not a small "View" button
+   repeated on the right.
+9. **Study real apps.** Copy the patterns of real, well-made products in the
+   niche (Linear, Stripe, Notion, Vercel, Apple) — spacing, type scale,
+   table density, empty states — instead of inventing a look.
+10. **Use one skeleton.** One loading skeleton style across the app (same
+    shape language, same shimmer or none, same radius), matching the real
+    content's layout.
+
+### Audit (2026-12-24) — violations found and fixed
+
+| Rule | Where | Before | After |
+| --- | --- | --- | --- |
+| 1 | `ProgrammeEditor.jsx` superset partner row | `border-ink border-l-4` coloured left bar | neutral `border-ink` full border |
+| 2 | `AppShell.jsx` header | "Training, levelled up." tagline on every screen | removed |
+| 2 | `TrainView.jsx` heading | subtitle "Start with the programme picked for you — …" | removed |
+| 2 | `MoreView.jsx` heading | subtitle "Everything else — settings grouped by …" | removed |
+| 2 | `MoreView.jsx` Gym mode | helper paragraph repeating the toggles | removed |
+| 2 | `ProgressView.jsx` heading | "Derived from logged history, not from what you planned to do." | removed (training-age line stays) |
+| 2, 4 | `EvidenceDashboard.jsx` gated copy | "Metrics unlock at 3 resolved decisions — … don't trust it yet" | "Metrics appear after 3 resolved decisions. Each proportion shows its 95% confidence interval." |
+| 4 | `MoreView.jsx` encrypted import prompt | "Unlock backup" / "sealed with a passphrase" | "Decrypt backup" / "encrypted with a passphrase" |
+| 6 | `TodayView.jsx` week phase | build week rendered as a pill like deload/recovery | build week plain text; deload/recovery keep the highlight |
+| 6 | `TrainView.jsx` current programme | completion % in a pill | plain tabular text |
+| 6 | `ExerciseBrowser.jsx` rows | every tag as a pill | plain "compound · push" text |
+| 3 | `SessionRunner.jsx` → `ExerciseHistorySheet` | modal sheet opened inside the session dialog | inline panel inside the block (`inline` prop) |
+| 10 | `MoreView.jsx` sync settings fallback | text "Loading sync settings…" | same `animate-pulse` skeleton blocks as `TabFallback` |
+
+Checked and already compliant: no nested modals in page-level sheets
+(`HevyExportSheet`, `NotesHistorySheet`, `QuickWorkoutSheet`,
+`HistoryEditSheet`, `RecordsWall` open from tabs, not from dialogs);
+`ExerciseIllustration` sets width/height (no layout shift); fonts are system
+fonts (no webfont swap); `ToggleRow` and `ExerciseBrowser` rows are full-row
+labels/buttons; `TabFallback` is the single tab skeleton; no exclamation
+marks or marketing verbs in UI copy.
+
+Remaining rule 3 work (next round): the runner's discard and save-unfinished
+confirmations (`WorkoutDiscardDialog` in `SessionRunner.jsx` and
+`GuidedRunner.jsx`, `ConfirmDialog` "Save with unfinished sets?" in
+`GuidedRunner.jsx`) are still modal dialogs opened from the full-screen
+session dialog. Convert them to inline confirmation bars in the runner
+footer and update the e2e specs that assert `alertdialog`.

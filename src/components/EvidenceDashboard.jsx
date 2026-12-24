@@ -67,7 +67,7 @@ export default function EvidenceDashboard({ records = [], archivedCount = null }
       )}
 
       {gated ? (
-        <p className="text-[11px] text-ink3">Metrics unlock at 3 resolved decisions — every proportion here also shows its 95% confidence interval, so small samples read honestly (wide whisker = don't trust it yet).</p>
+        <p className="text-[11px] text-ink3">Metrics appear after 3 resolved decisions. Each proportion shows its 95% confidence interval.</p>
       ) : (
         <div className="space-y-2" role="table" aria-label="Recommendation outcome metrics">
           <Row label="Followed prescription" metric={dash.adherence.followed} />

@@ -85,7 +85,6 @@ export default function AppShell({ children, tab, setTab, storeVersion, theme = 
       <header className="sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b border-line bg-surface/90 backdrop-blur">
         <img src="/logo.svg" alt="" width={28} height={28} className="rounded-lg" aria-hidden="true" />
         <h1 className="font-extrabold tracking-tight">Arise</h1>
-        <span className="text-xs text-ink3 hidden sm:inline">Training, levelled up.</span>
         {onCycleTheme && (
           <button
             onClick={onCycleTheme}

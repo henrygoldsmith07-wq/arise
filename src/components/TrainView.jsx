@@ -284,7 +284,6 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
       {dialogs.node}
       <div>
         <h2 className="text-lg font-extrabold tracking-tight">Train</h2>
-        <p className="text-xs text-ink3">Start with the programme picked for you — or browse and build your own when you want more control.</p>
       </div>
 
       {/* ── Active programme first: never encourage replacing it ── */}
@@ -299,7 +298,7 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
               </p>
             </div>
             {customisedDays > 0 && <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border border-success/30 text-success" data-testid="programme-customised-badge">Customised</span>}
-            <span className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-full bg-surface2 text-ink2 border border-line tabular-nums">{adherence?.rate != null ? `${Math.round(adherence.rate * 100)}%` : 'active'}</span>
+            <span className="shrink-0 text-xs font-bold text-ink2 tabular-nums">{adherence?.rate != null ? `${Math.round(adherence.rate * 100)}%` : 'active'}</span>
           </div>
           <button onClick={()=> setEditorOpen(true)} className="btn btn-primary w-full min-h-11 rounded-lg text-sm" aria-haspopup="dialog">
             Edit programme{customisedDays ? ` · ${customisedDays} day${customisedDays === 1 ? '' : 's'} customised` : ''}
