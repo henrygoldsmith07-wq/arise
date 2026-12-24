@@ -218,7 +218,7 @@ export default function ProgrammeEditor({ store, setStore, availableEquipment = 
                 const nextFree = i < day.blocks.length - 1 && supersetPartner(day.blocks, i + 1) == null;
                 const rest = Number(block.restSec) || 0;
                 return (
-                  <li key={block.exerciseId} className={`rounded-lg border bg-surface p-2.5 space-y-2 ${partner != null ? 'border-ink border-l-4' : 'border-line'}`} data-testid="programme-exercise">
+                  <li key={block.exerciseId} className={`rounded-lg border bg-surface p-2.5 space-y-2 ${partner != null ? 'border-ink' : 'border-line'}`} data-testid="programme-exercise">
                     <div className="flex items-start gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm">{block.name}</p>

@@ -947,10 +947,10 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                   </p>
                   <p className="text-[11px]"><span className="font-bold text-ink">Goal:</span> {goalText}</p>
                   <Suspense fallback={null}><SetupNote exerciseId={b.exerciseId} name={ex?.name || b.exerciseId} gymPrefs={gymPrefs} history={history} onSave={onSetSetupNote} className="mt-1" /></Suspense>
-                  {prev && <button type="button" onClick={()=> setHistoryFor(bi)} className="min-h-11 text-xs font-bold px-3 rounded-full border border-line bg-surface2 self-start">History</button>}
+                  {prev && <button type="button" onClick={()=> setHistoryFor(historyFor === bi ? null : bi)} aria-expanded={historyFor === bi} className="min-h-11 text-xs font-bold px-3 rounded-full border border-line bg-surface2 self-start">History</button>}
                   {historyFor === bi && (
                     <Suspense fallback={null}>
-                      <ExerciseHistorySheet exerciseId={b.exerciseId} name={ex?.name || b.exerciseId} history={history} unit={unit} onClose={()=> setHistoryFor(null)} />
+                      <ExerciseHistorySheet exerciseId={b.exerciseId} name={ex?.name || b.exerciseId} history={history} unit={unit} onClose={()=> setHistoryFor(null)} inline />
                     </Suspense>
                   )}
                   {needsWorkingWeight({ block: b, history, recommendation, takesLoad: supportsWeighted }) && (

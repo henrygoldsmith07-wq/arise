@@ -242,8 +242,8 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
                 <span className="block text-sm font-bold break-words">{ex.name}</span>
                 <span className="block text-[11px] text-ink3">{ex.muscle} • {ex.level} • {ex.equipment.join(', ')}</span>
                 {!!ex.tags?.length && (
-                  <span className="flex flex-wrap gap-1 mt-1">
-                    {ex.tags.map(t=> <span key={t} className="text-[10px] font-bold px-1.5 py-0.5 rounded-full border border-line text-ink3 bg-surface2">{EXERCISE_TAGS.find(x=> x.id===t)?.label || t}</span>)}
+                  <span className="block text-[11px] text-ink3 mt-0.5">
+                    {ex.tags.map(t=> EXERCISE_TAGS.find(x=> x.id===t)?.label || t).join(' · ')}
                   </span>
                 )}
               </span>

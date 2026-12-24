@@ -137,10 +137,10 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
       const bytes = new Uint8Array(await file.arrayBuffer());
       const pass = await dialogs.prompt({
         title:`Passphrase for ${file.name}`,
-        description:'This file was sealed with a passphrase when it was exported.',
+        description:'This backup is encrypted with a passphrase.',
         fieldLabel:'Passphrase',
         inputType:'password',
-        confirmLabel:'Unlock backup',
+        confirmLabel:'Decrypt backup',
       });
       if(pass == null){ e.target.value = ''; return; }
       const payload = await decryptEncryptedFullBackup(bytes, pass);
@@ -403,7 +403,6 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
       {dialogs.node}
       <div>
         <h2 className="text-lg font-extrabold tracking-tight">More</h2>
-        <p className="text-xs text-ink3">Everything else — settings grouped by what you're here to do.</p>
       </div>
 
       <div role="search" className="relative">
@@ -484,7 +483,6 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
 
         <section id="sec-gym" className="rounded-xl border border-line bg-surface p-3 space-y-3">
           <h4 className="text-sm font-bold">Gym mode</h4>
-          <p className="text-xs text-ink3">Built for one-thumb logging between sets: focus mode, swipe gestures and a load keypad live inside every standard session (the 🏋️ button in the session header).</p>
 
           <ToggleRow
             label="Focus mode by default"
@@ -725,7 +723,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           ) : (
             <>
               <p className="text-xs text-ink3">Cross-device sync merges deterministically (newest session wins per id via savedAt; archived history travels too; deletions propagate via tombstones; active workout/schedule and Gym rest presets converge by recency). Either sync direction reaches the same result.</p>
-              <Suspense fallback={<p className="text-xs text-ink3">Loading sync settings…</p>}>
+              <Suspense fallback={<div className="animate-pulse space-y-2" role="status" aria-label="Loading sync settings"><div className="h-5 w-28 rounded bg-surface2" /><div className="h-16 rounded-xl bg-surface2" /></div>}>
                 <SyncPanel store={store} setStore={setStore} setMsg={setMsg} />
               </Suspense>
               {msg && <p role="status" className="text-xs bg-surface2 rounded-lg px-3 py-2">{msg}</p>}

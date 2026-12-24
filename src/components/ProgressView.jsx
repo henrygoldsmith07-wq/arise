@@ -341,9 +341,8 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
         <h2 className="text-lg font-extrabold tracking-tight">Progress</h2>
         <p className="text-xs text-ink3">
           {age.months != null
-            ? <>Training age <strong className="text-ink">{age.months} months</strong> ({age.phase}) — training since {age.started}. </>
-            : 'Your training age starts at the first logged session. '}
-          Derived from logged history, not from what you <em>planned</em> to do.
+            ? <>Training age <strong className="text-ink">{age.months} months</strong> ({age.phase}) — training since {age.started}.</>
+            : 'Your training age starts at the first logged session.'}
         </p>
       </div>
 

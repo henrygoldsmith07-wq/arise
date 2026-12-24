@@ -242,15 +242,15 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           {/* Deload as a first-class state: when the week's prescriptions are
               cuts, the whole week is named as one — no guessing from block
               reason strings. Build/recovery weeks are stated plainly too. */}
-          {weekPhase && (
-            <div className={`rounded-lg px-3 py-2 text-xs font-bold ${weekPhase.kind === 'deload' ? 'bg-reviewsoft text-review' : weekPhase.kind === 'recovery' ? 'bg-surface2 text-ink2' : 'bg-surface2 text-ink2'}`} role="status">
+          {weekPhase && (weekPhase.kind === 'build' ? (
+            <p className="text-xs text-ink3" role="status">Build week {weekPhase.week ?? ''} — full prescriptions</p>
+          ) : (
+            <div className={`rounded-lg px-3 py-2 text-xs font-bold ${weekPhase.kind === 'deload' ? 'bg-reviewsoft text-review' : 'bg-surface2 text-ink2'}`} role="status">
               {weekPhase.kind === 'deload'
                 ? `Deload week — planned volume reduction${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
-                : weekPhase.kind === 'recovery'
-                  ? `Recovery week — lighter prescriptions${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
-                  : `Build week ${weekPhase.week ?? ''} — full prescriptions`.trim()}
+                : `Recovery week — lighter prescriptions${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`}
             </div>
-          )}
+          ))}
 
           {/* ── Time budget (P2.5): state the time you have; the compression
               engine does the rest, with the reason shown before you start. ── */}
