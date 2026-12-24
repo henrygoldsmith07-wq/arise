@@ -162,4 +162,42 @@ test.describe('Full guided workout', () => {
     await page.getByRole('button', { name: 'Progress', exact: true }).click();
     await expect(page.getByText(/planned done|adherence/i).first()).toBeVisible({ timeout: 8_000 });
   });
+
+  test('save-unfinished confirmation is an inline bar, not a nested dialog', async ({ page }) => {
+    await completeOnboarding(page);
+    await dismissConsent(page);
+    await scheduleProgram(page);
+    await openOptions(page);
+    await page.getByRole('button', { name: 'Guided mode' }).click();
+    const runner = page.getByRole('dialog', { name: /Guided session/ });
+    await expect(runner).toBeVisible({ timeout: 8_000 });
+
+    // One completed step enables Save while the rest of the session is pending.
+    await runner.getByRole('button', { name: 'Done — next' }).click();
+    const skipRest = runner.getByRole('button', { name: 'Skip rest' });
+    if (await skipRest.isVisible().catch(() => false)) await skipRest.click();
+    const save = runner.getByRole('button', { name: 'Save session' });
+    await expect(save).toBeEnabled({ timeout: 5_000 });
+    await save.click();
+
+    // Unslop rule 3: inline bar in the footer, never a nested alertdialog.
+    const bar = runner.getByRole('group', { name: 'Save with unfinished sets?' });
+    await expect(bar).toBeVisible();
+    await expect(bar.getByText(/Unfinished sets are logged as skipped/)).toBeVisible();
+    await expect(page.getByRole('alertdialog')).toHaveCount(0);
+    await expect(bar.getByRole('button', { name: 'Keep going' })).toBeFocused();
+
+    // Escape cancels the bar only — the runner stays open and focus returns
+    // to the Save button that opened it.
+    await page.keyboard.press('Escape');
+    await expect(bar).toBeHidden();
+    await expect(runner).toBeVisible();
+    await expect(save).toBeFocused();
+
+    // Confirming saves and closes the runner.
+    await save.click();
+    await expect(bar).toBeVisible();
+    await bar.getByRole('button', { name: 'Save anyway' }).click();
+    await expect(runner).toBeHidden({ timeout: 8_000 });
+  });
 });

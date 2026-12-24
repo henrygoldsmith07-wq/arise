@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react';
 import { EXERCISE_BY_ID, takesExternalLoad, firstLoadHint } from '../lib/data.js';
 import {
   NOTE_PROMPTS,
@@ -24,8 +24,7 @@ import { haptic } from '../lib/haptics.js';
 import { announce, useDialogA11y } from '../lib/a11y.js';
 import { runnerHasLoggedWork, useWorkoutExit } from '../hooks/useWorkoutExit.js';
 import { useRestTimer } from '../hooks/useRestTimer.js';
-import WorkoutDiscardDialog from './WorkoutDiscardDialog.jsx';
-import { ConfirmDialog } from './Dialog.jsx';
+import RunnerConfirmBar from './RunnerConfirmBar.jsx';
 import { restPresetFor } from '../lib/gymMode.js';
 import { useWorkoutClock, useWorkoutDraftPersistence, useWorkoutWakeLock } from '../hooks/useWorkoutRuntime.js';
 import { predictSessionDuration, sessionPace } from '../lib/warmup.js';
@@ -67,6 +66,8 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   const markUserEdited = ()=>{ userEditedRef.current = true; };
   const spokenStepRef=useRef(null);
   const { rootRef, closeRef, trapTab } = useDialogA11y();
+  const cancelBtnRef = useRef(null);
+  const saveBtnRef = useRef(null);
   // Randomised field study: the SAME frozen arm assignment the standard
   // runner enforces (shared studyArmFor + treatmentRecommendation), so
   // treatment follows the exercise and participant, never the workout mode.
@@ -91,22 +92,29 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   },[]);
 
   // Exit is one shared contract with the Standard runner: ✕, Cancel and
-  // Escape all funnel through a single in-app confirmation whenever any step
-  // is logged — never a native dialog, never a silent destroy. Declared before
-  // the Escape effect below that drives it.
+  // Escape all funnel through a single inline confirmation whenever any step
+  // is logged — never a native dialog, never a nested modal, never a silent
+  // destroy. Declared before the Escape effect below that drives it.
   const { discardConfirmOpen, requestExit, keepEditing, confirmDiscard } = useWorkoutExit({
     hasLoggedWork: runnerHasLoggedWork(blocks, userEditedRef.current),
     onCancel,
   });
+  // Leaving the runner dismisses any pending save-unfinished bar first, so
+  // the discard bar is the only confirmation on screen.
+  const exitRunner = useCallback(()=>{
+    setSaveUnfinishedOpen(false);
+    requestExit();
+  }, [requestExit]);
   useEffect(()=>{
     const onKey = (e)=>{
       if(e.key!=='Escape') return;
       if(discardConfirmOpen){ keepEditing(); return; }
-      requestExit();
+      if(saveUnfinishedOpen){ setSaveUnfinishedOpen(false); return; }
+      exitRunner();
     };
     window.addEventListener('keydown', onKey);
     return ()=> window.removeEventListener('keydown', onKey);
-  }, [requestExit, discardConfirmOpen, keepEditing]);
+  }, [exitRunner, discardConfirmOpen, keepEditing, saveUnfinishedOpen]);
 
 
   useWorkoutWakeLock(wakeLock);
@@ -383,7 +391,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
 
       {/* Header: session identity + live elapsed timer + overall progress bar */}
       <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
-        <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close guided session">✕</button>
+        <button ref={closeRef} onClick={exitRunner} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close guided session">✕</button>
         <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Guided session</p>
           <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
@@ -525,35 +533,37 @@ export default function GuidedRunner({ session, history = [], availableEquipment
               voiceRate={voiceRate}
             />
           )}
-          <div className="flex gap-2">
-            <button onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
-            <button onClick={finish} disabled={!canFinish} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
-          </div>
+          {/* Rule 3: the runner is already a dialog, so both confirmations
+              render inline in the footer — never a second modal. */}
+          {discardConfirmOpen ? (
+            <RunnerConfirmBar
+              title="Discard this workout?"
+              description={`${progress.completed + progress.skipped}/${progress.total} sets logged. Discarding cannot be undone.`}
+              confirmLabel="Discard"
+              cancelLabel="Keep editing"
+              destructive
+              fallbackFocusRef={cancelBtnRef}
+              onConfirm={confirmDiscard}
+              onCancel={keepEditing}
+            />
+          ) : saveUnfinishedOpen ? (
+            <RunnerConfirmBar
+              title="Save with unfinished sets?"
+              description={`${progress.pending} set${progress.pending===1?'':'s'} not done yet. Unfinished sets are logged as skipped.`}
+              confirmLabel="Save anyway"
+              cancelLabel="Keep going"
+              fallbackFocusRef={saveBtnRef}
+              onConfirm={()=>{ setSaveUnfinishedOpen(false); commitFinish(); }}
+              onCancel={()=> setSaveUnfinishedOpen(false)}
+            />
+          ) : (
+            <div className="flex gap-2">
+              <button ref={cancelBtnRef} onClick={exitRunner} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
+              <button ref={saveBtnRef} onClick={finish} disabled={!canFinish} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
+            </div>
+          )}
         </div>
       </div>
-
-      {discardConfirmOpen && (
-        <WorkoutDiscardDialog
-          completedSets={progress.completed + progress.skipped}
-          totalSets={progress.total}
-          onKeepEditing={keepEditing}
-          onDiscard={confirmDiscard}
-        />
-      )}
-      {saveUnfinishedOpen && (
-        <ConfirmDialog
-          title="Save with unfinished sets?"
-          description={`${progress.pending} set${progress.pending===1?'':'s'} not done yet. Unfinished sets are logged as skipped.`}
-          confirmLabel="Save anyway"
-          cancelLabel="Keep going"
-          // Confirming saves and dismisses the whole runner, whose own dialog
-          // lifecycle restores focus — a restore to the now-gone Save button
-          // would be a second, competing focus move.
-          restoreFocus={false}
-          onConfirm={()=>{ setSaveUnfinishedOpen(false); commitFinish(); }}
-          onCancel={()=> setSaveUnfinishedOpen(false)}
-        />
-      )}
     </div>
   );
 }
