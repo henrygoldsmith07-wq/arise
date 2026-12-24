@@ -148,11 +148,9 @@ function presetQuestion(spec, metric){
 }
 
 function addDaysISO(iso, days){
-  const t = Date.parse(`${iso}T00:00:00`);
+  const t = Date.parse(`${iso}T00:00:00Z`);
   if(!Number.isFinite(t)) return iso;
-  const d = new Date(t + days * 86400000);
-  const pad = n => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+  return new Date(t + days * 86400000).toISOString().slice(0, 10);
 }
 
 function inRange(iso, startISO, endInclusiveISO){
