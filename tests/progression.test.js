@@ -180,13 +180,13 @@ describe("analytics + generator + sync + migrations", ()=>{
     assert.ok(supersetScore('push-up','band-row', EXERCISE_BY_ID) > 0.5);
   });
   it("warm-up ramp stays below the working load on light targets", ()=>{
-    for(const targetLoad of [1, 2, 3, 4, 5, 10, 60]){
+    for(const targetLoad of [0.5, 0.8, 0.9, 1, 2, 3, 4, 5, 10, 60]){
       const w = warmupSets({ exerciseId:'front-raise', targetLoad, targetReps:'12', lastSets:null });
       assert.ok(w.every(s => Number(s.weightKg) < targetLoad), `target ${targetLoad}: ${JSON.stringify(w)}`);
     }
     assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:1, targetReps:'12', lastSets:null }), []);
     assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:2, targetReps:'12', lastSets:null }).map(s=>s.weightKg), ['1']);
-    assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:3, targetReps:'12', lastSets:null }).map(s=>s.weightKg), ['2']);
+    assert.deepEqual(warmupSets({ exerciseId:'front-raise', targetLoad:3, targetReps:'12', lastSets:null }).map(s=>s.weightKg), ['1','2']);
     assert.deepEqual(warmupSets({ exerciseId:'bench-press-barbell', targetLoad:60, targetReps:'5', lastSets:null }).map(s=>s.weightKg), ['30','42.5','50']);
     const reminder = warmupSets({ exerciseId:'bench-press-barbell', targetLoad:60, targetReps:'5', lastSets:[{weightKg:'70'}] });
     assert.equal(reminder[reminder.length-1].note, 'Work sets at 60kg');
