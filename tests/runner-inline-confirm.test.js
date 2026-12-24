@@ -47,5 +47,6 @@ describe('runner confirmations stay inline (unslop rule 3)', () => {
     assert.ok(!bar.includes('alertdialog'), 'bar is not a dialog');
     assert.ok(bar.includes('cancelRef.current'), 'bar focuses the safe action on open');
     assert.ok(bar.includes('fallbackFocusRef'), 'focus returns to the footer control when the opener unmounts');
+    assert.ok(bar.includes('confirmedRef'), 'confirming skips the focus restore (the runner lifecycle owns it)');
   });
 });

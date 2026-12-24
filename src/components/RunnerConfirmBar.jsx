@@ -25,6 +25,7 @@ export default function RunnerConfirmBar({
 }){
   const cancelRef = useRef(null);
   const openerRef = useRef(null);
+  const confirmedRef = useRef(false);
   const idsRef = useRef(null);
   if(!idsRef.current) idsRef.current = { titleId: `runner-confirm-title-${++barSeq}`, descriptionId: `runner-confirm-desc-${barSeq}` };
   useEffect(()=>{
@@ -34,6 +35,10 @@ export default function RunnerConfirmBar({
       try{ target.focus({ preventScroll: true }); }catch{ target.focus(); }
     }
     return ()=>{
+      // Confirming dismisses the whole runner, whose own dialog lifecycle
+      // restores focus — a restore to the footer control would be a second,
+      // competing focus move (and an extra focusin on the way out).
+      if(confirmedRef.current) return;
       const opener = openerRef.current;
       const fallback = fallbackFocusRef?.current;
       const el = (opener && opener !== document.body && opener !== document.documentElement && opener.isConnected)
@@ -56,7 +61,7 @@ export default function RunnerConfirmBar({
       <p id={idsRef.current.descriptionId} className="text-xs text-ink3">{description}</p>
       <div className="flex gap-2">
         <button ref={cancelRef} onClick={onCancel} className="btn btn-primary flex-1 min-h-11 rounded-lg">{cancelLabel}</button>
-        <button onClick={onConfirm} className={`btn btn-secondary flex-1 min-h-11 rounded-lg ${destructive ? 'text-danger' : ''}`}>{confirmLabel}</button>
+        <button onClick={()=>{ confirmedRef.current = true; onConfirm(); }} className={`btn btn-secondary flex-1 min-h-11 rounded-lg ${destructive ? 'text-danger' : ''}`}>{confirmLabel}</button>
       </div>
     </div>
   );
