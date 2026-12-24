@@ -103,6 +103,33 @@ describe('liftGoals — projection', () => {
     assert.equal(goalHitOn([sess('2026-09-10', 65, 8)], LAT, goal), null);
   });
 
+  it('starts the goal on the local creation day, not the UTC day', () => {
+    // Created at 00:30 BST on 2 June (23:30 UTC on 1 June).
+    const { patch } = setLiftGoal(null, LAT, { kg: 60, reps: 8 }, '2026-06-01T23:30:00.000Z', '2026-06-02');
+    const goal = getLiftGoal(patch, LAT);
+    assert.equal(goal.startDateISO, '2026-06-02');
+    assert.equal(goalHitOn([sess('2026-06-01', 65, 8)], LAT, goal), null, 'a session the day before the goal was created is not a hit');
+    assert.equal(goalHitOn([sess('2026-06-02', 65, 8)], LAT, goal), '2026-06-02');
+  });
+
+  it('counts a same-evening session when the UTC date is already tomorrow', () => {
+    // Created at 20:00 EDT on 1 June (00:00 UTC on 2 June).
+    const { patch } = setLiftGoal(null, LAT, { kg: 60, reps: 8 }, '2026-06-02T00:00:00.000Z', '2026-06-01');
+    const goal = getLiftGoal(patch, LAT);
+    assert.equal(goal.startDateISO, '2026-06-01');
+    assert.equal(goalHitOn([sess('2026-06-01', 65, 8)], LAT, goal), '2026-06-01');
+    assert.equal(projectGoal([sess('2026-06-01', 65, 8)], LAT, goal, '2026-06-02').status, 'hit');
+  });
+
+  it('keeps an explicit start date through sanitising and falls back to createdAt for legacy goals', () => {
+    const kept = sanitizeGoal({ kg: 60, reps: 8, createdAt: '2026-06-01T23:30:00Z', updatedAt: T1, startDateISO: '2026-06-02' });
+    assert.equal(kept.startDateISO, '2026-06-02');
+    const legacy = sanitizeGoal({ kg: 60, reps: 8, createdAt: '2026-06-01T23:30:00Z', updatedAt: T1 });
+    assert.equal(legacy.startDateISO, '2026-06-01');
+    const junk = sanitizeGoal({ kg: 60, reps: 8, createdAt: '2026-06-01T23:30:00Z', updatedAt: T1, startDateISO: 'nope' });
+    assert.equal(junk.startDateISO, '2026-06-01');
+  });
+
   it('says no-data rather than guessing with too few sessions', () => {
     const goal = sanitizeGoal({ kg: 80, reps: 8, createdAt: '2026-09-01T00:00:00Z', updatedAt: T1 });
     const p = projectGoal([sess('2026-09-28', 55), sess('2026-09-30', 56)], LAT, goal, '2026-10-01');
