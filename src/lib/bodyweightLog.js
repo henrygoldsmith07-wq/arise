@@ -248,6 +248,7 @@ export function effectiveLoadKg(exerciseId, set, bodyKg) {
 function sessionBestE1rm(exerciseId, block, bodyKg) {
   let best = 0;
   for (const s of block?.sets || []) {
+    if (s?.failed || s?.skipped || s?.completed === false) continue;
     const reps = parseReps(s?.reps);
     if (!(reps > 0)) continue;
     const load = effectiveLoadKg(exerciseId, s, bodyKg);

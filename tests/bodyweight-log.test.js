@@ -243,6 +243,24 @@ describe("bodyweight log", () => {
     assert.equal(beforeDeleted[0].verdict, "new");
   });
 
+  it("ignores skipped and failed sets when finding the best e1RM", () => {
+    const l = log(["2026-10-20", 70]);
+    const history = [
+      sess("2026-10-20", "machine-row", [{ reps: "10", weightKg: "40", completed: true }]),
+      sess("2026-10-22", "machine-row", [{ reps: "8", weightKg: "80", completed: true }]),
+      sess("2026-10-24", "machine-row", [{ reps: "10", weightKg: "90", skipped: true, completed: false }]),
+      sess("2026-10-26", "machine-row", [{ reps: "3", weightKg: "120", failed: true, completed: true }]),
+    ];
+    const [row] = relativeStrength(history, l, "2026-10-28");
+    assert.equal(row.e1rmKg, 101.3);
+    assert.equal(row.ratio, 1.45);
+    assert.equal(row.sessions, 2);
+    assert.deepEqual(
+      relativeStrength([sess("2026-10-24", "machine-row", [{ reps: "10", weightKg: "90", skipped: true, completed: false }])], l, "2026-10-28"),
+      [],
+    );
+  });
+
   it("returns nothing without a log, orders by recent frequency", () => {
     const history = [
       sess("2026-10-25", "machine-row", [{ reps: "10", weightKg: "40" }]),
