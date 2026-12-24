@@ -79,6 +79,18 @@ describe('Hevy CSV export', () => {
     assert.equal(back.rows[0].sets[0].weightKg, 50);
   });
 
+  it('leaves out empty and skipped warm-up sets, keeping the completed ramp', () => {
+    const withWarmups = session('w', '2026-10-22', [{
+      exerciseId: 'lat-pulldown',
+      warmupSets: [{ reps: '', weightKg: '' }, { reps: '8', weightKg: '10', skipped: true }, { reps: '8', weightKg: '10' }],
+      sets: [set(10, 45)],
+    }]);
+    const out = buildHevyExport([withWarmups], { byId: EXERCISE_BY_ID });
+    assert.equal(out.sets, 2);
+    const recs = parseCsvRecords(out.csv);
+    assert.deepEqual(recs.slice(1).map(r => [r[8], r[9], r[10]]), [['warmup', '10', '8'], ['normal', '45', '10']]);
+  });
+
   it('marks failed sets and uses assisted counterweight for assisted lifts', () => {
     const out = buildHevyExport([session('f', '2026-10-21', [
       { exerciseId: 'lat-pulldown', sets: [set(6, 60, { failed: true })] },
