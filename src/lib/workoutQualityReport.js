@@ -170,6 +170,7 @@ function bestE1rm(session, exerciseId){
   for(const block of session.blocks || []){
     if(block.exerciseId !== exerciseId) continue;
     for(const set of block.sets || []){
+      if(!set || set.skipped || set.failed || set.completed === false) continue;
       const reps = Number(String(set.reps).match(/\d+/)?.[0] || set.reps) || 0;
       const weight = Number(set.weightKg) || 0;
       if(reps <= 0 || weight <= 0) continue;

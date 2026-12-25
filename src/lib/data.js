@@ -299,16 +299,18 @@ export function plannedVsCompleted(schedule, history){
     const actual = byId.get(s.id) || null;
     if(!actual) return { session: s, status: s.status, completed: false, delta: null };
     const plannedSets = s.blocks.reduce((a,b)=> a + (Number(b.sets)||0), 0);
-    const actualSets = (actual.blocks||[]).reduce((a,b)=> a + (b.sets||[]).length, 0);
+    const performedSets = (actual.blocks||[]).flatMap(b => (b.sets||[]).filter(set => set && !set.skipped && !set.failed && set.completed !== false));
+    const actualSets = performedSets.length;
     // Planned volume is only computable when the hint states an explicit load
     // ("20kg"). Parsing any digit out of prose ("leave 2 in tank") produced noise.
     const plannedVol = s.blocks.reduce((a,b)=>{
       const kg = Number(String(b.loadHint||'').match(/(\d+(?:\.\d+)?)\s*kg/i)?.[1]);
       const reps = Number(String(b.reps).match(/\d+/)?.[0]||0)||0;
-      return a + (Number.isFinite(kg) ? reps*kg : 0);
+      const sets = Number(b.sets) || 0;
+      return a + (Number.isFinite(kg) ? sets*reps*kg : 0);
     }, 0);
     const hasPlannedLoad = s.blocks.some(b=> /(\d+(?:\.\d+)?)\s*kg/i.test(String(b.loadHint||'')));
-    const actualVol = (actual.blocks||[]).reduce((a,b)=> a + b.sets.reduce((x,s)=> x + (Number(s.reps)||0)*(Number(s.weightKg)||0),0),0);
+    const actualVol = performedSets.reduce((x,s)=> x + (Number(s.reps)||0)*(Number(s.weightKg)||0), 0);
     return { session: s, status: 'done', completed: true, actual, delta: { sets: actualSets - plannedSets, volumeKg: hasPlannedLoad ? Math.round(actualVol - plannedVol) : null } };
   });
 }

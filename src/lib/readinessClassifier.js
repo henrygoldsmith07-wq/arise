@@ -79,6 +79,7 @@ function sessionPerformanceSeries(history){
   for(const session of ordered){
     let sum = 0, n = 0;
     for(const b of session.blocks || []) for(const s of b.sets || []){
+      if(!s || s.skipped || s.failed || s.completed === false) continue;
       const reps = Number(String(s.reps).match(/\d+/)?.[0] ?? s.reps) || 0;
       const weightKg = Number(s.weightKg) || 0;
       const v = reps > 0 ? weightKg * (1 + reps / 30) || reps : 0;
@@ -127,11 +128,25 @@ function adaptationResponseInput({ schedule, history, todayStr, config }){
 
 // Flattened set logs in history order — same shape the weekly review feeds the
 // legacy assessment. Used when a caller does not pass logs/recentRpes itself.
+// Only performed sets count as work: skipped, failed and unfinished rows are
+// not completed sets.
 function derivedSetLogs(history){
   const out = [];
   for(const h of history || []) for(const b of h.blocks || []) for(const s of b.sets || []){
+    if(!s || s.skipped || s.failed || s.completed === false) continue;
     const reps = Number(String(s.reps).match(/\d+/)?.[0] ?? s.reps) || 0;
     if(reps) out.push({ reps, weightKg: Number(s.weightKg) || 0, rpe: s.rpe ?? null });
+  }
+  return out;
+}
+
+// RPE is real effort on any attempted set — a failed set was still ground out;
+// skipped and unfinished sets were never performed.
+function derivedRecentRpes(history){
+  const out = [];
+  for(const h of history || []) for(const b of h.blocks || []) for(const s of b.sets || []){
+    if(!s || (!s.failed && (s.skipped || s.completed === false))) continue;
+    if(s.rpe != null && String(s.rpe).trim() !== '') out.push(s.rpe);
   }
   return out;
 }
@@ -178,7 +193,7 @@ export function classifyReadiness({
   const todayStr = todayISO || localDateISO();
   const rows = normalisedReadiness(readinessLog, todayStr);
   const setLogs = logs != null ? logs : derivedSetLogs(history);
-  if(recentRpes == null) recentRpes = setLogs.map(l=> l.rpe).filter(r=> r != null && String(r).trim() !== '');
+  if(recentRpes == null) recentRpes = derivedRecentRpes(history);
   const factors = [];
   const push = f=> factors.push(f);
 

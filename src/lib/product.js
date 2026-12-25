@@ -118,11 +118,13 @@ export function monthlyDigest(history, { today, byId = null, month = null } = {}
   const sessions = (history || [])
     .filter((h) => typeof h?.dateISO === 'string' && h.dateISO.startsWith(`${anchor}-`))
     .sort((a, b) => String(a.dateISO).localeCompare(String(b.dateISO)));
-  const volume = sessions.reduce((sum, s) => sum + (s.blocks || []).reduce((acc, b) => acc + (b.sets || []).reduce((a, st) => a + (Number(st.reps) || 0) * Math.max(0, (Number(st.weightKg) || 0) - (Number(st.assistedKg) || 0)), 0), 0), 0);
-  const sets = sessions.reduce((a, s) => a + (s.blocks || []).reduce((acc, b) => acc + (b.sets || []).length, 0), 0);
+  const performedSets = sessions.flatMap((s) => (s.blocks || []).flatMap((b) => (b.sets || []).filter((st) => st && !st.skipped && !st.failed && st.completed !== false)));
+  const volume = performedSets.reduce((sum, st) => sum + (Number(st.reps) || 0) * Math.max(0, (Number(st.weightKg) || 0) - (Number(st.assistedKg) || 0)), 0);
+  const sets = performedSets.length;
   const muscles = {};
   if(byId){
     for(const s of sessions) for(const b of s.blocks || []){
+      if(!(b.sets || []).some((st) => st && !st.skipped && !st.failed && st.completed !== false)) continue;
       const m = byId[b.exerciseId]?.muscle;
       if(m) muscles[m] = (muscles[m] || 0) + 1;
     }

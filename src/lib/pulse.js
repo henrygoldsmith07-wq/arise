@@ -8,7 +8,8 @@ import { weeklyVolume } from './analytics.js';
 
 export function pulseWorkoutPayload(session){
   // Normalise a completed session into Pulse workout format
-  const volumeKg = (session.blocks||[]).reduce((acc,b)=> acc + (b.sets||[]).reduce((a,s)=> a + (Number(s.reps)||0)*(Number(s.weightKg)||0), 0), 0);
+  const performed = (session.blocks||[]).flatMap(b => (b.sets||[]).filter(s => s && !s.skipped && !s.failed && s.completed !== false));
+  const volumeKg = performed.reduce((a,s)=> a + (Number(s.reps)||0)*(Number(s.weightKg)||0), 0);
   return {
     source: 'arise',
     id: session.id,
@@ -18,8 +19,8 @@ export function pulseWorkoutPayload(session){
     week: session.week ?? null,
     day: session.day ?? null,
     volumeKg: Math.round(volumeKg),
-    exerciseCount: (session.blocks||[]).length,
-    setCount: (session.blocks||[]).reduce((a,b)=> a + (b.sets||[]).length, 0),
+    exerciseCount: (session.blocks||[]).filter(b => (b.sets||[]).some(s => s && !s.skipped && !s.failed && s.completed !== false)).length,
+    setCount: performed.length,
     savedAt: session.savedAt || new Date().toISOString(),
   };
 }

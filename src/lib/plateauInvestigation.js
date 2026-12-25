@@ -114,6 +114,9 @@ function effortCheck(windowSessions, { config } = {}){
   const cfg = resolveArisePriors(config);
   const rpes = [];
   for(const s of windowSessions) for(const b of s.blocks || []) for(const set of b.sets || []){
+    // RPE is effort on an attempted set — a failed set was still ground out;
+    // skipped and unfinished sets were never performed.
+    if(!set || (!set.failed && (set.skipped || set.completed === false))) continue;
     const rpe = set.rpe != null && String(set.rpe).trim() !== '' ? Number(set.rpe) : null;
     if(rpe != null && Number.isFinite(rpe)) rpes.push(rpe);
   }
@@ -289,6 +292,7 @@ function weeklyHardSets(history, exerciseId){
       if(block.exerciseId !== exerciseId) continue;
       let hard = 0;
       for(const set of block.sets || []){
+        if(!set || set.skipped || set.failed || set.completed === false) continue;
         const reps = Number(String(set.reps).match(/\d+/)?.[0] || set.reps) || 0;
         const weight = Number(set.weightKg) || 0;
         const rpe = set.rpe != null ? Number(set.rpe) : null;
@@ -328,6 +332,7 @@ function bestPerSession(history, exerciseId){
     for(const block of session.blocks || []){
       if(block.exerciseId !== exerciseId) continue;
       for(const set of block.sets || []){
+        if(!set || set.skipped || set.failed || set.completed === false) continue;
         const reps = Number(String(set.reps).match(/\d+/)?.[0] || set.reps) || 0;
         const weightKg = Number(set.weightKg) || 0;
         const score = e1rm(weightKg, reps) || reps;
