@@ -72,6 +72,22 @@ describe('gym mode — equipment-aware load jumps', () => {
     assert.equal(adjacentLoad('40', 1, { equipment: 'cable machine' }), '42.5');
   });
 
+  it('starts from the lightest load the kit can produce, never an impossible one', () => {
+    // Empty field + "+ step": the empty bar is the lightest barbell load.
+    assert.equal(adjacentLoad(0, 1, { equipment: 'barbell' }), '20');
+    assert.equal(adjacentLoad('', 1, { equipment: 'barbell' }), '20');
+    // Machines start at their minimum pin (5 kg default), not 2.5.
+    assert.equal(adjacentLoad(0, 1, { equipment: 'machine' }), '5');
+    assert.equal(adjacentLoad(0, 1, { equipment: 'cable' }), '5');
+    // Dumbbells start at the lightest dumbbell on the rack.
+    assert.equal(adjacentLoad(0, 1, { equipment: 'dumbbells' }), '2');
+    // Custom kit: a 15 kg bar and a 10 kg machine minimum.
+    assert.equal(adjacentLoad(0, 1, { equipment: 'barbell', config: { barWeightKg: 15 } }), '15');
+    assert.equal(adjacentLoad(0, 1, { equipment: 'machine', config: { machineMinKg: 10 } }), '10');
+    // Down from empty stays at 0.
+    assert.equal(adjacentLoad(0, -1, { equipment: 'barbell' }), '0');
+  });
+
   it('respects a custom plate configuration', () => {
     const config = { platesKg: [5, 10] };
     assert.equal(equipmentIncrement({ equipment: 'barbell', config }), 10);
