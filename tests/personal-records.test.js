@@ -80,6 +80,22 @@ test("unlike-for-like sets never make a PR: assisted, technique-noted session, f
   for (const c of cases) assert.deepEqual(prEvents([base, c]), [], JSON.stringify(c).slice(0, 80));
 });
 
+test("a failed set never makes a PR, even when completed is missing or true", () => {
+  const base = session("a", "2026-10-01", [lift(LAT, set(40, 8))]);
+  const cases = [
+    set(60, 8, { failed: true }),
+    { weightKg: 60, reps: 8, failed: true },
+    set(60, 8, { failed: true, completed: false }),
+  ];
+  for (const failed of cases) {
+    const h = [base, session("b", "2026-10-08", [lift(LAT, failed)])];
+    assert.deepEqual(prEvents(h), [], JSON.stringify(failed));
+    const wall = recordsWall(h, { todayISO: "2026-10-10" });
+    assert.equal(wall[0].bands[8].kg, 40);
+    assert.equal(wall[0].prCount, 0);
+  }
+});
+
 test("a casual note about form does not block a PR", () => {
   const h = [
     session("a", "2026-10-01", [lift(LAT, set(40, 8))]),

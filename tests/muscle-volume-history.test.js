@@ -46,6 +46,11 @@ describe("isHardSet / hardSetsIn", () => {
       isHardSet({ reps: "8", weightKg: "50", completed: false }),
       false,
     );
+    assert.equal(isHardSet({ reps: "8", weightKg: "50", failed: true }), false);
+    assert.equal(
+      isHardSet({ reps: "8", weightKg: "50", failed: true, completed: true }),
+      false,
+    );
     assert.equal(isHardSet({ reps: "", weightKg: "" }), false);
     assert.equal(isHardSet({ reps: "10", weightKg: "20", rpe: 3 }), false);
     assert.equal(isHardSet({ reps: "10", weightKg: "20", rpe: "" }), true);
@@ -97,6 +102,25 @@ describe("weeklyMuscleVolume", () => {
       ],
     );
     assert.deepEqual(prev.byMuscle, { Back: 5 });
+  });
+
+  it("does not count failed sets as hard sets", () => {
+    const history = [
+      entry("2026-10-27", [
+        {
+          exerciseId: CHEST,
+          sets: [
+            { reps: "10", weightKg: "40", completed: true },
+            { reps: "8", weightKg: "50", failed: true },
+            { reps: "8", weightKg: "50", failed: true, completed: true },
+          ],
+        },
+      ]),
+    ];
+    const rows = weeklyMuscleVolume(history, { todayISO: TODAY });
+    const cur = rows[rows.length - 1];
+    assert.equal(cur.total, 1);
+    assert.deepEqual(cur.byMuscle, { Chest: 1 });
   });
 
   it("ignores deleted sessions, malformed rows and dates outside the window", () => {

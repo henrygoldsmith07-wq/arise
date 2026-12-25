@@ -27,7 +27,7 @@ function loadedSets(block, sessionNote) {
   if (NOT_LIKE_FOR_LIKE.test(sessionNote || "")) return [];
   const out = [];
   for (const s of block?.sets || []) {
-    if (!s || s.skipped || s.completed === false) continue;
+    if (!s || s.skipped || s.failed || s.completed === false) continue;
     if (Number(s.assistedKg) > 0) continue;
     if (NOT_LIKE_FOR_LIKE.test(String(s.rom || ""))) continue;
     const kg = Number(s.weightKg);

@@ -32,7 +32,7 @@ const addDays = (iso, n) =>
 
 /** Is this one logged set a hard set? */
 export function isHardSet(set) {
-  if (!set || set.skipped || set.completed === false) return false;
+  if (!set || set.skipped || set.failed || set.completed === false) return false;
   const reps = Number(set.reps),
     kg = Number(set.weightKg) || Number(set.assistedKg) || 0;
   if (!(reps > 0 || kg > 0)) return false;
