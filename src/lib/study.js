@@ -37,6 +37,7 @@ const LINEAR_STEP_KG = 2.5;
 function bestSetOfBlock(block){
   let best = null;
   for(const set of block?.sets || []){
+    if(!set || set.skipped || set.failed || set.completed === false) continue;
     const reps = parseReps(set.reps);
     const weightKg = Number(set.weightKg) || 0;
     const score = e1rm(weightKg, reps) || reps;
@@ -573,7 +574,10 @@ export function scoreCoachPrescriptions(history, prescriptions, { config = null 
 // performance/volume normalise afterwards?
 function sessionVolumeKg(session){
   let vol = 0;
-  for(const b of session.blocks || []) for(const s of b.sets || []) vol += (Number(s.reps) || 0) * (Number(s.weightKg) || 0);
+  for(const b of session.blocks || []) for(const s of b.sets || []){
+    if(!s || s.skipped || s.failed || s.completed === false) continue;
+    vol += (Number(s.reps) || 0) * (Number(s.weightKg) || 0);
+  }
   return vol;
 }
 function addDaysISO(dateISO, days){
