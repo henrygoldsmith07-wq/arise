@@ -239,7 +239,7 @@ function exerciseLabel(exerciseId){
 function bestProgressSet(sets){
   let best = null;
   for(const set of sets || []){
-    if(!set || set.skipped) continue;
+    if(!set || set.skipped || set.failed || set.completed === false) continue;
     const reps = parseProgressReps(set.reps);
     const weightKg = Math.max(0, (Number(set.weightKg) || 0) - (Number(set.assistedKg) || 0));
     if(!(reps > 0 || weightKg > 0)) continue;

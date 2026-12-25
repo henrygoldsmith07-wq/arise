@@ -130,7 +130,7 @@ function liftSessions(history, exerciseId){
     for(const block of sess.blocks || []){
       if(block?.exerciseId !== exerciseId) continue;
       for(const s of block.sets || []){
-        if(!s || s.failed || s.skipped) continue;
+        if(!s || s.failed || s.skipped || s.completed === false) continue;
         const kg = Number(s.weightKg), reps = parseReps(s.reps);
         if(kg > 0 && reps > 0) sets.push({ kg, reps });
       }

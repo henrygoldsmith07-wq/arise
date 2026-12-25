@@ -782,7 +782,7 @@ export function buildSessionHistoryPayload({
       equipment: EXERCISE_BY_ID[block.exerciseId]?.equipment || null,
       sets: block.sets.map((set) => {
         const completed = !!set.completed;
-        const skipped = !completed && String(set.reps).trim() !== "";
+        const skipped = !completed && (!!set.skipped || String(set.reps).trim() !== "");
         const failed = !!set.failed;
         const out = {
           reps: String(set.reps).trim(),

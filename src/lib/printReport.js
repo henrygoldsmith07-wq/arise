@@ -22,6 +22,7 @@ import { parseReps, e1rm } from './trainingMath.js';
 function computePRs(history){
   const best = new Map();
   for(const h of history) for(const b of h.blocks || []) for(const s of b.sets || []){
+    if(!s || s.skipped || s.failed || s.completed === false) continue;
     const w = Number(s.weightKg), r = parseReps(s.reps);
     if(!(w > 0 && r > 0)) continue;
     const est = e1rm(w, r);
@@ -52,7 +53,7 @@ export function buildProgressReport(store, { today = null, units = 'kg', include
   const setRows = includeSets ? `
     <h2>Set detail</h2>
     <table>${history.slice(-40).flatMap(h => (h.blocks || []).map(b => (b.sets || [])
-      .filter(s => !s.skipped)
+      .filter(s => s && !s.skipped && !s.failed && s.completed !== false)
       .map(s => `<tr><td>${esc(h.dateISO)}</td><td>${esc(b.exerciseId)}</td><td class="num">${esc(s.reps || '')}</td><td class="num">${esc(fmtWeight(s.weightKg || 0, units))}</td></tr>`))).flat().join('')}</table>` : '';
 
   const section = (title, items) => items.length ? `<h2>${esc(title)}</h2><ul>${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '';

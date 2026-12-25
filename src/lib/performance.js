@@ -46,7 +46,7 @@ function bestE1rmPerSession(history, exerciseId){
     for(const block of session.blocks || []){
       if(block.exerciseId !== exerciseId) continue;
       for(const set of block.sets || []){
-        if(set.failed || set.skipped) continue;
+        if(set.failed || set.skipped || set.completed === false) continue;
         const value = e1rm(set.weightKg, set.reps);
         if(value != null && (best == null || value > best)){ best = value; bestSet = set; }
       }
@@ -111,7 +111,7 @@ export function workCapacity({ history = [], exerciseIds = [], window = 6 } = {}
     for(const block of session.blocks || []){
       if(exerciseIds.length && !exerciseIds.includes(block.exerciseId)) continue;
       for(const set of block.sets || []){
-        if(set.failed || set.skipped) continue;
+        if(set.failed || set.skipped || set.completed === false) continue;
         const reps = parseReps(set.reps), w = Number(set.weightKg) || 0;
         if(reps != null) vol += reps * Math.max(0, w - (Number(set.assistedKg) || 0));
       }
@@ -195,7 +195,7 @@ export function personalBests({ history = [], limit = 5 } = {}){
   for(const session of sessions){
     for(const block of session.blocks || []){
       for(const set of block.sets || []){
-        if(set.failed || set.skipped) continue;
+        if(set.failed || set.skipped || set.completed === false) continue;
         const value = e1rm(set.weightKg, set.reps);
         if(value == null) continue;
         const prior = bestByExercise.get(block.exerciseId) || null;
