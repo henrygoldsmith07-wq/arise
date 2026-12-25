@@ -37,9 +37,11 @@ function orderedSessions(history){
     .filter(s=> s?.dateISO)
     .sort((a, b)=> String(a.dateISO).localeCompare(String(b.dateISO)));
 }
+const performedSet = (s) => !!s && !s.skipped && !s.failed && s.completed !== false;
 function sessionMeanRpe(session){
   const rpes = [];
   for(const b of session.blocks || []) for(const s of b.sets || []){
+    if(!performedSet(s)) continue;
     const rpe = Number(s.rpe);
     if(Number.isFinite(rpe)) rpes.push(rpe);
   }
@@ -48,6 +50,7 @@ function sessionMeanRpe(session){
 function sessionMeanE1rm(session){
   const vals = [];
   for(const b of session.blocks || []) for(const s of b.sets || []){
+    if(!performedSet(s)) continue;
     const v = e1rm(Number(s.weightKg) || 0, parseReps(s.reps));
     if(v > 0) vals.push(v);
   }
@@ -125,6 +128,7 @@ function exposuresForSafe(history, exerciseId){
       for(const block of session.blocks || []){
         if(block.exerciseId !== exerciseId) continue;
         for(const set of block.sets || []){
+          if(!performedSet(set)) continue;
           const reps = parseReps(set.reps);
           const weightKg = Number(set.weightKg) || 0;
           const score = e1rm(weightKg, reps) || reps;
@@ -149,7 +153,7 @@ export function volumeToleranceEstimate(history, { config = null } = {}){
     monday.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7));
     const key = monday.toISOString().slice(0, 10);
     let sets = 0;
-    for(const b of s.blocks || []) sets += (b.sets || []).length;
+    for(const b of s.blocks || []) sets += (b.sets || []).filter(performedSet).length;
     const w = weeks.get(key) || { sets: 0 };
     w.sets += sets;
     weeks.set(key, w);
@@ -226,6 +230,7 @@ export function orderEffectEstimate(history, { config = null } = {}){
   const sessions = orderedSessions(history);
   const bestByExercise = new Map();
   for(const s of sessions) for(const b of s.blocks || []) for(const st of b.sets || []){
+    if(!performedSet(st)) continue;
     const v = e1rm(Number(st.weightKg) || 0, parseReps(st.reps));
     if(v > 0 && (!bestByExercise.has(b.exerciseId) || v > bestByExercise.get(b.exerciseId))){
       bestByExercise.set(b.exerciseId, v);
@@ -238,6 +243,7 @@ export function orderEffectEstimate(history, { config = null } = {}){
     for(let i = 0; i < blocks.length; i++){
       let bestVal = 0;
       for(const st of blocks[i].sets || []){
+        if(!performedSet(st)) continue;
         const v = e1rm(Number(st.weightKg) || 0, parseReps(st.reps));
         if(v > bestVal) bestVal = v;
       }
@@ -267,6 +273,7 @@ export function substitutionEquivalenceEstimate(history, { config = null } = {})
       if(!b.substitutionFrom) continue;
       let bestVal = 0;
       for(const st of b.sets || []){
+        if(!performedSet(st)) continue;
         const v = e1rm(Number(st.weightKg) || 0, parseReps(st.reps));
         if(v > bestVal) bestVal = v;
       }
@@ -280,6 +287,7 @@ export function substitutionEquivalenceEstimate(history, { config = null } = {})
       }
     }
     for(const b of s.blocks || []) for(const st of b.sets || []){
+      if(!performedSet(st)) continue;
       const v = e1rm(Number(st.weightKg) || 0, parseReps(st.reps));
       if(v > 0 && (!bestBefore.has(b.exerciseId) || v > bestBefore.get(b.exerciseId))){
         bestBefore.set(b.exerciseId, v);
@@ -301,6 +309,7 @@ export function autoregulationShiftEstimate(history, { config = null } = {}){
   const recent = orderedSessions(history).slice(-cfg.progressionModel.minSessionsForResponseShift);
   let roomy = 0, grinding = 0, counted = 0;
   for(const s of recent) for(const b of s.blocks || []) for(const st of b.sets || []){
+    if(!performedSet(st)) continue;
     const rpe = Number(st.rpe);
     if(!Number.isFinite(rpe)) continue;
     counted++;

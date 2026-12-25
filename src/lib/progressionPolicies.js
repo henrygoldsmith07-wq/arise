@@ -276,6 +276,7 @@ export function deloadEffectiveness({ events = [], history = [], exerciseId = nu
       ? (entry.blocks||[]).filter(b=> b.exerciseId === exerciseId).flatMap(b=> b.sets||[])
       : (entry.blocks||[]).flatMap(b=> b.sets||[]);
     for(const s of logs){
+      if(!s || s.skipped || s.failed || s.completed === false) continue;
       const v = e1rm(s.weightKg||0, s.reps) || 0;
       if(v <= 0) continue;
       if(entryEnd <= start && entryEnd >= start - 10*86400000) pre.push(v);
