@@ -24,20 +24,27 @@ export function exerciseSummaries(history, { sinceISO = null } = {}){
   const byExercise = new Map();
   for(const session of history || []){
     if(sinceISO && String(session.dateISO || '') < sinceISO) continue;
+    const perLift = new Map();
     for(const block of session.blocks || []){
       if(!block?.exerciseId) continue;
-      const entry = byExercise.get(block.exerciseId) || { sessions: 0, topSetKg: 0, topReps: 0, volumeKg: 0, sets: 0 };
+      const sets = (block.sets || []).filter((set)=> set && !set.skipped && !set.failed && set.completed !== false);
+      if(!sets.length) continue;
+      const list = perLift.get(block.exerciseId) || perLift.set(block.exerciseId, []).get(block.exerciseId);
+      list.push(...sets);
+    }
+    for(const [exerciseId, sets] of perLift){
+      const entry = byExercise.get(exerciseId) || { sessions: 0, topSetKg: 0, topReps: 0, volumeKg: 0, sets: 0 };
       entry.sessions += 1;
-      for(const set of block.sets || []){
-        const weight = Number(set?.weightKg ?? 0) || 0;
-        const reps = Number(set?.reps ?? 0) || 0;
+      for(const set of sets){
+        const weight = Number(set.weightKg) || 0;
+        const reps = Number(set.reps) || 0;
         if(weight > entry.topSetKg || (weight === entry.topSetKg && reps > entry.topReps)){
           entry.topSetKg = weight; entry.topReps = reps;
         }
         entry.volumeKg += weight * reps;
         entry.sets += 1;
       }
-      byExercise.set(block.exerciseId, entry);
+      byExercise.set(exerciseId, entry);
     }
   }
   return [...byExercise.entries()]
@@ -55,7 +62,8 @@ export function weeklyVolume(history, { weeks = 8 } = {}){
     entry.sessions += 1;
     for(const block of session.blocks || []){
       for(const set of block.sets || []){
-        entry.volumeKg += (Number(set?.weightKg ?? 0) || 0) * (Number(set?.reps ?? 0) || 0);
+        if(!set || set.skipped || set.failed || set.completed === false) continue;
+        entry.volumeKg += (Number(set.weightKg) || 0) * (Number(set.reps) || 0);
       }
     }
     byWeek.set(key, entry);
