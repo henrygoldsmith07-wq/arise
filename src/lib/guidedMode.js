@@ -257,7 +257,7 @@ export function buildGuidedPayload({ session, blocks, note = '', noteTags = [], 
       equipment: EXERCISE_BY_ID[b.exerciseId]?.equipment || null,
       sets: b.sets.map(s=>{
         const completed = !!s.completed;
-        const skipped = !!s.skipped;
+        const skipped = !completed && (!!s.skipped || String(s.reps ?? '').trim() !== '');
         const out = { reps: String(s.reps||'').trim(), weightKg: String(s.weightKg||'').trim(), rpe: String(s.rpe||'').trim(), completed, skipped, failed: !!s.failed };
         // Stable identity rides with the set (never fabricated for legacy rows).
         if(s.setId) out.setId = s.setId;

@@ -69,9 +69,10 @@ function cell(value){
   return `"${text}"`;
 }
 
-/** A set Hevy should see: done (not skipped/undone) with reps or a load. */
+/** A set Hevy should see: done or a failed attempt (not skipped/undone) with reps or a load. */
 export function exportableSet(set){
-  if(!set || set.skipped || set.completed === false) return false;
+  if(!set) return false;
+  if(!set.failed && (set.skipped || set.completed === false)) return false;
   const reps = Number(set.reps), kg = Number(set.weightKg) || Number(set.assistedKg) || 0;
   return reps > 0 || kg > 0;
 }
