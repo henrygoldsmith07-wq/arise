@@ -5,6 +5,9 @@ import { recommendNext, activePrescriptionOutcomes } from "./progression.js";
 import { EXERCISE_BY_ID } from "./data.js";
 import { parseReps, e1rm } from "./trainingMath.js";
 
+// A performed set: legacy rows without a completed flag still count.
+const performed = (s) => s && !s.skipped && !s.failed && s.completed !== false;
+
 export function weeklyVolume(history){
   const byWeek = {};
   for(const h of history||[]){
@@ -12,7 +15,7 @@ export function weeklyVolume(history){
     // Assistance subtracts from effective load (matching exerciseHistory and
     // backtesting) so assisted work cannot inflate deload/spike signals.
     let vol=0; for(const b of h.blocks||[]) for(const s of b.sets||[]){
-      if(!s || s.skipped || s.failed || s.completed === false) continue;
+      if(!performed(s)) continue;
       vol += (Number(s.reps)||0)*Math.max(0, (Number(s.weightKg)||0) - (Number(s.assistedKg)||0));
     }
     byWeek[key] = (byWeek[key]||0) + vol;
@@ -46,7 +49,7 @@ export function frequencyByMuscleSync(history, byId){
 export function strengthSeries(history, exerciseId){
   const pts=[];
   for(const h of history||[]) for(const b of h.blocks||[]) if(b.exerciseId===exerciseId) for(const s of b.sets||[]){
-    if(!s || s.skipped || s.failed || s.completed === false) continue;
+    if(!performed(s)) continue;
     const w=Number(s.weightKg)||0, r=parseReps(s.reps); if(w&&r){ const est=e1rm(w,r); pts.push({ dateISO:h.dateISO, e1rm: Math.round(est), w, r }); }
   }
   return pts;
