@@ -257,7 +257,11 @@ export function workingSetGuide(block, recommendation) {
 export function hasUnfinishedSet(blocks, blockIndex, setIndex) {
   for (let index = blockIndex; index < blocks.length; index++) {
     const start = index === blockIndex ? setIndex + 1 : 0;
-    if (blocks[index].sets.slice(start).some((set) => !set.completed))
+    if (
+      blocks[index].sets
+        .slice(start)
+        .some((set) => !set.completed && !set.failed && !set.skipped)
+    )
       return true;
   }
   return false;
@@ -301,6 +305,8 @@ export function carryForwardPlan(block, setIndex) {
     (candidate, index) =>
       index > setIndex &&
       !candidate.completed &&
+      !candidate.failed &&
+      !candidate.skipped &&
       (String(candidate.reps).trim() === "" ||
         String(candidate.weightKg).trim() === ""),
   );
@@ -371,12 +377,18 @@ export function nextActionableBlockIndex(blocks, currentIndex) {
   const partner = supersetPartner(blocks, currentIndex);
   if (
     partner != null &&
-    blocks[partner]?.sets.some((set) => !set.completed && !set.failed)
+    blocks[partner]?.sets.some(
+      (set) => !set.completed && !set.failed && !set.skipped,
+    )
   )
     return partner;
   for (let step = 1; step <= blocks.length; step++) {
     const next = (currentIndex + step) % blocks.length;
-    if (blocks[next]?.sets.some((set) => !set.completed && !set.failed))
+    if (
+      blocks[next]?.sets.some(
+        (set) => !set.completed && !set.failed && !set.skipped,
+      )
+    )
       return next;
   }
   return currentIndex;
@@ -548,7 +560,7 @@ export function applyRecommendationToBlock(block, recommendation) {
   return {
     ...block,
     sets: block.sets.map((set) =>
-      set.completed
+      set.completed || set.failed || set.skipped
         ? set
         : {
             ...set,
@@ -574,7 +586,11 @@ export function applyAllRecommendations(blocks, recommendations) {
   const nextBlocks = blocks.map((block, index) => {
     if (
       block.sets.some(
-        (set) => set.completed || set.failed || String(set.reps).trim() !== "",
+        (set) =>
+          set.completed ||
+          set.failed ||
+          set.skipped ||
+          String(set.reps).trim() !== "",
       )
     )
       return block;
@@ -599,6 +615,19 @@ export function sessionSaveState(blocks) {
     (total, block) => total + block.sets.filter((set) => set.completed).length,
     0,
   );
+  const failedSets = blocks.reduce(
+    (total, block) =>
+      total + block.sets.filter((set) => !set.completed && set.failed).length,
+    0,
+  );
+  const skippedSets = blocks.reduce(
+    (total, block) =>
+      total +
+      block.sets.filter((set) => !set.completed && !set.failed && set.skipped)
+        .length,
+    0,
+  );
+  const loggedSets = completedSets + failedSets + skippedSets;
   const canSave =
     blocks.length > 0 &&
     blocks.every(
@@ -606,8 +635,8 @@ export function sessionSaveState(blocks) {
         block.sets.length > 0 &&
         block.sets.every((set) => String(set.reps).trim() !== ""),
     ) &&
-    completedSets > 0;
-  const pendingSets = totalSets - completedSets;
+    loggedSets > 0;
+  const pendingSets = totalSets - loggedSets;
   if (canSave)
     return { totalSets, completedSets, pendingSets, canSave, blocker: null };
   const missingReps = blocks.reduce(
@@ -616,12 +645,11 @@ export function sessionSaveState(blocks) {
     0,
   );
   let blocker;
-  // Blocker copy is only reachable when completedSets === 0 (canSave requires
-  // a completed set), so never report completed counts here — report what is
-  // still missing. All three branches describe pending work, never a claim
-  // about completed sets.
+  // Blocker copy names what is still missing. It is reachable whenever canSave
+  // is false — including when some sets are already logged — so it only claims
+  // nothing is logged when nothing actually is.
   if (missingReps)
-    blocker = `Enter reps for ${missingReps} remaining set${missingReps === 1 ? "" : "s"} — nothing is logged yet.`;
+    blocker = `Enter reps for ${missingReps} remaining set${missingReps === 1 ? "" : "s"}${loggedSets ? "" : " — nothing is logged yet"}.`;
   else if (pendingSets)
     blocker = `Tap Done for ${pendingSets} set${pendingSets === 1 ? "" : "s"} to log ${pendingSets === 1 ? "it" : "them"} — Save logs unfinished sets as skipped.`;
   else blocker = "Add at least one set to each exercise.";

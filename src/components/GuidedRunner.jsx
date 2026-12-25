@@ -267,7 +267,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
   const pace = useMemo(()=>{
     try{
       const plannedMin = predictSessionDuration(blocks.map(b=> ({ exerciseId: b.exerciseId, supersetWith: b.supersetWith, sets: b.sets.length, restSec: b.restSec, warmups: b.warmups })));
-      return sessionPace({ startedAtMs: Date.parse(startedAtRef.current), nowMs: clock, completedSets: progress.completed + progress.skipped, totalSets: progress.total, plannedMin });
+      return sessionPace({ startedAtMs: Date.parse(startedAtRef.current), nowMs: clock, completedSets: progress.completed + progress.skipped + progress.failed, totalSets: progress.total, plannedMin });
     }catch{ return null; }
   },[blocks, clock, progress]);
   const paceLabel = pace ? `About ${pace.remainingMin} minutes left, estimated finish ${new Date(pace.etaMs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}${pace.aheadBehind === 'ahead' ? ', ahead of plan' : pace.aheadBehind === 'behind' ? ', behind plan' : ''}` : null;
@@ -370,7 +370,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
     onSave(payload);
   };
 
-  const canFinish = progress.completed > 0 || progress.skipped > 0;
+  const canFinish = progress.completed > 0 || progress.skipped > 0 || progress.failed > 0;
 
   // All steps resolved → celebration screen before finishing.
   useEffect(()=>{
@@ -402,7 +402,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
             <button onClick={toggleVoice} aria-pressed={voiceOn} aria-label={voiceOn ? 'Voice coach on' : 'Voice coach off'} title={voiceOn ? 'Voice coach on' : 'Voice coach off'} className={`min-h-11 min-w-11 px-1.5 grid place-items-center rounded-full border text-sm leading-none ${voiceOn ? 'border-ink bg-ink text-bg' : 'border-line bg-surface2 text-ink3'}`}><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><path d="M4 5.5h16v11H9.5L4 20.5z"/>{voiceOn ? <path d="M8.5 9.8h7M8.5 12.6h4.5"/> : <path d="M16.5 9.7l-8 5.6M8.5 9.7l8 5.6"/>}</svg></button>
           )}
           <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={`Elapsed time ${formatElapsed(elapsed)}`}>{formatElapsed(elapsed)}</span>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums">{progress.completed + progress.skipped}/{progress.total} sets • {fmtWeight(volume, unit)} volume</span>
+          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums">{progress.completed + progress.skipped + progress.failed}/{progress.total} sets • {fmtWeight(volume, unit)} volume</span>
           {pace && (
             <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>≈{pace.remainingMin} min</span>
           )}
@@ -435,7 +435,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
             {/* Step progress dots */}
             <div className="flex flex-wrap gap-2 justify-center pb-4" aria-hidden>
               {blocks.flatMap((b,bi)=> b.sets.map((s,si)=> (
-                <span key={`${bi}-${si}`} className={`w-3.5 h-3.5 rounded-full transition-colors ${s.completed ? 'bg-success' : s.skipped ? 'bg-review' : (step.blockIndex===bi && step.setIndex===si) ? 'bg-ink ring-2 ring-ink/30' : 'bg-surface2 border border-line'}`} />
+                <span key={`${bi}-${si}`} className={`w-3.5 h-3.5 rounded-full transition-colors ${s.completed ? 'bg-success' : (s.skipped || s.failed) ? 'bg-review' : (step.blockIndex===bi && step.setIndex===si) ? 'bg-ink ring-2 ring-ink/30' : 'bg-surface2 border border-line'}`} />
               )))}
             </div>
 
@@ -444,7 +444,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
               <div className="flex items-start justify-between gap-3">
                 <ExerciseIllustration exerciseId={currentBlock.exerciseId} size="md" />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Step {progress.completed + progress.skipped + 1} of {progress.total} · Set {step.setIndex + 1} of {currentBlock.sets.length}</p>
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Step {progress.completed + progress.skipped + progress.failed + 1} of {progress.total} · Set {step.setIndex + 1} of {currentBlock.sets.length}</p>
                   <p className="text-xl font-black tracking-tight">{currentExercise?.name || currentBlock.exerciseId}{currentBlock.unilateral ? <span className="text-xs font-semibold text-ink3"> (per side — {currentSet?.side || 'L'} first)</span> : null}</p>
                   <div className="mt-1"><Suspense fallback={null}><TeachingPanel exerciseId={currentBlock.exerciseId} variant="inline" /></Suspense></div>
                   <p className="text-sm text-ink2 mt-1 tabular-nums">
@@ -502,7 +502,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
               <summary className="text-xs font-bold cursor-pointer">Up next ({progress.pending - 1} after this)</summary>
               <ul className="mt-2 space-y-1">
                 {blocks.flatMap((b,bi)=> b.sets.map((s,si)=> ({ b, bi, s, si })))
-                  .filter(item=> !item.s.completed && !item.s.skipped && !(item.bi===step.blockIndex && item.si===step.setIndex))
+                  .filter(item=> !item.s.completed && !item.s.skipped && !item.s.failed && !(item.bi===step.blockIndex && item.si===step.setIndex))
                   .slice(0, 6)
                   .map(item=> (
                     <li key={`${item.bi}-${item.si}`} className="text-[11px] text-ink3 flex gap-2">
@@ -538,7 +538,7 @@ export default function GuidedRunner({ session, history = [], availableEquipment
           {discardConfirmOpen ? (
             <RunnerConfirmBar
               title="Discard this workout?"
-              description={`${progress.completed + progress.skipped}/${progress.total} sets logged. Discarding cannot be undone.`}
+              description={`${progress.completed + progress.skipped + progress.failed}/${progress.total} sets logged. Discarding cannot be undone.`}
               confirmLabel="Discard"
               cancelLabel="Keep editing"
               destructive

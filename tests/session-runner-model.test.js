@@ -11,6 +11,7 @@ import {
   carryForwardPlan,
   duplicateUnilateralSetInBlock,
   formatRest,
+  hasUnfinishedSet,
   isManualLoadOverride,
   nextActionableBlockIndex,
   patchRunnerSet,
@@ -95,6 +96,12 @@ describe('SessionRunner model — set transitions', ()=>{
     assert.ok(!('rpe' in plan.carry));
   });
 
+  it('carries forward past failed and skipped sets', ()=>{
+    const current = block({ sets:[set({ reps:'10', weightKg:'22.5', rpe:'8' }), set({ failed:true, reps:'', weightKg:'', rpe:'' }), set({ skipped:true, reps:'', weightKg:'', rpe:'' }), set({ reps:'', weightKg:'', rpe:'' })] });
+    const plan = carryForwardPlan(current, 0);
+    assert.equal(plan.nextIndex, 3);
+  });
+
   it('adds and duplicates user sets with stable user-added identity', ()=>{
     let seq = 0;
     const makeId = ()=> `set-${++seq}`;
@@ -107,6 +114,25 @@ describe('SessionRunner model — set transitions', ()=>{
     assert.equal(unilateral.sets[1].side, 'R');
     assert.equal(unilateral.sets[1].origin, 'user-added');
     assert.equal(unilateral.sets[1].completed, false);
+  });
+
+  it('treats failed and skipped sets as resolved, not unfinished', ()=>{
+    const blocks = [
+      block({ sets:[set({ completed:true }), set({ failed:true }), set({ skipped:true })] }),
+      block({ exerciseId:'lat-pulldown', sets:[set({ failed:true })] }),
+    ];
+    assert.equal(hasUnfinishedSet(blocks, 0, 0), false);
+    const pending = [block({ sets:[set({ completed:true }), set({ failed:true }), set({ completed:false })] })];
+    assert.equal(hasUnfinishedSet(pending, 0, 0), true);
+  });
+
+  it('skips blocks whose remaining sets are skipped', ()=>{
+    const blocks = [
+      block({ sets:[set({ completed:true })] }),
+      block({ exerciseId:'lat-pulldown', sets:[set({ skipped:true })] }),
+      block({ exerciseId:'leg-press', sets:[set({ completed:false })] }),
+    ];
+    assert.equal(nextActionableBlockIndex(blocks, 0), 2);
   });
 
   it('finds the next actionable focus block and wraps', ()=>{
@@ -128,6 +154,24 @@ describe('SessionRunner model — recommendations', ()=>{
     assert.equal(next.sets[1].reps, '9');
     assert.equal(next.sets[1].weightKg, '22.5');
     assert.equal(next.sets[1].assistedKg, '5');
+  });
+
+  it('never rewrites failed or skipped sets', ()=>{
+    const original = block({ sets:[set({ failed:true, reps:'5', weightKg:'18' }), set({ skipped:true, reps:'', weightKg:'' }), set({ reps:'', weightKg:'' })] });
+    const next = applyRecommendationToBlock(original, { reps:9, load:22.5 });
+    assert.equal(next.sets[0].reps, '5');
+    assert.equal(next.sets[0].weightKg, '18');
+    assert.equal(next.sets[1].reps, '');
+    assert.equal(next.sets[1].weightKg, '');
+    assert.equal(next.sets[2].reps, '9');
+    assert.equal(next.sets[2].weightKg, '22.5');
+  });
+
+  it('apply-all skips blocks with a skipped set', ()=>{
+    const blocks = [ block({ exerciseId:'bench-press-dumbbell', sets:[set({ skipped:true, reps:'', weightKg:'', rpe:'' })] }) ];
+    const recommendations = new Map([['bench-press-dumbbell', { reps:10, load:25 }]]);
+    const result = applyAllRecommendations(blocks, recommendations);
+    assert.deepEqual(result.applied, []);
   });
 
   it('apply-all changes only pristine blocks and reports exact acceptances', ()=>{
@@ -280,6 +324,22 @@ describe('SessionRunner model — save boundary', ()=>{
     assert.match(sessionSaveState([allFilled]).blocker, /Tap Done/);
     const ready = block({ sets:[set({ completed:true }), set({ completed:false })] });
     assert.equal(sessionSaveState([ready]).canSave, true);
+  });
+
+  it('treats failed sets as logged, not pending, and lets a failed-only session save', ()=>{
+    const failedOnly = block({ sets:[set({ failed:true }), set({ failed:true })] });
+    const state = sessionSaveState([failedOnly]);
+    assert.equal(state.pendingSets, 0);
+    assert.equal(state.canSave, true);
+    assert.equal(state.blocker, null);
+    const mixed = block({ sets:[set({ failed:true }), set({ completed:false })] });
+    const mixedState = sessionSaveState([mixed]);
+    assert.equal(mixedState.pendingSets, 1);
+    assert.equal(mixedState.canSave, true);
+    const failedWithGap = block({ sets:[set({ failed:true }), set({ reps:'' })] });
+    const gapState = sessionSaveState([failedWithGap]);
+    assert.equal(gapState.canSave, false);
+    assert.match(gapState.blocker, /Enter reps for 1 remaining set\./);
   });
 
   it('records the performed date when a future scheduled session is started early', ()=>{

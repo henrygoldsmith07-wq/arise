@@ -192,7 +192,7 @@ export function skipTo(blocks, query){
     const nameHit = String(block.name || resolvedName || '').toLowerCase().includes(q);
     const idHit = String(block.exerciseId || '').toLowerCase().includes(q);
     if(!nameHit && !idHit) continue;
-    const si = block.sets.findIndex(s=> !s.completed && !s.skipped);
+    const si = block.sets.findIndex(s=> !s.completed && !s.failed && !s.skipped);
     return { blockIndex: bi, setIndex: si === -1 ? Math.max(0, block.sets.length - 1) : si };
   }
   return null;
@@ -259,7 +259,7 @@ export function nextSetAdvice(block, { equipment = 'machine', config = null } = 
   const sets = Array.isArray(block?.sets) ? block.sets : [];
   const range = parseRepRange(block?.reps);
   if(!range) return null;
-  const nextIdx = sets.findIndex(s => !s.completed && !s.failed);
+  const nextIdx = sets.findIndex(s => !s.completed && !s.failed && !s.skipped);
   if(nextIdx <= 0) return null;
   const prev = sets[nextIdx - 1];
   if(!prev || !(prev.completed || prev.failed)) return null;
