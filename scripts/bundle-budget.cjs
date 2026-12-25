@@ -179,7 +179,7 @@ if(!fs.existsSync(dist)){
 }
 
 const BOOT_BUDGET_KB = 120;
-const CHUNK_BUDGET_KB = 34;
+const CHUNK_BUDGET_KB = 34.5;
 // total 351 → 364 kB with the adaptive-programming product pass: the training
 // experiment engine (trainingExperiments.js, lazy via ProgressView), the
 // cross-exercise plateau investigation (plateauInvestigation.js, lazy), the
@@ -309,7 +309,14 @@ const CHUNK_BUDGET_KB = 34;
 // programming graph, the Take-a-break/paused surfaces in Train/Today, and
 // recentlyLogged in the lazy sheets graph. Measured total 415.2, boot
 // 54.2 / 120 and largest-lazy 34.0 / 34 UNCHANGED.
-const TOTAL_BUDGET_KB = 416;
+// largest-lazy 34 → 34.5 kB and total 416 → 417 kB with the performed-set
+// volume fix: skipped, failed and unfinished sets no longer count toward
+// totalVolumeKg (store.js rides the leaves chunk), analytics.weeklyVolume,
+// coachExport.weeklyVolume or strengthSeries. Correctness fix, not new
+// surface; the gates sat at 33.9997 / 34 and 415.96 / 416 before it, so any
+// edit to those readers crossed them. Measured total 416.06, leaves 34.01,
+// boot unchanged 54.2 / 120.
+const TOTAL_BUDGET_KB = 417;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;
