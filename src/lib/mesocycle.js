@@ -74,7 +74,7 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
   let reviewedWeek = null;
   for(const [key, sessions] of [...byWeek.entries()].sort((a, b)=> a[0].localeCompare(b[0]))){
     const anyDone = sessions.some(s=> doneIds.has(s.id) || s.status === 'done');
-    const pendingPast = sessions.some(s=> !(doneIds.has(s.id) || s.status === 'done') && String(s.dateISO) < todayStr);
+    const pendingPast = sessions.some(s=> !(doneIds.has(s.id) || s.status === 'done') && String(s.dateISO) <= todayStr);
     if(anyDone && !pendingPast && key <= todayKey) reviewedWeek = { key, sessions };
   }
   if(!reviewedWeek) return { ready: false, reason: 'No completed week to review yet.' };
