@@ -117,6 +117,23 @@ describe('reviewCompletedWeek', ()=>{
   });
 
 
+  it('does not review a week while a session dated today is still pending', ()=>{
+    const schedule = buildSchedule();
+    schedule.sessions = [
+      ...schedule.sessions,
+      { id: 'w1d3', week: 1, day: 3, title: 'Upper', dateISO: '2026-01-09', status: 'planned', blocks: [
+        { exerciseId: 'bench-press-dumbbell', sets: 3, reps: '8–12' },
+      ]},
+    ];
+    const history = doneHistory();
+    const friday = reviewCompletedWeek({ schedule, history, todayISO: '2026-01-09' });
+    assert.equal(friday.ready, false, 'a pending session dated today keeps the week open');
+    const done = [...history, { id: 'w1d3', dateISO: '2026-01-09', blocks: [{ exerciseId: 'bench-press-dumbbell', sets: [set(8, 22.5), set(8, 22.5), set(8, 22.5)] }] }];
+    const saturday = reviewCompletedWeek({ schedule, history: done, todayISO: '2026-01-10' });
+    assert.equal(saturday.ready, true);
+    assert.equal(saturday.reviewedWeekKey, '2026-01-05');
+  });
+
   it('reports scheduled and completed session counts separately', ()=>{
     const schedule = buildSchedule();
     // Mark one reviewed-week session as done in the schedule so the week can
