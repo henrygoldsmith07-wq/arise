@@ -63,7 +63,7 @@ export function validateProgression(history, { config = null } = {}){
     for(const b of h.blocks||[]) {
       if(!byEx.has(b.exerciseId)) byEx.set(b.exerciseId, []);
       // flatten to session-level best e1RM per exercise
-      const sets = b.sets||[];
+      const sets = (b.sets||[]).filter(performedSet);
       const best = sets.map(s=> ({ w:Number(s.weightKg)||0, r:Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0 })).filter(x=> x.w>0||x.r>0);
       if(best.length) byEx.get(b.exerciseId).push({ dateISO:h.dateISO, sets: best, orderIndex });
     }
@@ -511,6 +511,7 @@ export function personalCalibrationFromHistory(history, { exerciseId = null, con
         || sets.some(s=> s && s.pain) || sets.some(s=> s && s.rom && TECH.test(String(s.rom)))) continue;
       let best = null;
       for(const s of governedSets){
+        if(!s || (!s.failed && (s.skipped || s.completed === false))) continue;
         const reps = Number(String(s.reps).match(/\d+/)?.[0] || s.reps) || 0;
         const weightKg = Number(s.weightKg) || 0;
         const assistedKg = Number(s.assistedKg) || 0;
@@ -537,7 +538,7 @@ export function personalCalibrationFromHistory(history, { exerciseId = null, con
       // an override: skip it without moving the sample count or any rate, so
       // it can be neither blamed nor learned from.
       const loadTol = loadTarget != null ? Math.max(0.5, loadTarget * 0.02) : null;
-      const attemptedSetup = governedSets.some(s=> s && s.skipped !== true
+      const attemptedSetup = governedSets.some(s=> s && (!s.skipped || s.failed)
         && (loadTarget == null || (Number(s.weightKg) > 0 && Math.abs(Number(s.weightKg) - loadTarget) <= loadTol))
         && (assistTarget == null || Math.abs(Number(s.assistedKg || 0) - assistTarget) <= 1)
         && Number(String(s.reps).match(/\d+/)?.[0] || s.reps) > 0);
@@ -597,9 +598,13 @@ function lastSessionSetCount(history, exerciseId, fallback = 3){
   }
   return fallback;
 }
+// A performed set is logged work the lifter actually did: not skipped, not a
+// failed attempt, and not left unfinished. Legacy rows with no flags count.
+const performedSet = (s) => !!s && !s.skipped && !s.failed && s.completed !== false;
 function logsFor(history, exerciseId, asOfDateISO = null){
   const out=[];
   for(const h of history||[]) for(const b of h.blocks||[]) if(b.exerciseId===exerciseId) for(const s of b.sets||[]){
+    if(!performedSet(s)) continue;
     const reps = Number(String(s.reps).match(/\d+/)?.[0] || s.reps)||0; const w = Number(s.weightKg)||0; const rpe = s.rpe ?? null;
     // Impossible values (negative weight) never inform a prescription — the
     // boot-time audit repairs them, but the engine also refuses them here.
@@ -631,6 +636,7 @@ export function sessionBestSummaries(history, exerciseId, asOfDateISO = null){
     for(const block of (session.blocks||[])){
       if(block.exerciseId!==exerciseId) continue;
       for(const set of (block.sets||[])){
+        if(!performedSet(set)) continue;
         const reps = Number(String(set.reps).match(/\d+/)?.[0] || set.reps)||0;
         const weightKg = Number(set.weightKg)||0;
         // Same impossibility filter logsFor applies, so a boot-time-repaired
@@ -655,6 +661,7 @@ function sessionSetSummaries(history, exerciseId){
     const sets = (session.blocks||[])
       .filter(block=> block.exerciseId===exerciseId)
       .flatMap(block=> block.sets||[])
+      .filter(performedSet)
       .map(set=> ({ reps: Number(String(set.reps).match(/\d+/)?.[0] || set.reps)||0, rpe: set.rpe ?? null }))
       .filter(set=> set.reps > 0);
     if(!sets.length) continue;
@@ -721,7 +728,7 @@ export function noisyFlagsForLastSession(history, exerciseId, config = null, asO
 export function fatigueFadeInLastSession(history, exerciseId, lo, asOfDateISO = null){
   const sessions = orderedHistory(history).filter(h=> !asOfDateISO || String(h?.dateISO || '') <= String(asOfDateISO));
   for(let i = sessions.length - 1; i >= 0; i--){
-    const sets = (sessions[i].blocks||[]).filter(b=> b.exerciseId===exerciseId).flatMap(b=> b.sets||[]).filter(x=> !x.skipped);
+    const sets = (sessions[i].blocks||[]).filter(b=> b.exerciseId===exerciseId).flatMap(b=> b.sets||[]).filter(x=> x.failed || !x.skipped);
     if(!sets.length) continue;
     if(sets.length < 3) return null;
     const tail = sets.slice(-2);
@@ -740,7 +747,7 @@ export function fatigueFadeStreak(history, exerciseId, lo, asOfDateISO = null){
   const repsOf = x=> Number(String(x.reps).match(/\d+/)?.[0] || x.reps) || 0;
   let streak = 0, load = null;
   for(let i = sessions.length - 1; i >= 0; i--){
-    const sets = (sessions[i].blocks||[]).filter(b=> b.exerciseId===exerciseId).flatMap(b=> b.sets||[]).filter(x=> !x.skipped);
+    const sets = (sessions[i].blocks||[]).filter(b=> b.exerciseId===exerciseId).flatMap(b=> b.sets||[]).filter(x=> x.failed || !x.skipped);
     if(!sets.length) continue;
     const tail = sets.slice(-2);
     if(sets.length < 3 || !tail.every(x=> x.failed || repsOf(x) < lo)) break;
