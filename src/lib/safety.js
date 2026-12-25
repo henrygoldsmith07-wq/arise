@@ -57,12 +57,12 @@ const toTime = (iso) => Date.parse(`${iso}T00:00:00Z`) || 0;
 
 function sessionDate(h){ return h?.dateISO || (h?.savedAt || '').slice(0, 10); }
 
-/** All sets of a session, flattened, tagged with their exercise. */
+/** Performed sets of a session, flattened, tagged with their exercise. */
 function setsOf(h){
   const out = [];
   for(const b of h?.blocks || []){
     for(const s of b?.sets || []){
-      if(s?.skipped) continue;
+      if(!s || s.skipped || s.failed || s.completed === false) continue;
       out.push({ exerciseId: b.exerciseId, set: s });
     }
   }
@@ -71,14 +71,14 @@ function setsOf(h){
 
 function parseNum(v){ const n = Number(v); return Number.isFinite(n) ? n : 0; }
 
-/** Most recent sets logged for one exercise, newest session first. */
+/** Most recent logged sets for one exercise (performed or failed), newest session first. */
 function lastExerciseSetsFor(exerciseId, history){
   const sorted = [...(history || [])]
     .filter(h => (h?.blocks || []).some(b => b?.exerciseId === exerciseId))
     .sort((a, b) => sessionDate(b).localeCompare(sessionDate(a)));
   for(const h of sorted){
     const block = h.blocks.find(b => b?.exerciseId === exerciseId);
-    const sets = (block?.sets || []).filter(s => !s?.skipped);
+    const sets = (block?.sets || []).filter(s => s && (s.failed || (!s.skipped && s.completed !== false)));
     if(sets.length) return sets.map(s => ({ ...s, date: sessionDate(h) }));
   }
   return null;
@@ -118,12 +118,17 @@ export function weeklyVolumes(history, { today = null } = {}){
 }
 
 // ── Pain trend ────────────────────────────────────────────────────────────
-/** Painful exposures per exercise, most recent first. */
+/** Painful exposures per exercise, one date per session, most recent first. */
 export function painByExercise(history, { today = null } = {}){
   const byExercise = new Map();
   for(const h of history || []){
-    for(const { exerciseId, set: s } of setsOf(h)){
-      if(!s.pain && !h.painDiscomfort) continue;
+    const painful = new Set();
+    for(const b of h?.blocks || []){
+      for(const s of b?.sets || []){
+        if(s?.pain || h.painDiscomfort) painful.add(b.exerciseId);
+      }
+    }
+    for(const exerciseId of painful){
       const list = byExercise.get(exerciseId) || [];
       list.push(sessionDate(h));
       byExercise.set(exerciseId, list);
@@ -264,11 +269,13 @@ export function failedRepWarnings(history, { today = null, config = SAFETY_CONFI
   const out = [];
   const byExercise = new Map();
   for(const h of history || []){
-    for(const { exerciseId, set: s } of setsOf(h)){
-      if(!s.failed) continue;
-      const list = byExercise.get(exerciseId) || [];
-      list.push(sessionDate(h));
-      byExercise.set(exerciseId, list);
+    for(const b of h?.blocks || []){
+      for(const s of b?.sets || []){
+        if(!s?.failed) continue;
+        const list = byExercise.get(b.exerciseId) || [];
+        list.push(sessionDate(h));
+        byExercise.set(b.exerciseId, list);
+      }
     }
   }
   for(const [exerciseId, dates] of byExercise){
