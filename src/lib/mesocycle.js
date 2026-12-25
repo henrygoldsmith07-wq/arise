@@ -45,6 +45,9 @@ function addDaysISO(dateISO, days){
   d.setUTCDate(d.getUTCDate() + days);
   return d.toISOString().slice(0, 10);
 }
+// Performed work is a completed set; a failed set was still attempted effort.
+const performedSet = (s)=> !!s && !s.skipped && !s.failed && s.completed !== false;
+const attemptedSet = (s)=> !!s && (s.failed || (!s.skipped && s.completed !== false));
 
 // ── Review ──────────────────────────────────────────────────────────────
 
@@ -91,6 +94,7 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
   // Signal 1: fatigue deload across the whole week.
   const logs = [];
   for(const h of weekHistory) for(const b of h.blocks || []) for(const s of b.sets || []){
+    if(!performedSet(s)) continue;
     const reps = Number(String(s.reps).match(/\d+/)?.[0] ?? s.reps) || 0;
     if(reps) logs.push({ reps, weightKg: Number(s.weightKg) || 0, rpe: s.rpe ?? null });
   }
@@ -103,7 +107,7 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
     const key = mondayKey(programmeWeekDateISO(h));
     if(!key) continue;
     let vol = 0;
-    for(const b of h.blocks || []) vol += (b.sets || []).length;
+    for(const b of h.blocks || []) for(const s of b.sets || []) if(performedSet(s)) vol++;
     volumeByWeekMap.set(key, (volumeByWeekMap.get(key) || 0) + vol);
   }
   const sortedWeeks = [...volumeByWeekMap.keys()].sort();
@@ -112,7 +116,12 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
   const thisVol = volumeByWeekMap.get(reviewedWeek.key) || 0;
   const weeklyVolumeTrend = prevVol > 0 ? [thisVol / Math.max(1, prevVol)] : [];
 
-  const recentRpes = logs.map(l => l.rpe).filter(r => r != null && String(r).trim() !== '').slice(-cfg.recovery.recentSetWindow);
+  const weekRpes = [];
+  for(const h of weekHistory) for(const b of h.blocks || []) for(const s of b.sets || []){
+    if(!attemptedSet(s)) continue;
+    if(s.rpe != null && String(s.rpe).trim() !== '') weekRpes.push(s.rpe);
+  }
+  const recentRpes = weekRpes.slice(-cfg.recovery.recentSetWindow);
   // The legacy fatigue verdict stays scoped to the reviewed week, exactly as
   // before — it is now ONE input to the graduated readiness classifier, which
   // adds the longitudinal context (today vs 3-/7-day EMAs, recent RPE,
@@ -130,7 +139,7 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
   const pol = resolvePolicy(policy, { config: cfg });
   if(!pol.passthrough && pol.deloadSensitivity === 'high'){
     try{
-      const weekLogs = (weekHistory||[]).flatMap(h => (h.blocks||[]).flatMap(b => (b.sets||[]).map(s => ({ ...s, dateISO: h.dateISO }))));
+      const weekLogs = (weekHistory||[]).flatMap(h => (h.blocks||[]).flatMap(b => (b.sets||[]).filter(performedSet).map(s => ({ ...s, dateISO: h.dateISO }))));
       const sustained = sustainedDeloadCheck({ logs: weekLogs, readinessLog: readinessLog||[], policy: pol, config: cfg });
       if(sustained?.yes){ deloadYes = true; sustainedReason = sustained.reason; }
     }catch{}
@@ -221,7 +230,7 @@ export function reviewCompletedWeek({ schedule, history = [], readinessLog = [],
 
       // Repeated difficulty handled at week level: one set down.
       const hardWeeks = weekHistory.filter(h => (h.blocks || []).some(b => b.exerciseId === exerciseId) &&
-        (h.blocks || []).some(b => b.exerciseId === exerciseId && (b.sets || []).some(s => Number(s.rpe) >= 9)));
+        (h.blocks || []).some(b => b.exerciseId === exerciseId && (b.sets || []).some(s => attemptedSet(s) && Number(s.rpe) >= 9)));
       const originalSets = Math.max(1, Number(block.sets) || 1);
       if(hardWeeks.length >= 2 && originalSets > 1){
         directives.push({

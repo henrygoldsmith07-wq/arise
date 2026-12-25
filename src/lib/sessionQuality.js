@@ -37,9 +37,13 @@ export function sessionQuality(h, { readinessLog = [], config = null } = {}){
   const cfg = resolveArisePriors(config).sessionQuality.score;
   const rpes = [], failed = [];
   for(const b of h.blocks||[]) for(const s of b.sets||[]){
+    if(!s) continue;
     const r = Number(String(s.reps).match(/\d+/)?.[0] || s.reps)||0;
     const rpe = s.rpe != null && String(s.rpe).trim() !== "" ? Number(s.rpe) : null;
-    if(rpe != null && Number.isFinite(rpe)) rpes.push(rpe);
+    // RPE is effort on an attempted set — a failed set was still ground out;
+    // skipped and unfinished sets were never performed.
+    const attempted = s.failed || (!s.skipped && s.completed !== false);
+    if(attempted && rpe != null && Number.isFinite(rpe)) rpes.push(rpe);
     if(r === 0 || s.failed) failed.push(true);
   }
   const avgRpe = rpes.length ? rpes.reduce((a,b)=> a+b,0)/rpes.length : null;
@@ -197,6 +201,7 @@ export function scanPRs(history, { readinessLog = [], config = null } = {}){
   for(const h of (history||[]).slice().sort((a,b)=> a.dateISO.localeCompare(b.dateISO))){
     for(const b of h.blocks||[]){
       for(const s of b.sets||[]){
+        if(!s || s.skipped || s.failed || s.completed === false) continue;
         const w = Number(s.weightKg)||0, r = Number(String(s.reps).match(/\d+/)?.[0] || s.reps)||0;
         if(!w || !r) continue;
         const e = e1rm(w, r);
@@ -234,6 +239,7 @@ export function scanPRs(history, { readinessLog = [], config = null } = {}){
 function bestSetFor(h, exerciseId){
   let best = null;
   for(const b of h.blocks||[]) if(b.exerciseId === exerciseId) for(const s of b.sets||[]){
+    if(!s || s.skipped || s.failed || s.completed === false) continue;
     const r = Number(String(s.reps).match(/\d+/)?.[0] || s.reps)||0;
     const w = Number(s.weightKg)||0;
     const rpe = s.rpe != null && String(s.rpe).trim() !== "" ? Number(s.rpe) : null;
@@ -285,7 +291,7 @@ export function noisySessionContext(session, historyBefore = [], { readinessLog 
     for(const block of session.blocks||[]){
       const best = bestSetFor(session, block.exerciseId);
       if(!best) continue;
-      const priorBest = Math.max(0, ...historyBefore.flatMap(h=> (h.blocks||[]).filter(b=> b.exerciseId===block.exerciseId).flatMap(b=> (b.sets||[]).map(s=> {
+      const priorBest = Math.max(0, ...historyBefore.flatMap(h=> (h.blocks||[]).filter(b=> b.exerciseId===block.exerciseId).flatMap(b=> (b.sets||[]).filter(s=> s && !s.skipped && !s.failed && s.completed !== false).map(s=> {
         const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
         return w>0 && r>0 ? e1rm(w,r) : 0;
       }))));

@@ -195,6 +195,7 @@ export function buildTrainingContext({ history = [], schedule = null, readinessL
     const key = monday.toISOString().slice(0, 10);
     let sets = 0, vol = 0;
     for(const b of h.blocks || []) for(const s of b.sets || []){
+      if(!s || s.skipped || s.failed || s.completed === false) continue;
       sets++;
       vol += (Number(s.reps) || 0) * (Number(s.weightKg) || 0);
     }
@@ -209,7 +210,7 @@ export function buildTrainingContext({ history = [], schedule = null, readinessL
   const exerciseSets = new Map();
   let totalSets = 0;
   for(const h of history || []) for(const b of h.blocks || []){
-    const n = (b.sets || []).length;
+    const n = (b.sets || []).filter(s => s && !s.skipped && !s.failed && s.completed !== false).length;
     totalSets += n;
     exerciseSets.set(b.exerciseId, (exerciseSets.get(b.exerciseId) || 0) + n);
     const muscle = EXERCISE_BY_ID[b.exerciseId]?.muscle || 'Other';
