@@ -159,6 +159,17 @@ describe('gym mode — skip-to navigation', () => {
     assert.deepEqual(skipTo(blocks, 'chest'), { blockIndex: 1, setIndex: 1 });
   });
 
+  it('skips failed and skipped sets when looking for the next unfinished set', () => {
+    const withFailed = [
+      { exerciseId: 'chest-press-machine', name: 'Chest Press', sets: [{ completed: false, failed: true }, { completed: false }, { completed: false }] },
+    ];
+    assert.deepEqual(skipTo(withFailed, 'chest'), { blockIndex: 0, setIndex: 1 });
+    const allResolved = [
+      { exerciseId: 'chest-press-machine', name: 'Chest Press', sets: [{ completed: false, failed: true }, { completed: false, skipped: true }] },
+    ];
+    assert.deepEqual(skipTo(allResolved, 'chest'), { blockIndex: 0, setIndex: 1 });
+  });
+
   it('falls back to the last set when the block is finished', () => {
     assert.deepEqual(skipTo(blocks, 'bench'), { blockIndex: 0, setIndex: 1 });
   });

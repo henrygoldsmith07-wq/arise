@@ -24,6 +24,10 @@ describe('nextSetAdvice', () => {
     assert.equal(nextSetAdvice(blk('8-12', [{ completed: true, weightKg: 40, reps: 12, rir: 3 }, { weightKg: 40 }]), { equipment: 'machine' }).direction, 'up');
     assert.equal(nextSetAdvice(blk('8-12', [{ completed: true, weightKg: 40, reps: 12 }, { weightKg: 40 }]), { equipment: 'machine' }), null);
   });
+  it('does not advise on a skipped set', () => {
+    const block = blk('8-12', [{ completed: true, weightKg: 40, reps: 5 }, { skipped: true, weightKg: 40 }, { weightKg: 40 }]);
+    assert.equal(nextSetAdvice(block, { equipment: 'machine' }), null);
+  });
   it('stays quiet in range, on first set, or once the user changed the load', () => {
     assert.equal(nextSetAdvice(blk('8-12', [{ completed: true, weightKg: 40, reps: 10 }, { weightKg: 40 }])), null);
     assert.equal(nextSetAdvice(blk('8-12', [{ weightKg: 40 }, { weightKg: 40 }])), null);

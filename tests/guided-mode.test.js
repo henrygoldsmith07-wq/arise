@@ -81,6 +81,29 @@ describe('guidedMode — steps and progress', () => {
     assert.equal(nextGuidedStep(blocks), null);
   });
 
+  it('skips failed sets when picking the next step', () => {
+    const b = initGuidedBlocks(session, history);
+    b[0].sets[0].failed = true;
+    b[0].sets[1].completed = true;
+    assert.deepEqual(nextGuidedStep(b), { blockIndex: 1, setIndex: 0 });
+    for(const blk of b) for(const s of blk.sets) s.completed = true;
+    b[0].sets[0].completed = false;
+    assert.equal(nextGuidedStep(b), null);
+  });
+
+  it('counts failed sets as resolved, not pending', () => {
+    const b = initGuidedBlocks(session, history);
+    for(const blk of b) for(const s of blk.sets) s.completed = true;
+    b[1].sets[1].completed = false;
+    b[1].sets[1].failed = true;
+    const p = guidedProgress(b);
+    assert.equal(p.total, 4);
+    assert.equal(p.completed, 3);
+    assert.equal(p.failed, 1);
+    assert.equal(p.pending, 0);
+    assert.equal(p.pct, 100);
+  });
+
   it('counts completed, skipped and pending correctly', () => {
     for(const b of blocks) for(const s of b.sets) s.completed = true;
     blocks[1].sets[1].completed = false;
@@ -215,6 +238,11 @@ describe('guidedMode — first-lift finder', () => {
     assert.deepEqual(out[0].sets.map(s => s.weightKg), ['10', '', '22.5', '22.5']);
     assert.deepEqual(out[0].warmups, [{ kg: 10 }]);
     assert.notEqual(out, blocks);
+  });
+  it('never rewrites a failed set load', () => {
+    const blocks = [{ exerciseId: 'a', sets: [{ failed: true, weightKg: '10' }, { weightKg: '' }] }];
+    const out = applyFoundLoadToBlock(blocks, 0, 22.5);
+    assert.deepEqual(out[0].sets.map(s => s.weightKg), ['10', '22.5']);
   });
   it('ignores bad input and other blocks', () => {
     const blocks = [{ sets: [{ weightKg: '' }] }, { sets: [{ weightKg: '' }] }];

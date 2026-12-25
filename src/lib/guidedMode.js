@@ -138,9 +138,9 @@ export function applyGuidedTreatment(blocks, activeIndex, assignedArm, recommend
   return changed ? blocks.map((b, i)=> i === activeIndex ? { ...b, sets: next } : b) : blocks;
 }
 
-// The current step: the first set that is neither completed nor skipped.
-const guidedOpenIndex = (block)=> (block?.sets || []).findIndex(s=> !s.completed && !s.skipped);
-const guidedDone = (block)=> (block?.sets || []).filter(s=> s.completed || s.skipped).length;
+// The current step: the first set that is neither completed, failed nor skipped.
+const guidedOpenIndex = (block)=> (block?.sets || []).findIndex(s=> !s.completed && !s.failed && !s.skipped);
+const guidedDone = (block)=> (block?.sets || []).filter(s=> s.completed || s.failed || s.skipped).length;
 
 export function nextGuidedStep(blocks){
   for(let bi=0; bi<(blocks||[]).length; bi++){
@@ -175,15 +175,16 @@ export function guidedRestAfter(afterBlocks, blockIndex, restOf = (b)=> Number(b
 }
 
 export function guidedProgress(blocks){
-  let total=0, completed=0, skipped=0;
+  let total=0, completed=0, skipped=0, failed=0;
   for(const b of blocks||[]) for(const s of b.sets||[]){
     total++;
     if(s.completed) completed++;
     else if(s.skipped) skipped++;
+    else if(s.failed) failed++;
   }
-  const pending = total - completed - skipped;
-  const pct = total ? Math.round(((completed + skipped) / total) * 100) : 0;
-  return { total, completed, skipped, pending, pct };
+  const pending = total - completed - skipped - failed;
+  const pct = total ? Math.round(((completed + skipped + failed) / total) * 100) : 0;
+  return { total, completed, skipped, failed, pending, pct };
 }
 
 export function guidedVolumeKg(blocks){
@@ -289,6 +290,6 @@ export function applyFoundLoadToBlock(blocks, blockIndex, loadKg, warmups = null
   return blocks.map((b, i)=> i !== blockIndex ? b : {
     ...b,
     ...(Array.isArray(warmups) ? { warmups } : {}),
-    sets: b.sets.map(s=> (s.completed || s.skipped) ? s : { ...s, weightKg: kg }),
+    sets: b.sets.map(s=> (s.completed || s.failed || s.skipped) ? s : { ...s, weightKg: kg }),
   });
 }

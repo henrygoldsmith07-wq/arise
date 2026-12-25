@@ -450,7 +450,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   // carries a usable engine prescription. Applying fills reps/loads, so the
   // strip retires itself — the confirmation note lives on its own line.
   const applyAllAvailable = useMemo(()=> blocks.some(b=>{
-    if(b.sets.some(s=> s.completed || s.failed || String(s.reps).trim() !== '')) return false;
+    if(b.sets.some(s=> s.completed || s.failed || s.skipped || String(s.reps).trim() !== '')) return false;
     const r = blockMeta.recs.get(b.exerciseId);
     return Boolean(r && ((r.load != null && r.load > 0) || (r.reps != null && String(r.reps).trim() !== '')));
   }), [blocks, blockMeta]);
@@ -644,7 +644,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   useEffect(()=>{
     if(!gymMode) return;
     const b = blocks[focusIdx];
-    if(!b || b.sets.every(s=> s.completed || s.failed)) focusModeNext();
+    if(!b || b.sets.every(s=> s.completed || s.failed || s.skipped)) focusModeNext();
   }, [gymMode, focusIdx, blocks]);
 
   const swapBlock = (bi, option)=>{
@@ -1111,8 +1111,8 @@ export default function SessionRunner({ session, history = [], availableEquipmen
         {gymMode && (
           <div className="flex gap-2">
             <button onClick={focusModeNext} className="btn btn-secondary flex-1 min-h-12 rounded-lg">Next exercise →</button>
-            {!blocks[focusIdx] || blocks[focusIdx].sets.every(s=> s.completed || s.failed) ? null : (
-              <button onClick={()=>{ const act = blocks[focusIdx].sets.findIndex(s=> !s.completed && !s.failed); if(act !== -1) completeSet(focusIdx, act); }} className="btn btn-primary min-h-12 rounded-lg px-4">Complete next set</button>
+            {!blocks[focusIdx] || blocks[focusIdx].sets.every(s=> s.completed || s.failed || s.skipped) ? null : (
+              <button onClick={()=>{ const act = blocks[focusIdx].sets.findIndex(s=> !s.completed && !s.failed && !s.skipped); if(act !== -1) completeSet(focusIdx, act); }} className="btn btn-primary min-h-12 rounded-lg px-4">Complete next set</button>
             )}
           </div>
         )}
