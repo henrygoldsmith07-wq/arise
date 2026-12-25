@@ -86,14 +86,38 @@ export function hasConsent(preferences){
 
 
 
+const performedSet = (s) => !!s && !s.skipped && !s.failed && s.completed !== false;
+
+// Best set the lifter actually performed: skipped, failed and unfinished sets
+// never count as performance. Legacy rows with no flags count.
 export function bestSetOfBlock(block){
   let best = null;
   for(const set of block?.sets || []){
+    if(!performedSet(set)) continue;
     const reps = parseReps(set.reps);
     const weightKg = Number(set.weightKg) || 0;
     const score = e1rm(weightKg, reps) || reps;
     if(reps > 0 && (!best || score > best.score)){
-      best = { reps, weightKg, assistedKg: Number(set.assistedKg) || 0, rpe: set.rpe ?? null, score };
+      best = { reps, weightKg, assistedKg: Number(set.assistedKg) || 0, rpe: set.rpe ?? null, score, failed: false };
+    }
+  }
+  return best;
+}
+
+// Best attempt for grading: the best performed set when there is one, else the
+// best failed attempt — so a failed set is graded as an attempt and can never
+// make a target look met. Skipped and unfinished sets are never attempts.
+export function bestAttemptOfBlock(block){
+  const performed = bestSetOfBlock(block);
+  if(performed) return performed;
+  let best = null;
+  for(const set of block?.sets || []){
+    if(!set || !set.failed) continue;
+    const reps = parseReps(set.reps);
+    const weightKg = Number(set.weightKg) || 0;
+    const score = e1rm(weightKg, reps) || reps;
+    if(reps > 0 && (!best || score > best.score)){
+      best = { reps, weightKg, assistedKg: Number(set.assistedKg) || 0, rpe: set.rpe ?? null, score, failed: true };
     }
   }
   return best;

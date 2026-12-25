@@ -23,7 +23,7 @@ import { movementPatternFor } from './substitutions.js';
 import { computeArms } from './study.js';
 import { STUDY_DESIGN } from './studyDesign.js';
 import { STUDY_VERSION } from './studyEnrollment.js';
-import { EVALUATION_SCHEMA_VERSION, EVALUATION_KEY, round, parseReps, e1rm, bestSetOfBlock, hasConsent, classifyRecommendationOutcome } from './longitudinalCore.js';
+import { EVALUATION_SCHEMA_VERSION, EVALUATION_KEY, round, parseReps, e1rm, bestSetOfBlock, bestAttemptOfBlock, hasConsent, classifyRecommendationOutcome } from './longitudinalCore.js';
 export { EVALUATION_SCHEMA_VERSION, wilsonInterval, EVALUATION_KEY, hasConsent } from './longitudinalCore.js';
 export { RECOMMENDATION_OUTCOME_LABELS, isProspectiveRecord, confidenceBandOf, recommendationTypeOf, shrinkRate, classifyRecommendationOutcome } from './longitudinalCore.js';
 import { withProvenance } from './domain.js';
@@ -325,14 +325,15 @@ export function attachOutcome({ sessionId, dateISO, blocks = [], historyBefore =
   const byExercise = new Map();
   for(const block of blocks || []){
     if(!block?.exerciseId) continue;
-    const best = bestSetOfBlock(block);
+    const best = bestAttemptOfBlock(block);
     if(best && !byExercise.has(block.exerciseId)){
       const allSets = block.sets || [];
       let volumeKg = 0, failedSets = 0;
       for(const s of allSets){
+        if(s.failed) failedSets++;
+        if(s.skipped || s.failed || s.completed === false) continue;
         const reps = parseReps(s.reps), w = Number(s.weightKg) || 0;
         volumeKg += reps * Math.max(0, w - (Number(s.assistedKg) || 0));
-        if(s.failed) failedSets++;
       }
       byExercise.set(block.exerciseId, { best, sets: allSets.length, failedSets, volumeKg: Math.round(volumeKg) });
     }
@@ -359,7 +360,7 @@ export function attachOutcome({ sessionId, dateISO, blocks = [], historyBefore =
     const repsMet = repTarget == null || best.reps >= repTarget;
     const loadMet = loadTarget == null || best.weightKg >= loadTarget;
     const assistMet = assistTarget == null || best.assistedKg <= assistTarget;
-    const metTarget = repsMet && loadMet && assistMet;
+    const metTarget = !best.failed && repsMet && loadMet && assistMet;
     const actualE1rm = round(e1rm(best.weightKg, best.reps), 2);
     const previousE1rm = previous?.e1rm ?? null;
     const changePct = previousE1rm ? round((actualE1rm - previousE1rm) / previousE1rm, 4) : null;
@@ -397,7 +398,7 @@ export function attachOutcome({ sessionId, dateISO, blocks = [], historyBefore =
       let setupMatched = false;
       const outcomeBlock = (blocks || []).find(b=> b && b.exerciseId === record.exerciseId);
       for(const s of outcomeBlock?.sets || []){
-        if(!s || s.skipped) continue;
+        if(!s || (s.skipped && !s.failed)) continue;
         const w = Number(s.weightKg) || 0, r = parseReps(s.reps), a = Number(s.assistedKg) || 0;
         const wOk = aLoad == null || (w > 0 && Math.abs(w - aLoad) <= Math.max(0.5, (aLoad || 0) * 0.02));
         const aOk = aAssist == null || Math.abs(a - aAssist) <= 1;
@@ -425,7 +426,7 @@ export function attachOutcome({ sessionId, dateISO, blocks = [], historyBefore =
       const aLoadMet = aLoadTarget == null || best.weightKg >= aLoadTarget;
       const aAssistMet = aAssistTarget == null || best.assistedKg <= aAssistTarget;
       armOutcomes[armName] = {
-        metTarget: aRepsMet && aLoadMet && aAssistMet,
+        metTarget: !best.failed && aRepsMet && aLoadMet && aAssistMet,
         loadErrorKg: aLoadTarget != null && best.weightKg > 0 ? round(Math.abs(aLoadTarget - best.weightKg), 2) : null,
         repError: aRepTarget != null ? Math.abs(aRepTarget - best.reps) : null,
       };
