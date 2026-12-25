@@ -71,7 +71,18 @@ export function adjacentLoad(currentKg, direction, { equipment = 'barbell', conf
   const current = Number(currentKg) || 0;
   const inc = equipmentIncrement({ equipment, config }) || 2.5;
   const up = direction >= 0;
-  if(current <= 0) return up ? String(inc) : '0';
+  if(current <= 0){
+    if(!up) return '0';
+    // Stepping up from an empty field starts at the lightest load the kit can
+    // produce — the empty bar (20 kg), the lightest dumbbell, the machine's
+    // minimum pin — never a bare increment like 2.5 kg on a barbell.
+    try{
+      const floor = nearestAchievableLoad(0, { equipment, config: config || {} });
+      const floorKg = floor ? Number(floor.loadKg) : NaN;
+      if(Number.isFinite(floorKg) && floorKg > 0) return String(Math.round(floorKg * 100) / 100);
+    }catch{}
+    return String(inc);
+  }
   try{
     let raw = up ? current + inc : current - inc;
     for(let i = 0; i < 60; i++){
