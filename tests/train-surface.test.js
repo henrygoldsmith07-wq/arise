@@ -85,6 +85,27 @@ describe('trainSurface — recentExerciseSessions', () => {
     assert.deepEqual(recentExerciseSessions(HISTORY, 'chin-up'), []);
   });
 
+  it('skips deleted sessions, merges repeated blocks and drops unfinished sets', () => {
+    const history = [
+      ...HISTORY,
+      { id: 'h6', dateISO: '2026-09-09', title: 'Deleted', deletedAt: '2026-09-10T00:00:00Z', blocks: [{ exerciseId: 'push-up', sets: [{ reps: '11', weightKg: '' }] }] },
+      { id: 'h7', dateISO: '2026-09-10', title: 'Two blocks', blocks: [
+        { exerciseId: 'push-up', sets: [{ reps: '10', weightKg: '' }] },
+        { exerciseId: 'push-up', sets: [{ reps: '12', weightKg: '' }] },
+      ] },
+      { id: 'h8', dateISO: '2026-09-11', title: 'Unfinished', blocks: [{ exerciseId: 'push-up', sets: [{ reps: '8', weightKg: '40', completed: false, skipped: false, failed: false }] }] },
+    ];
+    const rows = recentExerciseSessions(history, 'push-up', 10);
+    assert.deepEqual(rows.map(r => r.dateISO), ['2026-09-10', '2026-09-08', '2026-09-05', '2026-09-01']);
+    assert.deepEqual(rows[0].sets.map(s => s.reps), ['10', '12']);
+    assert.equal(rows.some(r => r.title === 'Deleted'), false);
+    assert.equal(rows.some(r => r.title === 'Unfinished'), false);
+    const withFailed = [{ id: 'f1', dateISO: '2026-09-12', blocks: [{ exerciseId: 'push-up', sets: [{ reps: '7', weightKg: '', failed: true, completed: false, skipped: false }] }] }];
+    const failedRows = recentExerciseSessions(withFailed, 'push-up');
+    assert.equal(failedRows.length, 1);
+    assert.deepEqual(failedRows[0].sets, [{ reps: '7', weightKg: '', failed: true }]);
+  });
+
   it('honours the limit and tolerates bad rows', () => {
     assert.equal(recentExerciseSessions(HISTORY, 'push-up', 1).length, 1);
     assert.equal(recentExerciseSessions([...HISTORY, null, { blocks: null }], 'push-up', 2).length, 2);

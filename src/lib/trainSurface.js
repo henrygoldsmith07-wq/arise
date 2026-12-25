@@ -97,12 +97,16 @@ export function programmeUsageFor(exerciseId, { activeSchedule = null, customTem
 export function recentExerciseSessions(history, exerciseId, limit = 3){
   const rows = [];
   for(const entry of Array.isArray(history) ? history : []){
-    if(!entry || typeof entry !== 'object') continue;
-    const block = (Array.isArray(entry.blocks) ? entry.blocks : []).find(b => b?.exerciseId === exerciseId);
-    if(!block) continue;
-    const sets = (Array.isArray(block.sets) ? block.sets : [])
-      .filter(set => set && !set.skipped)
-      .map(set => ({ reps: set.reps ?? '', weightKg: set.weightKg ?? '', failed: !!set.failed }));
+    if(!entry || typeof entry !== 'object' || entry.deletedAt) continue;
+    const sets = [];
+    for(const block of Array.isArray(entry.blocks) ? entry.blocks : []){
+      if(block?.exerciseId !== exerciseId) continue;
+      for(const set of Array.isArray(block.sets) ? block.sets : []){
+        if(!set || set.skipped) continue;
+        if(set.completed === false && !set.failed) continue;
+        sets.push({ reps: set.reps ?? '', weightKg: set.weightKg ?? '', failed: !!set.failed });
+      }
+    }
     if(!sets.length) continue;
     rows.push({ dateISO: entry.dateISO || '', title: entry.title || '', sets });
   }
