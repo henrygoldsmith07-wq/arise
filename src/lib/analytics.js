@@ -67,7 +67,7 @@ export function volumeLandmarks(history, byId, { weeks: windowWeeks = 4 } = {}){
       const m = byId?.[b.exerciseId]?.muscle || 'Other';
       if(m==='Cardio') continue;
       const k = `${m}|${key}`;
-      byMuscleWeek[k] = (byMuscleWeek[k]||0) + (b.sets||[]).length;
+      byMuscleWeek[k] = (byMuscleWeek[k]||0) + (b.sets||[]).filter(performed).length;
     }
   }
   // Honour the documented window: average over the last N weeks that contain
@@ -103,7 +103,8 @@ export function volumeDistribution(history, byId){
   let totalSets=0;
   for(const h of history||[]) for(const b of h.blocks||[]){
     const m = byId?.[b.exerciseId]?.muscle || 'Other';
-    const n = (b.sets||[]).length;
+    const n = (b.sets||[]).filter(performed).length;
+    if(!n) continue;
     byMuscle[m] = (byMuscle[m]||0)+n;
     totalSets+=n;
   }
@@ -138,7 +139,7 @@ export function volumeBalanceAdvice(history, byId, { goal = 'general', weeks = 4
       const m = byId?.[b.exerciseId]?.muscle;
       if(!m) continue;
       const k = m + '|' + key;
-      byMuscleWeek[k] = (byMuscleWeek[k]||0) + (b.sets||[]).length;
+      byMuscleWeek[k] = (byMuscleWeek[k]||0) + (b.sets||[]).filter(performed).length;
     }
   }
   const window = [...weekSet].sort().slice(-weeks);
@@ -240,6 +241,7 @@ export function readinessPerformanceCorrelation(history, readinessLog){
     if(s==null) continue;
     let vol=0; const rpes=[];
     for(const b of h.blocks||[]) for(const st of b.sets||[]){
+      if(!performed(st)) continue;
       vol += (Number(st.reps)||0)*(Number(st.weightKg)||0);
       if(st.rpe != null && String(st.rpe).trim()!==''){ const r=Number(st.rpe); if(Number.isFinite(r)) rpes.push(r); }
     }
@@ -270,6 +272,7 @@ export function deloadOutcomes(history){
     for(const h of history||[]){
       if(!wk.has(weekKey(h.dateISO))) continue;
       for(const b of h.blocks||[]) for(const s of b.sets||[]){
+        if(!performed(s)) continue;
         const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
         if(w>0 && r>0) vals.push(w*(1+r/30));
       }
@@ -304,6 +307,7 @@ export function mesocycleComparison(history){
     else if(t - curStart >= 28*86400000){ cur={sessions:1, e1rms:[], volume:0}; curStart=t; blocks.push(cur); }
     else cur.sessions++;
     for(const b of h.blocks||[]) for(const s of b.sets||[]){
+      if(!performed(s)) continue;
       const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
       cur.volume += (Number(s.reps)||0)*w;
       if(w>0 && r>0) cur.e1rms.push(w*(1+r/30));
@@ -352,6 +356,7 @@ export function longitudinalOutcomes(history, schedule = null, { weeks = 4 } = {
   // strength progression: slope of e1rm over time per exercise, aggregated
   const byEx = new Map();
   for(const h of sessions) for(const b of h.blocks||[]) for(const s of b.sets||[]){
+    if(!performed(s)) continue;
     const w=Number(s.weightKg)||0, r=Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0;
     if(!(w>0 && r>0)) continue;
     const e1=w*(1+r/30);
@@ -410,7 +415,7 @@ export function recommendationFollowThrough(history){
   const byEx = new Map();
   for(const h of history||[]) for(const b of h.blocks||[]) {
     if(!byEx.has(b.exerciseId)) byEx.set(b.exerciseId, []);
-    const best = (b.sets||[]).map(s=> ({ w:Number(s.weightKg)||0, r:Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0 })).filter(x=> x.w>0||x.r>0);
+    const best = (b.sets||[]).filter(performed).map(s=> ({ w:Number(s.weightKg)||0, r:Number(String(s.reps).match(/\d+/)?.[0]||s.reps)||0 })).filter(x=> x.w>0||x.r>0);
     if(best.length) byEx.get(b.exerciseId).push({ dateISO:h.dateISO, sets: best });
   }
   let followed=0, total=0; const gainsF=[], gainsN=[];
