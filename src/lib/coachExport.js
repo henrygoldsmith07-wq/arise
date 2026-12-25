@@ -55,6 +55,7 @@ export function weeklyVolume(history, { weeks = 8 } = {}){
     entry.sessions += 1;
     for(const block of session.blocks || []){
       for(const set of block.sets || []){
+        if(!set || set.skipped || set.failed || set.completed === false) continue;
         entry.volumeKg += (Number(set?.weightKg ?? 0) || 0) * (Number(set?.reps ?? 0) || 0);
       }
     }

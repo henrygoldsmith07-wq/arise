@@ -11,7 +11,10 @@ export function weeklyVolume(history){
     const key = weekKey(h.dateISO);
     // Assistance subtracts from effective load (matching exerciseHistory and
     // backtesting) so assisted work cannot inflate deload/spike signals.
-    let vol=0; for(const b of h.blocks||[]) for(const s of b.sets||[]) vol += (Number(s.reps)||0)*Math.max(0, (Number(s.weightKg)||0) - (Number(s.assistedKg)||0));
+    let vol=0; for(const b of h.blocks||[]) for(const s of b.sets||[]){
+      if(!s || s.skipped || s.failed || s.completed === false) continue;
+      vol += (Number(s.reps)||0)*Math.max(0, (Number(s.weightKg)||0) - (Number(s.assistedKg)||0));
+    }
     byWeek[key] = (byWeek[key]||0) + vol;
   }
   return Object.entries(byWeek).sort(([a],[b])=> a.localeCompare(b)).map(([week, vol])=> ({ week, vol: Math.round(vol) }));
@@ -43,6 +46,7 @@ export function frequencyByMuscleSync(history, byId){
 export function strengthSeries(history, exerciseId){
   const pts=[];
   for(const h of history||[]) for(const b of h.blocks||[]) if(b.exerciseId===exerciseId) for(const s of b.sets||[]){
+    if(!s || s.skipped || s.failed || s.completed === false) continue;
     const w=Number(s.weightKg)||0, r=parseReps(s.reps); if(w&&r){ const est=e1rm(w,r); pts.push({ dateISO:h.dateISO, e1rm: Math.round(est), w, r }); }
   }
   return pts;

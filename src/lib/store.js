@@ -390,6 +390,7 @@ export function prsHitBySession(session, priorHistory){
 export function totalVolumeKg(history){
   let total=0;
   for(const sess of history||[]) for(const b of (sess?.blocks||[])) for(const set of (b?.sets||[])){
+    if(!set || set.skipped || set.failed || set.completed === false) continue;
     const reps = Number(set.reps)||0;
     const w = Number(set.weightKg)||0;
     // assisted reduces effective load (e.g. pull-up with -10kg assist)
