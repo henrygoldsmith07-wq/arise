@@ -52,6 +52,22 @@ test("a heavier set for more reps fills the lower bands too, and one headline is
   assert.equal(prs[0].kg, 45);
 });
 
+test("two blocks of the same lift in one session count once and set one PR per band", () => {
+  const h = [
+    session("a", "2026-10-01", [lift(LAT, set(40, 8))]),
+    session("b", "2026-10-08", [lift(LAT, set(45, 8)), lift(LAT, set(47.5, 8))]),
+  ];
+  const ev = prEvents(h);
+  assert.equal(ev.length, REP_BANDS.filter((b) => b <= 8).length);
+  assert.ok(ev.every((e) => e.sessionId === "b" && e.kg === 47.5 && e.previousKg === 40));
+  const prs = sessionPrs(h, "b");
+  assert.equal(prs.length, 1);
+  assert.deepEqual(prs[0].bands, [1, 3, 5, 8]);
+  const wall = recordsWall(h, { todayISO: "2026-10-10" });
+  assert.equal(wall[0].sessions, 2);
+  assert.equal(wall[0].prCount, 4);
+});
+
 test("unlike-for-like sets never make a PR: assisted, technique-noted session, failed, skipped, deleted", () => {
   const base = session("a", "2026-10-01", [lift(LAT, set(40, 8))]);
   const cases = [

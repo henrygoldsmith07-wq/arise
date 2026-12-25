@@ -49,6 +49,20 @@ function ordered(history) {
     .map((x) => x.h);
 }
 
+/** Loaded sets per lift in one session, merging repeated blocks of the same lift. */
+function sessionLiftSets(h) {
+  const byLift = new Map();
+  for (const block of h.blocks) {
+    const id = block?.exerciseId;
+    if (!id) continue;
+    const sets = loadedSets(block, h.note);
+    if (!sets.length) continue;
+    const list = byLift.get(id) || byLift.set(id, []).get(id);
+    list.push(...sets);
+  }
+  return byLift;
+}
+
 /** Heaviest kg for ≥ each band within a set list: { band: kg }. */
 function bandBests(sets) {
   const out = {};
@@ -69,11 +83,7 @@ export function prEvents(history) {
   const running = new Map(); // exerciseId -> { band: kg }
   const events = [];
   for (const h of ordered(history)) {
-    for (const block of h.blocks) {
-      const id = block?.exerciseId;
-      if (!id) continue;
-      const sets = loadedSets(block, h.note);
-      if (!sets.length) continue;
+    for (const [id, sets] of sessionLiftSets(h)) {
       const seen = running.get(id);
       const today = bandBests(sets);
       if (seen) {
@@ -155,11 +165,7 @@ function daysBetween(fromISO, toISO) {
 export function recordsWall(history, { todayISO, recentDays = RECENT_DAYS } = {}) {
   const lifts = new Map();
   for (const h of ordered(history)) {
-    for (const block of h.blocks) {
-      const id = block?.exerciseId;
-      if (!id) continue;
-      const sets = loadedSets(block, h.note);
-      if (!sets.length) continue;
+    for (const [id, sets] of sessionLiftSets(h)) {
       const row =
         lifts.get(id) ||
         lifts
