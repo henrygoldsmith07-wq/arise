@@ -1,6 +1,10 @@
 // exerciseHistory.js — per-lift history for the Gym Mode history sheet.
 // Pure: takes the saved sessions array, returns the last N exposures of one
 // exercise (newest first) plus a tiny sparkline of best e1RM per exposure.
+// Only performed sets count: skipped sets were never done, failed sets did not
+// complete, and unfinished sets carry prefilled reps. The rest of the evidence
+// layer (PRs, relative strength, goals, performance) excludes the same rows;
+// showing them here would inflate the best e1RM and rep maxes.
 import { parseReps, e1rm } from './trainingMath.js';
 
 export function exerciseSessionHistory(history, exerciseId, limit = 5){
@@ -8,8 +12,9 @@ export function exerciseSessionHistory(history, exerciseId, limit = 5){
   const list = Array.isArray(history) ? history : [];
   for(let i = list.length - 1; i >= 0 && out.length < limit; i--){
     const sess = list[i];
-    const block = (sess?.blocks || []).find(b => b?.exerciseId === exerciseId);
-    const sets = (block?.sets || []).filter(s => s && String(s.reps ?? '').trim() !== '');
+    if(!sess || sess.deletedAt) continue;
+    const block = (sess.blocks || []).find(b => b?.exerciseId === exerciseId);
+    const sets = (block?.sets || []).filter(s => s && !s.skipped && !s.failed && s.completed !== false && String(s.reps ?? '').trim() !== '');
     if(!sets.length) continue;
     let best = 0;
     const rows = sets.map(s => {

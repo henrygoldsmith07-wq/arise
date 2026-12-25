@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { exerciseSessionHistory, sparklinePoints } from '../src/lib/exerciseHistory.js';
+import { e1rm } from '../src/lib/trainingMath.js';
 
 const mk = (d, w, reps)=> ({ dateISO:d, title:'T', blocks:[{ exerciseId:'lat-pulldown', sets:reps.map(r=> ({ weightKg:w, reps:r })) }, { exerciseId:'other', sets:[{ weightKg:5, reps:5 }] }] });
 
@@ -22,6 +23,29 @@ describe('exerciseSessionHistory', ()=>{
     const out = exerciseSessionHistory([{ dateISO:'d', blocks:[{ exerciseId:'p', sets:[{ reps:'12' }] }] }], 'p');
     assert.equal(out[0].sets[0].weightKg, null);
     assert.equal(out[0].bestE1rm, null);
+  });
+  it('leaves skipped and failed sets out of the history and its e1RM', ()=>{
+    const h = [{
+      dateISO: '2026-10-08',
+      blocks: [{ exerciseId: 'lat-pulldown', sets: [
+        { weightKg: 50, reps: '10', completed: true },
+        { weightKg: 80, reps: '10', completed: false, skipped: true },
+        { weightKg: 90, reps: '10', completed: false, failed: true },
+      ] }],
+    }];
+    const out = exerciseSessionHistory(h, 'lat-pulldown');
+    assert.equal(out.length, 1);
+    assert.equal(out[0].sets.length, 1);
+    assert.equal(out[0].sets[0].weightKg, 50);
+    assert.equal(out[0].bestE1rm, Math.round(e1rm(50, 10)));
+  });
+  it('skips sessions whose sets were all skipped or failed, and deleted sessions', ()=>{
+    const h = [
+      { dateISO: '2026-10-01', blocks: [{ exerciseId: 'lat-pulldown', sets: [{ weightKg: 40, reps: '10', completed: true }] }] },
+      { dateISO: '2026-10-02', blocks: [{ exerciseId: 'lat-pulldown', sets: [{ weightKg: 45, reps: '10', completed: false, skipped: true }] }] },
+      { dateISO: '2026-10-03', deletedAt: '2026-10-04T00:00:00Z', blocks: [{ exerciseId: 'lat-pulldown', sets: [{ weightKg: 50, reps: '10', completed: true }] }] },
+    ];
+    assert.deepEqual(exerciseSessionHistory(h, 'lat-pulldown').map(o=> o.dateISO), ['2026-10-01']);
   });
 });
 
