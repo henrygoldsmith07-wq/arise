@@ -198,6 +198,7 @@ export function experimentObservations(experiment, history = [], { config = null
     for(const block of session.blocks || []){
       if(!scope.has(block.exerciseId)) continue;
       for(const set of block.sets || []){
+        if(!set || set.skipped || set.failed || set.completed === false) continue;
         const w = Number(set.weightKg) || 0;
         const r = Number(String(set.reps).match(/\d+/)?.[0] || set.reps) || 0;
         if(w <= 0 || r <= 0) continue;

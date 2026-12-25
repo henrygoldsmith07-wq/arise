@@ -50,10 +50,16 @@ function dateMs(dateISO){
 }
 
 function setPoint(set){
-  const reps = parseReps(set?.reps);
-  const weightKg = number(set?.weightKg);
+  if(!set || set.skipped || set.failed || set.completed === false) return null;
+  const reps = parseReps(set.reps);
+  const weightKg = number(set.weightKg);
   if(!(reps > 0)) return null;
   return { reps, weightKg, e1rm: weightKg > 0 ? weightKg * (1 + reps / 30) : reps };
+}
+
+// A block counts as a trained exercise only when at least one set was performed.
+function hasPerformedSet(block){
+  return (block?.sets || []).some(set=> set && !set.skipped && !set.failed && set.completed !== false);
 }
 
 function bestSet(block){
@@ -214,7 +220,10 @@ export function substitutionPairQuality(dataset, options = {}){
   const kit = dataset.profile?.availableEquipment?.length ? dataset.profile.availableEquipment : null;
   const history = dataset.history || [];
   const counts = {};
-  for(const session of history) for(const block of session?.blocks || []) counts[block.exerciseId] = (counts[block.exerciseId] || 0) + 1;
+  for(const session of history) for(const block of session?.blocks || []){
+    if(!hasPerformedSet(block)) continue;
+    counts[block.exerciseId] = (counts[block.exerciseId] || 0) + 1;
+  }
   const pairs = [];
   for(const target of Object.keys(counts)){
     if(!EXERCISE_BY_ID[target] || counts[target] < minSessions) continue;
@@ -276,6 +285,7 @@ export function substitutionSwapEvents(dataset){
     const plannedIds = new Set(plannedBlocks.map(block=> block.exerciseId));
     for(const block of session.blocks || []){
       if(plannedIds.has(block.exerciseId)) continue;
+      if(!hasPerformedSet(block)) continue;
       const performed = EXERCISE_BY_ID[block.exerciseId];
       if(!performed) continue;
       const preservingMuscle = plannedBlocks.some(plannedBlock=> EXERCISE_BY_ID[plannedBlock.exerciseId]?.muscle === performed.muscle);
@@ -386,7 +396,10 @@ export function longitudinalEffectiveness(dataset, options = {}){
   const spanDays = dates.length >= 2 ? (dates[dates.length - 1] - dates[0]) / DAY_MS : 0;
   const weeks = spanDays / 7;
   const counts = {};
-  for(const session of history) for(const block of session?.blocks || []) counts[block.exerciseId] = (counts[block.exerciseId] || 0) + 1;
+  for(const session of history) for(const block of session?.blocks || []){
+    if(!hasPerformedSet(block)) continue;
+    counts[block.exerciseId] = (counts[block.exerciseId] || 0) + 1;
+  }
 
   const perExercise = Object.keys(counts).filter(id=> EXERCISE_BY_ID[id]).map(exerciseId=>{
     const series = e1rmSeries(history, exerciseId);

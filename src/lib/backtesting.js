@@ -85,17 +85,17 @@ function allBlocks(session, exerciseId = null){
 }
 
 function setPoint(set){
-  const reps = parseReps(set?.reps);
-  const weightKg = number(set?.weightKg);
-  const assistedKg = number(set?.assistedKg);
+  if(!set || set.skipped || set.failed || set.completed === false) return null;
+  const reps = parseReps(set.reps);
+  const weightKg = number(set.weightKg);
+  const assistedKg = number(set.assistedKg);
   if(!(reps > 0)) return null;
   return {
     reps,
     weightKg,
     assistedKg,
-    rpe: set?.rpe ?? null,
+    rpe: set.rpe ?? null,
     e1rm: e1rm(weightKg, reps) || reps,
-    failed: !!set?.failed,
   };
 }
 
@@ -296,6 +296,7 @@ function isProgressionAction(action){
 function volumeKg(history){
   let volume = 0;
   for(const session of history || []) for(const block of session.blocks || []) for(const set of block.sets || []){
+    if(!set || set.skipped || set.failed || set.completed === false) continue;
     const reps = parseReps(set.reps);
     const load = Math.max(0, number(set.weightKg) - number(set.assistedKg));
     volume += reps * load;
@@ -552,9 +553,20 @@ export function backtestHistory(input = [], options = {}){
     // cut, not presented as a causal "need" label. This distinguishes user
     // behaviour/adherence from physiological truth.
     if(historyBefore.length){
-      const logs = historyBefore.flatMap(session=> (session.blocks || []).flatMap(block=> (block.sets || []).map(set=> ({ reps: parseReps(set.reps), weightKg: number(set.weightKg), rpe: set.rpe ?? null, dateISO: session.dateISO })))).filter(log=> log.reps > 0);
+      const logs = [];
+      const rpes = [];
+      for(const session of historyBefore) for(const block of session.blocks || []) for(const set of block.sets || []){
+        if(!set) continue;
+        // RPE is effort on an attempted set — a failed set was still ground
+        // out; skipped and unfinished sets were never performed.
+        const attempted = set.failed || (!set.skipped && set.completed !== false);
+        if(attempted && set.rpe != null && String(set.rpe).trim() !== '') rpes.push(set.rpe);
+        if(set.skipped || set.failed || set.completed === false) continue;
+        const reps = parseReps(set.reps);
+        if(reps > 0) logs.push({ reps, weightKg: number(set.weightKg), rpe: set.rpe ?? null, dateISO: session.dateISO });
+      }
       const ratios = weeklyRatios(historyBefore);
-      const recentRpes = logs.slice(-config.recovery.recentSetWindow).map(log=> log.rpe).filter(value=> value != null && String(value).trim() !== '');
+      const recentRpes = rpes.slice(-config.recovery.recentSetWindow);
       const decision = deloadReadinessAssessment({ logs, recentRpes, weeklyVolumeTrend: ratios, readinessHistory: readinessBefore, history: historyBefore, config });
       const currentTime = dateMs(item.session.dateISO);
       const priorVolume = volumeBetween(history, currentTime - 7 * 86400000, currentTime);
@@ -711,7 +723,9 @@ export function backtestHistory(input = [], options = {}){
       if(!future) return false;
       const futureBlocks = (future.session.blocks||[]).filter(b=> b.exerciseId===r.exerciseId);
       if(!futureBlocks.length) return false;
-      const futureBest = Math.max(...futureBlocks.flatMap(b=> (b.sets||[]).map(s=> e1rm(Number(s.weightKg)||0, parseReps(s.reps))||0)));
+      const futureSets = futureBlocks.flatMap(b=> (b.sets||[]).filter(s=> s && !s.skipped && !s.failed && s.completed !== false));
+      if(!futureSets.length) return false;
+      const futureBest = Math.max(...futureSets.map(s=> e1rm(Number(s.weightKg)||0, parseReps(s.reps))||0));
       return futureBest < (r.actual?.e1rm || 0) * 0.95;
     });
     const stagnation = holdRows.filter(r=> !r.actualProgression && r.observedProgressionOffset == null).length;
