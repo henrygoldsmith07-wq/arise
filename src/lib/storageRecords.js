@@ -17,6 +17,9 @@ export function splitSets(history){
           reps: s.reps ?? '',
           weightKg: s.weightKg ?? '',
           rpe: s.rpe ?? '',
+          completed: s.completed !== false,
+          skipped: !!s.skipped,
+          failed: !!s.failed,
         });
       }
     }
