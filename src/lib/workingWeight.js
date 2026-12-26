@@ -121,7 +121,7 @@ export function needsWorkingWeight({
     (h.blocks || []).some(
       (b) =>
         b.exerciseId === id &&
-        (b.sets || []).some((s) => Number(s.weightKg) > 0),
+        (b.sets || []).some((s) => s && !s.skipped && !s.failed && s.completed !== false && Number(s.weightKg) > 0),
     ),
   );
   return !seen;

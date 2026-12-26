@@ -60,7 +60,7 @@ function sessionIsPlanned(session, schedule){
 }
 
 function fullyLogged(session){
-  const sets = (session.blocks || []).flatMap((b)=> b.sets || []);
+  const sets = (session.blocks || []).flatMap((b)=> (b.sets || []).filter((s)=> s && !s.skipped && !s.failed && s.completed !== false));
   return sets.length > 0 && sets.every((s)=> Number(String(s.reps ?? '').match(/\d+/)?.[0]) > 0 && s.weightKg != null && String(s.weightKg).trim() !== '');
 }
 
