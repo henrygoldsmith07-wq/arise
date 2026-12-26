@@ -15,7 +15,7 @@ const SKIP_FRESH = new Set(['Cardio', 'Full body', 'Core']);
 export const isQuickSession = (s) => Boolean(s && (s.quick || s.programId === QUICK_PROGRAM_ID));
 
 function completedSets(block){
-  return (block?.sets || []).filter((s) => s && (s.completed || s.done || Number(s.reps) > 0));
+  return (block?.sets || []).filter((s) => s && !s.skipped && !s.failed && s.completed !== false && (s.completed || s.done || Number(s.reps) > 0));
 }
 
 function sessionsNewestFirst(history){

@@ -65,6 +65,7 @@ function isDone(session, historyIds){
 function bestSet(block){
   let best = null;
   for(const set of block?.sets || []){
+    if(!set || set.skipped || set.failed || set.completed === false) continue;
     const reps = parseReps(set.reps);
     const weightKg = numeric(set.weightKg);
     const assistedKg = numeric(set.assistedKg);
@@ -196,7 +197,8 @@ export function exerciseHistory(history = [], exerciseId){
   for(const session of history){
     const blocks = (session.blocks || []).filter(block=> block.exerciseId === exerciseId);
     if(!blocks.length) continue;
-    const sets = blocks.flatMap(block=> block.sets || []);
+    const sets = blocks.flatMap(block=> (block.sets || []).filter(set=> set && !set.skipped && !set.failed && set.completed !== false));
+    if(!sets.length) continue;
     const best = blocks.map(bestSet).filter(Boolean).sort((a, b)=> b.score - a.score)[0] || null;
     const volumeKg = sets.reduce((total, set)=> total + parseReps(set.reps) * Math.max(0, numeric(set.weightKg) - numeric(set.assistedKg)), 0);
     rows.push({

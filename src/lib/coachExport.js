@@ -113,7 +113,14 @@ export function buildCoachExport(store, { sections = {}, weeks = 8, sinceISO = n
         dateISO: s.dateISO,
         blocks: (s.blocks || []).map((b) => ({
           exerciseId: b.exerciseId,
-          sets: (b.sets || []).map((set) => ({ reps: set.reps, weightKg: set.weightKg, rpe: set.rpe ?? null })),
+          sets: (b.sets || []).map((set) => ({
+            reps: set.reps,
+            weightKg: set.weightKg,
+            rpe: set.rpe ?? null,
+            completed: !set.skipped && !set.failed && set.completed !== false,
+            skipped: !!set.skipped,
+            failed: !!set.failed,
+          })),
         })),
       }));
   }
@@ -159,7 +166,11 @@ export function renderCoachMarkdown(exportData){
     for(const s of exportData.sessions){
       lines.push(`### ${s.dateISO}`);
       for(const b of s.blocks){
-        const sets = b.sets.map((set) => `${set.reps}×${set.weightKg ?? 'BW'}${set.rpe != null ? ` @${set.rpe}` : ''}`).join(', ');
+        const sets = b.sets.map((set) => {
+          const rpe = set.rpe != null && String(set.rpe).trim() !== '' ? ` @${set.rpe}` : '';
+          const state = set.failed ? ' (failed)' : set.skipped ? ' (skipped)' : set.completed === false ? ' (unfinished)' : '';
+          return `${set.reps}×${set.weightKg ?? 'BW'}${rpe}${state}`;
+        }).join(', ');
         lines.push(`- ${b.exerciseId}: ${sets}`);
       }
       lines.push('');

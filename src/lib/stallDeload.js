@@ -13,6 +13,7 @@ function topSet(session, exerciseId) {
   for (const block of session.blocks || []) {
     if (block.exerciseId !== exerciseId) continue;
     for (const set of block.sets || []) {
+      if (!set || set.skipped || set.failed || set.completed === false) continue;
       const reps = parseInt(set.reps, 10),
         kg = Number(set.weightKg);
       if (!(reps > 0) || !(kg > 0)) continue;
@@ -78,7 +79,7 @@ export function activeDeloadTarget(targets, id, history = []) {
     !history.some(
       (s) =>
         String(s.dateISO).slice(0, 10) > day &&
-        s.blocks?.some((b) => b.exerciseId === id),
+        s.blocks?.some((b) => b.exerciseId === id && (b.sets || []).some((set) => set && !set.skipped && !set.failed && set.completed !== false)),
     )
     ? t
     : null;
