@@ -164,7 +164,6 @@ export function substitutionOptions(targetId, { availableEquipment = null, histo
   const target = EXERCISE_BY_ID[targetId]; if(!target) return [];
   const has = availableEquipment ? new Set(availableEquipment) : null;
   // Never offer deprecated rows (declared edges included).
-  const declaredAlive = ids => (ids||[]).filter(id => EXERCISE_BY_ID[id] && !isDeprecated(EXERCISE_BY_ID[id]));
   const fits = ex => !has || exerciseFitsEquipment(ex, has);
   const historyCounts = performedHistoryCounts(history);
   const declared = new Set((target.substitution||[]).filter(id => EXERCISE_BY_ID[id] && !isDeprecated(EXERCISE_BY_ID[id])));
