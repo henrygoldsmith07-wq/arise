@@ -43,6 +43,20 @@ function patternScore(a, b){
   return 0;
 }
 
+// Blocks the athlete actually did something in. A block whose sets were all
+// skipped, failed or left unfinished is not training history: it must not earn
+// the "you have logged it before" reason or the history score boost. Legacy
+// blocks with no set detail at all still count.
+function performedHistoryCounts(history){
+  const counts = {};
+  for(const h of history || []) for(const b of h.blocks || []){
+    const sets = b?.sets;
+    if(Array.isArray(sets) && !sets.some(s => s && !s.skipped && !s.failed && s.completed !== false)) continue;
+    counts[b.exerciseId] = (counts[b.exerciseId] || 0) + 1;
+  }
+  return counts;
+}
+
 export function scoreSubstitution(target, candidate, opts={}){
   let s=0;
   if(target.muscle===candidate.muscle) s+=3;
@@ -98,8 +112,7 @@ export function rankedSubstitutions(targetId, availableEquipment=null, limit=4, 
   let historyCounts=null;
   if(history){
     const histArray = Array.isArray(history) ? history : (history.history || []);
-    historyCounts={};
-    for(const h of histArray) for(const b of h.blocks||[]) historyCounts[b.exerciseId]=(historyCounts[b.exerciseId]||0)+1;
+    historyCounts = performedHistoryCounts(histArray);
   }
   // preference
   const preferred = opts.preferredExerciseIds ? new Set(opts.preferredExerciseIds) : (opts.preferred ? opts.preferred : null);
@@ -153,8 +166,7 @@ export function substitutionOptions(targetId, { availableEquipment = null, histo
   // Never offer deprecated rows (declared edges included).
   const declaredAlive = ids => (ids||[]).filter(id => EXERCISE_BY_ID[id] && !isDeprecated(EXERCISE_BY_ID[id]));
   const fits = ex => !has || exerciseFitsEquipment(ex, has);
-  const historyCounts = {};
-  for(const h of history||[]) for(const b of h.blocks||[]) historyCounts[b.exerciseId]=(historyCounts[b.exerciseId]||0)+1;
+  const historyCounts = performedHistoryCounts(history);
   const declared = new Set((target.substitution||[]).filter(id => EXERCISE_BY_ID[id] && !isDeprecated(EXERCISE_BY_ID[id])));
   const preferred = new Set(preferredExerciseIds || []);
   const disliked = new Set(dislikedExerciseIds || []);
