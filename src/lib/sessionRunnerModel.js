@@ -175,25 +175,29 @@ export function clearTargetParts(recommendation, block, unit = "kg") {
 
 export function previousPerformanceSummary(previous, unit = "kg") {
   if (!previous?.sets?.length) return null;
+  const performed = previous.sets.filter(
+    (set) => set && !set.skipped && !set.failed && set.completed !== false,
+  );
+  if (!performed.length) return null;
   const firstWeight =
-    previous.sets.find(
+    performed.find(
       (set) => set.weightKg != null && String(set.weightKg).trim() !== "",
     )?.weightKg || null;
-  const detail = previous.sets
+  const detail = performed
     .map(
       (set) =>
         `${set.reps}${set.side ? ` ${set.side}` : ""}${set.assistedKg ? ` (-${weightInputValue(set.assistedKg, unit)} ${unit})` : ""}`,
     )
     .join(", ");
-  const totalReps = previous.sets.reduce(
+  const totalReps = performed.reduce(
     (total, set) => total + parseRunnerNumber(set.reps),
     0,
   );
-  const bestKg = previous.sets.reduce(
+  const bestKg = performed.reduce(
     (best, set) => Math.max(best, parseRunnerNumber(set.weightKg)),
     0,
   );
-  const maxReps = previous.sets.reduce(
+  const maxReps = performed.reduce(
     (best, set) => Math.max(best, parseRunnerNumber(set.reps)),
     0,
   );
