@@ -35,7 +35,7 @@ export function supersetPartner(blocks, index){
 //   { focus: null, rest: 'own' }           straight set, or the partner is done
 export function supersetStep(blocks, index){
   const partner = supersetPartner(blocks, index);
-  const open = (b)=> (b?.sets || []).some(s=> !s.completed && !s.failed);
+  const open = (b)=> (b?.sets || []).some(s=> !s.completed && !s.failed && !s.skipped);
   if(partner == null || !open(blocks[partner])) return { focus: null, rest: 'own' };
   return { focus: partner, rest: partner > index ? 'none' : 'pair' };
 }

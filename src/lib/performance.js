@@ -13,6 +13,7 @@
 
 import { classifyPR } from './progression.js';
 import { parseReps } from './trainingMath.js';
+import { localDateISO } from './dateOnly.js';
 
 const E1RM_MIN_COMPARABLE = 3;
 
@@ -139,13 +140,14 @@ export function workCapacity({ history = [], exerciseIds = [], window = 6 } = {}
 export function consistencyReport({ history = [], schedule = null, today = null } = {}){
   const logged = (history || []).filter((s)=> s?.dateISO && !s.deletedAt);
   const done = new Set(logged.map((s)=> s.dateISO));
-  const planned = (schedule?.sessions || []).filter((s)=> s.dateISO && s.dateISO <= (today || new Date().toISOString().slice(0, 10)));
+  const todayStr = today || localDateISO();
+  const planned = (schedule?.sessions || []).filter((s)=> s.dateISO && s.dateISO <= todayStr);
   const onTime = planned.filter((s)=> s.status === 'done' || done.has(s.dateISO));
   const completed = planned.filter((p)=>
     onTime.includes(p)
     || logged.some((s)=> s.title === p.title && dayDelta(s.dateISO, p.dateISO) <= 7 && s.dateISO >= p.dateISO)
   );
-  const missed = planned.filter((s)=> !completed.includes(s) && s.dateISO < (today || new Date().toISOString().slice(0, 10)));
+  const missed = planned.filter((s)=> !completed.includes(s) && s.dateISO < todayStr);
   const adherencePct = planned.length ? Math.round((completed.length / planned.length) * 100) : null;
 
   const dates = [...done].sort();
