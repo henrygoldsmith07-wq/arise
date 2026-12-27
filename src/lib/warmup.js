@@ -21,8 +21,13 @@ export function warmupSets({ exerciseId, targetLoad, targetReps, lastSets }){
   if(w1) out.push({ reps: '5', weightKg: String(w1), note: 'Warm-up 50%' });
   if(w2 && w2!==w1) out.push({ reps: '3', weightKg: String(w2), note: 'Warm-up 70%' });
   if(w3 && w3!==w2) out.push({ reps: '1', weightKg: String(w3), note: 'Warm-up 85% — feel the load' });
-  // If last session was heavier, mention it
-  if(lastSets && lastSets[0] && Number(lastSets[0].weightKg) > targetLoad) {
+  // If last session was heavier, mention it. Only performed sets count: a
+  // skipped or failed first set is not a working load, and the heaviest
+  // performed set is what matters, not whichever set happens to be first.
+  const lastMax = Math.max(0, ...(lastSets || [])
+    .filter(s => s && !s.skipped && !s.failed && s.completed !== false)
+    .map(s => Number(s.weightKg) || 0));
+  if(lastMax > targetLoad) {
     out.push({ reps: String(targetReps||'5'), weightKg: String(targetLoad), note: `Work sets at ${targetLoad}kg` });
   }
   return out;
@@ -167,6 +172,11 @@ export function exercisePriorityScore(b, byId, priorityMuscles=[]){
 export function weakPointMuscles(history, byId, count=2){
   const counts = {};
   for(const h of history||[]) for(const b of h.blocks||[]){
+    // A block whose sets were all skipped, failed or left unfinished was not
+    // trained — it must not hide a weak point. Legacy blocks with no set
+    // detail at all still count.
+    const sets = b?.sets;
+    if(Array.isArray(sets) && !sets.some(s => s && !s.skipped && !s.failed && s.completed !== false)) continue;
     const m = byId?.[b.exerciseId]?.muscle;
     if(!m || m==='Cardio') continue;
     counts[m] = (counts[m]||0) + 1;

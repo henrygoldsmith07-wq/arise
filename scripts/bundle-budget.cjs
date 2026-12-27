@@ -316,7 +316,13 @@ const CHUNK_BUDGET_KB = 34.5;
 // surface; the gates sat at 33.9997 / 34 and 415.96 / 416 before it, so any
 // edit to those readers crossed them. Measured total 416.06, leaves 34.01,
 // boot unchanged 54.2 / 120.
-const TOTAL_BUDGET_KB = 417;
+// total 417 → 418 kB with the performed-set history/warm-up/mirror fix:
+// substitution history counts, the warm-up heavier-last-session reminder and
+// weak-point muscle counts now read performed sets only, and splitSets mirror
+// rows keep completed/skipped/failed. Correctness fix, not new surface; the
+// gate sat at 416.9 / 417 before it, so any edit to these modules crossed it.
+// Measured total 417.1, leaves 34.2 / 34.5, boot unchanged 54.2 / 120.
+const TOTAL_BUDGET_KB = 418;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;
