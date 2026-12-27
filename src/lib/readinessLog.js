@@ -59,7 +59,7 @@ export function readinessFormDefaults(log, dateISO){
   const rows = (Array.isArray(log) ? log : [])
     .filter(r=> r?.dateISO && (!dateISO || String(r.dateISO) <= String(dateISO)))
     .sort((a, b)=> String(a.dateISO).localeCompare(String(b.dateISO)));
-  const source = readinessOn(log, dateISO) || rows.at(-1) || null;
+  const source = readinessOn(log, dateISO) || rows[rows.length - 1] || null;
   return {
     sleep: clampSignal(source?.sleep),
     soreness: clampSignal(source?.soreness),
@@ -203,11 +203,11 @@ export function readinessTrend(log, { todayISO = null, windowDays = 14, directio
   const entries = scores.length;
   const recentHalf = Math.ceil(entries / 2);
   if(entries < 6 || recentHalf === entries){
-    return { available: false, entries, recentAvg: avgOf(scores.slice(-Math.min(entries, 5))), windowDays, firstDate: rows[0]?.dateISO || null, lastDate: rows.at(-1)?.dateISO || null };
+    return { available: false, entries, recentAvg: avgOf(scores.slice(-Math.min(entries, 5))), windowDays, firstDate: rows[0]?.dateISO || null, lastDate: rows[rows.length - 1]?.dateISO || null };
   }
   const recentAvg = avgOf(scores.slice(-recentHalf));
   const prevAvg = avgOf(scores.slice(0, entries - recentHalf));
   const delta = recentAvg - prevAvg;
   const direction = delta >= directionThreshold ? 'improving' : delta <= -directionThreshold ? 'declining' : 'steady';
-  return { available: true, direction, delta, recentAvg, prevAvg, entries, windowDays, firstDate: rows[0]?.dateISO || null, lastDate: rows.at(-1)?.dateISO || null };
+  return { available: true, direction, delta, recentAvg, prevAvg, entries, windowDays, firstDate: rows[0]?.dateISO || null, lastDate: rows[rows.length - 1]?.dateISO || null };
 }

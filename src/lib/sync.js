@@ -88,7 +88,7 @@ function resolveStudySyncState(current, imported){
   if(enrollments[1] && armSignature(enrollments[0])!==armSignature(enrollments[1])){
     throw new Error('Sync study-enrollment conflict.');
   }
-  const statusSource=matches.filter(s=>s?.studyStatus).sort((a,b)=>String(a.studyStatusChangedAtISO||'').localeCompare(String(b.studyStatusChangedAtISO||''))).at(-1);
+  const statusSource=matches.filter(s=>s?.studyStatus).sort((a,b)=>String(a.studyStatusChangedAtISO||'').localeCompare(String(b.studyStatusChangedAtISO||''))).slice(-1)[0];
   const studyStatus=statusSource?.studyStatus || (enrollments.length ? 'enrolled' : null);
   return {
     studyParticipantId:id,

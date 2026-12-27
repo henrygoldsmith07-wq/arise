@@ -32,7 +32,7 @@ export default function WeeklyReviewCard({ store, setStore }){
 
       const wkSessions = (store.history||[]).filter(h=> weekOf(h.dateISO)===review.reviewedWeekKey);
       const allPrev = (store.history||[]).filter(h=> weekOf(h.dateISO)<review.reviewedWeekKey);
-      const previousWeekKey = [...new Set(allPrev.map(h=> weekOf(h.dateISO)).filter(Boolean))].sort().at(-1);
+      const previousWeekKey = [...new Set(allPrev.map(h=> weekOf(h.dateISO)).filter(Boolean))].sort().slice(-1)[0];
       const prevSessions = previousWeekKey ? allPrev.filter(h=> weekOf(h.dateISO)===previousWeekKey) : [];
 
       const volW = totalVolumeKg(wkSessions), volP = totalVolumeKg(prevSessions);
