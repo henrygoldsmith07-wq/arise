@@ -6,6 +6,11 @@ const KEY = 'arise.store.v1';
 const CORRUPT_KEY = 'arise.store.v1.corrupt';
 export const STORE_SCHEMA_VERSION = 9;
 
+// structuredClone is Chrome 98 / Safari 15.4 / Firefox 94; the build targets
+// ES2020 (Chrome 80+, Safari 14+, Firefox 74+), so fall back to a JSON copy
+// for the plain-data DEFAULT store — the same guard storage.js/export.js use.
+const clone = (value)=> typeof structuredClone === 'function' ? structuredClone(value) : JSON.parse(JSON.stringify(value));
+
 // Valid Today-hero start modes (see lib/workoutMode.js). Duplicated as a Set
 // here so store.js stays dependency-free in the boot path.
 const WORKOUT_MODES_SET = new Set(['standard', 'short', 'guided']);
@@ -66,11 +71,11 @@ export function loadStore(){
     if(j.studyEnrollment === undefined) j.studyEnrollment=null;
     if(j.studyStatus === undefined) j.studyStatus=null;
     j.history = normaliseHistory(j.history);
-    return { ...structuredClone(DEFAULT), ...j };
+    return { ...clone(DEFAULT), ...j };
   }
   try{
     const raw = localStorage.getItem(KEY);
-    if(!raw) return structuredClone(DEFAULT);
+    if(!raw) return clone(DEFAULT);
     let j = JSON.parse(raw);
     j = runMigrations(j);
     if(!j.history) j.history=[];
@@ -83,7 +88,7 @@ export function loadStore(){
     if(j.studyEnrollment === undefined) j.studyEnrollment=null;
     if(j.studyStatus === undefined) j.studyStatus=null;
     j.history = normaliseHistory(j.history);
-    return { ...structuredClone(DEFAULT), ...j };
+    return { ...clone(DEFAULT), ...j };
   }catch{
     // Never silently destroy unreadable data: quarantine the raw payload so a
     // truncated write or failed migration stays recoverable instead of being
@@ -92,7 +97,7 @@ export function loadStore(){
       const raw = localStorage.getItem(KEY);
       if(raw) localStorage.setItem(CORRUPT_KEY, raw);
     }catch{}
-    return structuredClone(DEFAULT);
+    return clone(DEFAULT);
   }
 }
 
