@@ -76,32 +76,51 @@
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
+  /* Dark-mode rules (docs/dark-mode-rules.md, 28 Dec 2026): chrome is its own
+     token so dark can dim it below the canvas (rule 3); --edge is the thin
+     light top edge on cards (rule 8); --chrome-tint lets the logo's amber
+     warm the header in dark (rule 9). */
+  --chrome: #fffdf7;
+  --edge: transparent;
+  --chrome-tint: none;
 }
 
 .dark,
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #141210;
-  --surface: #201b17;
-  --surface-2: #2c2620;
-  --line: #3d352c;
-  --ink: #f5eee3;
-  --ink-2: #c9bda9;
-  --ink-3: #a89a85;
-  --accent: #f5eee3;
-  --on-accent: #141210;
-  --ascent: #fbbf24;
-  --ascent-fill: #f59e0b;
-  --ascent-soft: #33260f;
-  --success: #37c47e;
-  --success-soft: #16311f;
-  --speak: #6fa0ff;
+  /* Dark-mode rules (docs/dark-mode-rules.md, 28 Dec 2026):
+     1 tinted black — warm brown-black, never #000;
+     2 closer things lighter — surface > surface-2 > bg, chrome dimmest;
+     3 dim the sidebar — --chrome sits below --bg so content leads;
+     4 soften colours — amber/green/orange/red/blue pulled back from neon
+       (all still clear WCAG AA 4.5:1 on surface-2 and their soft tints);
+     5 turn down the white — ink is ~90% warm white, not #fff;
+     8 thin light edge — --edge is the top highlight on cards;
+     9 content adds colour — --chrome-tint warms the header from the logo. */
+  --bg: #12100d;
+  --chrome: #0d0b09;
+  --surface: #1c1814;
+  --surface-2: #28221c;
+  --line: #3a322a;
+  --ink: #e9e2d6;
+  --ink-2: #c2b6a3;
+  --ink-3: #a39682;
+  --accent: #e9e2d6;
+  --on-accent: #12100d;
+  --ascent: #e6b45c;
+  --ascent-fill: #d99a3a;
+  --ascent-soft: #2e2412;
+  --success: #5cb88a;
+  --success-soft: #14291d;
+  --speak: #8aa9e8;
   --on-speak: #0b0b0d;
-  --speak-soft: #172236;
-  --review: #f2933a;
-  --review-soft: #33230f;
-  --danger: #d97a79;
-  --danger-soft: #331717;
+  --speak-soft: #18202f;
+  --review: #d99a5e;
+  --review-soft: #2c2115;
+  --danger: #d98f8e;
+  --danger-soft: #2c1717;
+  --edge: rgba(255, 255, 255, 0.07);
+  --chrome-tint: linear-gradient(180deg, rgba(230, 180, 92, 0.08), rgba(230, 180, 92, 0));
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-md: 0 8px 24px -6px rgba(0, 0, 0, 0.6), 0 2px 8px -2px rgba(0, 0, 0, 0.4);
   --shadow-nav: 0 -1px 0 var(--line), 0 -8px 24px -12px rgba(0, 0, 0, 0.6);
@@ -155,6 +174,7 @@
   --color-ascentfill: var(--ascent-fill);
   --color-ascentsoft: var(--ascent-soft);
   --color-bg: var(--bg);
+  --color-chrome: var(--chrome);
   --color-surface: var(--surface);
   --color-surface2: var(--surface-2);
   --color-line: var(--line);

@@ -766,13 +766,13 @@ export default function SessionRunner({ session, history = [], availableEquipmen
       {/* App-level announcer output lives in App's <LiveAnnouncer/>; this
           span keeps the in-runner completion notice. Rest minute marks are
           routed through the throttled announcer instead of per-second state. */}
-      <div className="relative shrink-0 flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 border-b border-line bg-surface">
-        <button ref={closeRef} onClick={requestExit} className="w-11 h-11 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close session">✕</button>
-        <div className="min-w-0 w-full order-3 sm:w-auto sm:flex-1 sm:order-none">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">{session.mode === 'short' ? 'Short session' : 'Session'}</p>
-          <p className="font-bold break-words">{session.title} • {session.dateISO}</p>
+      <div className="relative shrink-0 flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 border-b border-line bg-surface">
+        <button ref={closeRef} onClick={requestExit} className="w-11 h-11 shrink-0 grid place-items-center rounded-full border border-line bg-surface2" aria-label="Close session">✕</button>
+        <div className="min-w-0 flex-1 basis-36">
+          <p className="text-sm font-bold leading-tight break-words">{session.title} • {session.dateISO}</p>
+          {session.mode === 'short' && <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Short session</p>}
         </div>
-        <div className="ml-auto flex items-center gap-2 shrink-0">
+        <div className="ml-auto flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
           <button
             onClick={()=> {
               const next = !gymMode;
@@ -783,9 +783,9 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             title={gymMode ? 'Gym mode: focus on — one exercise at a time' : 'Gym mode: focus off'}
             className={`min-h-11 min-w-11 grid place-items-center rounded-full border text-base ${gymMode ? 'bg-ink text-bg border-ink' : 'border-line bg-surface2'}`}
           ><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" aria-hidden="true" focusable="false"><path d="M6.5 6.5v11M3.5 9.5v5M17.5 6.5v11M20.5 9.5v5M6.5 12h11" /></svg></button>
-          <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums">{completedSets}/{totalSets} sets • {fmtWeight(volume, unit)} volume</span>
+          <span className="text-xs font-bold px-2 py-1 rounded-full bg-surface2 border border-line tabular-nums whitespace-nowrap">{completedSets}/{totalSets} · {fmtWeight(volume, unit)}</span>
           {pace && (
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-surface2 border border-line tabular-nums" aria-label={paceLabel} title={paceLabel}>≈{pace.remainingMin} min left</span>
+            <span className="text-xs font-bold px-2 py-1 rounded-full bg-surface2 border border-line tabular-nums whitespace-nowrap" aria-label={paceLabel} title={paceLabel}>≈{pace.remainingMin} min left</span>
           )}
         </div>
         <div aria-hidden className="ascent-track absolute inset-x-0 bottom-0 h-1.5" style={{ borderRadius: 0 }}>
@@ -804,12 +804,6 @@ export default function SessionRunner({ session, history = [], availableEquipmen
           <p className="rounded-xl border border-line bg-surface px-3 py-2.5 text-xs flex items-start gap-2" data-testid="runner-day-note">
             <span><strong>Day note:</strong> {getDayNote(gymPrefs, session)}</span>
           </p>
-        )}
-
-        {!gymMode && (
-        <div className="rounded-xl bg-surface2 px-3 py-2.5 text-xs flex items-center gap-2">
-          <span><strong>Fast logging:</strong> previous reps and load are prefilled. Edit them directly, then tap <strong>Done</strong> once the set is complete.</span>
-        </div>
         )}
 
         {/* One-tap engine targets: the <20s logging path — one tap stamps the
@@ -875,11 +869,11 @@ export default function SessionRunner({ session, history = [], availableEquipmen
             dislikedExerciseIds: preferences?.dislikedExerciseIds || [],
           }).filter(o=> o.id && o.id!==swapOrigin).slice(0,4) : [];
           return (
-            <div key={`${b.exerciseId}-${bi}`} id={`block-${bi}`} className={`rounded-xl border bg-surface p-3 space-y-3 ${gymMode && skipQuery && skipTarget?.blockIndex === bi ? 'border-ink ring-2 ring-ink/30' : 'border-line'}`}>
+            <div key={`${b.exerciseId}-${bi}`} id={`block-${bi}`} className={`rounded-xl border bg-surface p-3 space-y-2 ${gymMode && skipQuery && skipTarget?.blockIndex === bi ? 'border-ink ring-2 ring-ink/30' : 'border-line'}`}>
               {/* Phone: actions wrap to their own row so the prescription text
                   keeps the width (it was crushed to one word per line). */}
               <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-3">
-                <ExerciseIllustration exerciseId={b.exerciseId} size="md" />
+                <ExerciseIllustration exerciseId={b.exerciseId} size="sm" />
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold">{ex?.name || b.exerciseId} {b.unilateral ? <span className="text-xs font-semibold text-ink3">(per side — L/R)</span> : null}</p>
                   {(()=>{ const pi = supersetPartner(blocks, bi); if(pi == null) return null;
@@ -889,7 +883,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
 
                   {/* One clear target */}
                   <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-                    <span className="text-xl font-black tabular-nums leading-none">{clearTarget.text}</span>
+                    <span className="text-lg font-black tabular-nums leading-none">{clearTarget.text}</span>
                     {recommendation && <button onClick={()=> applyRecommendation(bi,recommendation)} className="relative min-h-11 min-w-11 px-2 text-[10px] font-bold underline underline-offset-2 shrink-0 before:absolute before:inset-x-0 before:-inset-y-1 before:content-['']">Use</button>}
                     <Suspense fallback={null}><TeachingPanel exerciseId={b.exerciseId} variant="inline" /></Suspense>
                   </div>
@@ -908,12 +902,6 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                   {(()=>{ const cj = coarseJumpChip(recommendation, kg=> fmtWeight(kg, unit)); return cj ? (
                     <p data-testid="coarse-jump-chip" title={cj.detail} className="mt-1 inline-flex items-center min-h-11 rounded-full bg-surface2 px-3 text-[11px] font-bold text-ink2">↔ {cj.label}</p>
                   ) : null; })()}
-                  {(changeChip || recommendation?.reason) && (
-                    <p className="text-[11px] mt-1 leading-snug">
-                      {changeChip && <span className="font-bold text-success">{changeChip}</span>}
-                      {recommendation ? <span className="text-ink2">{changeChip ? ' — ' : ''}{recommendation.explanation?.[explanationMode] || recommendation.reason}</span> : null}
-                    </p>
-                  )}
                   {/* Plate check lives ON the set row, not in a disclosure: a
                       barbell user must see the exact stack they are about to
                       build without leaving the row. One compact line, only
@@ -941,12 +929,11 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                       💪 {safetyMeta.maxEffort.get(b.exerciseId).title}. {safetyMeta.maxEffort.get(b.exerciseId).action}
                     </p>
                   )}
-                  <p className="text-[11px] text-ink3 mt-1.5">
-                    Previous: {prevSummary ? `${prevSummary.summary}` : 'none logged'}
-                    {prevSummary ? <span> · {prev.dateISO}</span> : ' — start light and record a baseline'}
-                    {exerciseTrends.get(b.exerciseId) ? <span> · trend: {exerciseTrends.get(b.exerciseId)}</span> : null}
+                  <p className="text-[11px] text-ink3 mt-1">
+                    {prevSummary
+                      ? <>Previous: {prevSummary.summary} · {prev.dateISO}{exerciseTrends.get(b.exerciseId) ? ` · trend: ${exerciseTrends.get(b.exerciseId)}` : ''} · <span className="font-bold text-ink">Goal:</span> {goalText}</>
+                      : <>No history yet — start light and set your baseline.</>}
                   </p>
-                  <p className="text-[11px]"><span className="font-bold text-ink">Goal:</span> {goalText}</p>
                   <Suspense fallback={null}><SetupNote exerciseId={b.exerciseId} name={ex?.name || b.exerciseId} gymPrefs={gymPrefs} history={history} onSave={onSetSetupNote} className="mt-1" /></Suspense>
                   {prev && <button type="button" onClick={()=> setHistoryFor(historyFor === bi ? null : bi)} aria-expanded={historyFor === bi} className="min-h-11 text-xs font-bold px-3 rounded-full border border-line bg-surface2 self-start">History</button>}
                   {historyFor === bi && (
@@ -966,6 +953,9 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                   <details className="mt-1.5">
                     <summary className="min-h-11 text-[11px] text-ink3 cursor-pointer select-none">Details & rationale</summary>
                     <div className="mt-1 space-y-0.5 text-[11px] text-ink3">
+                      {(changeChip || recommendation?.reason) && (
+                        <p>{changeChip && <span className="font-bold text-success">{changeChip}</span>}{recommendation ? <span>{changeChip ? ' — ' : ''}{recommendation.explanation?.[explanationMode] || recommendation.reason}</span> : null}</p>
+                      )}
                       {ex?.cues?.[0] && <p>Cue: {ex.cues[0]}</p>}
                       {b.warmups?.length ? (warmupsSkipped(gymPrefs, b.exerciseId)
                         ? <p>Warm-ups skipped for this lift.</p>
@@ -1007,10 +997,10 @@ export default function SessionRunner({ session, history = [], availableEquipmen
               )}
 
               <div className="space-y-2.5">
-                <div className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)] gap-1 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1 sm:hidden" aria-hidden>
-                  <span>#</span><span className="col-span-2">Load {unit}</span>
+                <div className="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1">
+                  <span className="flex items-center gap-1" aria-hidden><span>#</span><span className="col-span-2">Load {unit}</span></span>
+                  <span className="sm:hidden normal-case font-semibold flex items-center">RIR = reps left in the tank<JargonHelp term="RIR" /></span>
                 </div>
-                <p className="sm:hidden text-[11px] text-ink3 -mt-1 px-1">RIR = reps left in the tank<JargonHelp term="RIR" /></p>
                 <div className="hidden sm:grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1fr)_64px_42px_auto_26px] gap-1.5 text-[10px] font-bold uppercase tracking-wider text-ink3 px-1">
                   <span>#</span><span>Load {unit}</span><span>Reps</span><span className="flex items-center normal-case">RIR<JargonHelp term="RIR" /></span><span>{b.unilateral?'L/R':''}</span><span>Done</span><span></span>
                 </div>
@@ -1150,7 +1140,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
               voiceRate={Number(appPrefs?.voiceRate) || 1}
             />
           )}
-          {saveBlocker && <p className="text-xs text-review bg-reviewsoft border border-review/30 rounded-lg px-3 py-2">{saveBlocker}</p>}
+          {saveBlocker && <p className="text-[11px] leading-snug text-review bg-reviewsoft border border-review/30 rounded-lg px-2.5 py-1.5">{saveBlocker}</p>}
           {/* Exit is one shared contract across Standard and Guided: any
               logged work asks exactly once in the inline bar below (rule 3:
               the runner is already a dialog, so no second modal), and

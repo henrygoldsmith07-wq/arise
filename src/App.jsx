@@ -151,7 +151,7 @@ export default function App(){
       setOnboardingOpen(false);
       setConsentOpen(false);
       setTab('today');
-      setToast({ title: 'Demo loaded — explore freely', detail: 'Sample training data, clearly labeled. “Start fresh” in the banner erases it.', note: 'Nothing syncs while in demo mode.' });
+      setToast({ title: 'Demo loaded' });
       return true;
     }catch(err){
       setToast({
@@ -779,12 +779,12 @@ export default function App(){
         </div>
       )}
       {toast && (
-        <div role="status" className={`fixed bottom-20 inset-x-4 z-30 mx-auto max-w-md rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-danger/40 bg-dangersoft' : 'border-success/30 bg-successsoft'}`}>
+        <div role="status" className={`fixed bottom-20 inset-x-4 z-30 mx-auto max-w-md max-h-[50dvh] overflow-y-auto rounded-2xl border px-4 py-3 flex items-start gap-3 fade-in ${toast.kind === 'error' ? 'border-danger/40 bg-dangersoft' : 'border-success/30 bg-successsoft'}`}>
           <span aria-hidden className="text-base leading-none mt-0.5">{toast.kind === 'error' ? '!' : '✓'}</span>
           <div className="min-w-0 flex-1">
             <p className={`text-sm font-bold break-words ${toast.kind === 'error' ? 'text-danger' : 'text-success'}`}>{toast.title}</p>
-            <p className="text-xs text-ink2">{toast.detail}</p>
-            {toast.note && <p className="text-[11px] text-ink3 mt-0.5">{toast.note}</p>}
+            {toast.detail && <p className="text-xs text-ink2 break-words">{toast.detail}</p>}
+            {toast.note && <p className="text-[11px] text-ink3 mt-0.5 break-words">{toast.note}</p>}
           </div>
           <button onClick={()=> setToast(null)} aria-label="Dismiss" className="shrink-0 -mt-1.5 -mr-1.5 w-11 h-11 grid place-items-center rounded-full text-ink3 hover:text-ink">✕</button>
         </div>

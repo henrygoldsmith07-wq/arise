@@ -63,9 +63,9 @@ function StudyParticipationCard({ store, setStore, flash, dialogs }){
 
   return (
     <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2" aria-label="Study participation">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <p className="text-xs font-bold">Study participation</p>
-        <span className={`ml-auto rounded-full border px-2 py-0.5 text-[11px] font-semibold ${status === 'enrolled' ? 'border-success text-success' : 'border-line text-ink3'}`}>{stateLine}</span>
+        <span className={`ml-auto min-w-0 rounded-full border px-2 py-0.5 text-[11px] font-semibold ${status === 'enrolled' ? 'border-success text-success' : 'border-line text-ink3'}`}>{stateLine}</span>
       </div>
       <p className="text-[11px] text-ink3">
         Pseudonymous participant id:{' '}

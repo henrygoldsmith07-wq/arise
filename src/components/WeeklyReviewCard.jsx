@@ -247,8 +247,8 @@ export default function WeeklyReviewCard({ store, setStore }){
         <p className="text-[11px] text-ink3">Programme: no deload needed — next week continues as planned.</p>
       )}
 
-      <div className="flex gap-2">
-        <button onClick={accept} className="btn btn-primary flex-1 min-h-11 rounded-lg">{data.alreadyApplied ? 'Done' : 'Accept week'}</button>
+      <div className="flex flex-wrap gap-2">
+        <button onClick={accept} className="btn btn-primary flex-1 min-w-[8rem] min-h-11 rounded-lg">{data.alreadyApplied ? 'Done' : 'Accept week'}</button>
         <button onClick={()=>setExpanded(e=>!e)} className="btn btn-secondary min-h-11 rounded-lg px-4">{expanded?'Hide reasons':'Show reasons'}</button>
       </div>
 

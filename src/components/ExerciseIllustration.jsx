@@ -23,16 +23,21 @@ export default function ExerciseIllustration({ exerciseId, size = 'md', animate 
   const img = getExerciseImage(exerciseId, play(frame, frames.length));
   const px = SIZE[size] || SIZE.md;
   return (
-    <img
-      src={img.url}
-      alt={`${exAlt(img)} — illustration`}
-      width={px}
-      height={px}
-      loading="lazy"
-      decoding="async"
-      title={`Illustration © ${img.creator} · ${img.license}`}
-      className={`exercise-illustration shrink-0 rounded-lg border border-line bg-surface2 object-contain ${className}`}
-    />
+    <span
+      className={`exercise-tile rounded-lg border border-line bg-surface2 ${className}`}
+      style={{ width: px, height: px }}
+    >
+      <img
+        src={img.url}
+        alt={`${exAlt(img)} — illustration`}
+        width={px}
+        height={px}
+        loading="lazy"
+        decoding="async"
+        title={`Illustration © ${img.creator} · ${img.license}`}
+        className="exercise-illustration object-contain"
+      />
+    </span>
   );
 }
 

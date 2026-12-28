@@ -44,7 +44,7 @@ export default function SetupNote({ exerciseId, name, gymPrefs = null, history =
       {entry && drift.changed && <p role="status" data-testid={`setup-changed-${exerciseId}`} className="mt-0.5 text-ink3">Changed since last time (was {drift.previous}{drift.dateISO ? `, ${drift.dateISO}` : ''}).</p>}
       {onSave && (
         <button type="button" data-testid={`setup-open-${exerciseId}`} onClick={()=> setOpen(true)}
-          className="mt-1 min-h-11 text-xs font-bold px-3 rounded-full border border-line bg-surface2">{entry ? 'Edit setup' : 'Add setup (seat, pin, grip)'}</button>
+          className="mt-1 min-h-11 text-xs font-bold px-3 rounded-full border border-line bg-surface2">{entry ? 'Edit setup' : 'Add setup'}</button>
       )}
       {open && onSave && <SetupSheet exerciseId={exerciseId} name={name || exerciseId} entry={entry} onSave={onSave} onClose={()=> setOpen(false)} />}
     </div>

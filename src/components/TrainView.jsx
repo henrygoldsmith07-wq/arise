@@ -286,6 +286,20 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
         <h2 className="text-lg font-extrabold tracking-tight">Train</h2>
       </div>
 
+      {/* Equipment-change notice sits first: it is the one thing on this tab
+          that needs a decision before the next session (was buried below the
+          templates section, 2026-12-28 UI pass). */}
+      {active && adaptation?.changed && (
+        <div className="rounded-xl border border-review/30 bg-reviewsoft px-3 py-3 space-y-2">
+          <p className="text-xs font-bold text-review">Equipment change detected</p>
+          <p className="text-xs text-ink2">{adaptation.reason} Your history stays attached to the original exercises.</p>
+          <ul className="text-[11px] text-ink2 space-y-1">
+            {[...new Set(adaptation.substitutions.map(swap=> `${EXERCISE_BY_ID[swap.from]?.name || swap.from} → ${EXERCISE_BY_ID[swap.to]?.name || swap.to}`))].slice(0, 4).map(line=> <li key={line}>{line}</li>)}
+          </ul>
+          <button onClick={applyEquipmentChanges} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Apply kit changes to schedule</button>
+        </div>
+      )}
+
       {/* ── Active programme first: never encourage replacing it ── */}
       {active && (
         <section className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3" aria-label="Current programme">
@@ -300,10 +314,12 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
             {customisedDays > 0 && <span className="shrink-0 text-[10px] font-bold uppercase tracking-wider px-2 py-1 rounded-full border border-success/30 text-success" data-testid="programme-customised-badge">Customised</span>}
             <span className="shrink-0 text-xs font-bold text-ink2 tabular-nums">{adherence?.rate != null ? `${Math.round(adherence.rate * 100)}%` : 'active'}</span>
           </div>
-          <button onClick={()=> setEditorOpen(true)} className="btn btn-primary w-full min-h-11 rounded-lg text-sm" aria-haspopup="dialog">
-            Edit programme{customisedDays ? ` · ${customisedDays} day${customisedDays === 1 ? '' : 's'} customised` : ''}
-          </button>
-          <button onClick={()=> setPlanOpen(true)} className="btn btn-secondary w-full min-h-11 rounded-lg text-sm" aria-haspopup="dialog">Block plan</button>
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={()=> setEditorOpen(true)} className="btn btn-primary min-h-11 rounded-lg text-sm px-2" aria-haspopup="dialog">
+              Edit programme{customisedDays ? ` · ${customisedDays} day${customisedDays === 1 ? '' : 's'} customised` : ''}
+            </button>
+            <button onClick={()=> setPlanOpen(true)} className="btn btn-secondary min-h-11 rounded-lg text-sm px-2" aria-haspopup="dialog">Block plan</button>
+          </div>
           {pauseState.paused ? (
             <div className="rounded-lg border border-line bg-surface2 px-3 py-2 space-y-2" data-testid="programme-paused-train">
               <p className="text-xs font-bold">Paused until {pauseState.pausedUntilISO}</p>
@@ -594,17 +610,6 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
           </div>
         )}
       </nav>
-
-      {active && adaptation?.changed && (
-        <div className="rounded-lg border border-review/30 bg-reviewsoft px-3 py-3 space-y-2">
-          <p className="text-xs font-bold text-review">Equipment change detected</p>
-          <p className="text-xs text-ink2">{adaptation.reason} Your completed history stays attached to the original exercise IDs.</p>
-          <ul className="text-[11px] text-ink2 space-y-1">
-            {[...new Set(adaptation.substitutions.map(swap=> `${EXERCISE_BY_ID[swap.from]?.name || swap.from} → ${EXERCISE_BY_ID[swap.to]?.name || swap.to}`))].slice(0, 4).map(line=> <li key={line}>{line}</li>)}
-          </ul>
-          <button onClick={applyEquipmentChanges} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Apply kit changes to schedule</button>
-        </div>
-      )}
 
       {active?.generationReasons?.length > 0 && (
         <details className="rounded-lg bg-surface2 px-3 py-3">

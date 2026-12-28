@@ -10,6 +10,10 @@
 //
 // Hidden entirely once running standalone — an installed app must never
 // advertise installing itself.
+//
+// 2026-12-28 UI pass: the card is a compact two-line banner, not a 260px
+// block above the hero. The manual steps stay visible (pwa.spec.js asserts
+// the "Install from your browser menu" line) but read as one sentence.
 
 import { useEffect, useState } from 'react';
 import { createInstallManager, isStandalone, platformNow } from '../lib/install.js';
@@ -41,45 +45,29 @@ export default function InstallCard(){
     setResult(outcome);
   };
 
-  const shared = "Everything stays on this device — install just adds the app shell.";
-
   return (
-    <div className="mx-4 mt-2 rounded-xl border border-line bg-surface p-3 text-xs space-y-2" data-testid="install-card">
-      <p className="font-bold">Install Arise as an app</p>
+    <div className="mx-4 mt-2 rounded-xl border border-line bg-surface px-3 py-2 text-xs space-y-1.5" data-testid="install-card">
+      <div className="flex items-center gap-2 min-h-11">
+        <p className="font-bold min-w-0 flex-1">Install Arise as an app</p>
+        {promptable && !platform.isWebview && !platform.isIOS ? (
+          <button onClick={accept} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Install app</button>
+        ) : null}
+        <button onClick={() => setDismissed(true)} aria-label="Dismiss" className="min-h-11 min-w-11 grid place-items-center rounded-lg text-ink3 hover:text-ink">✕</button>
+      </div>
       {platform.isWebview ? (
-        <p className="text-ink3">You are viewing this inside another app (social/browser-in-app). Open this page in your normal browser first, then install from there.</p>
+        <p className="text-ink3 leading-snug">Open this page in your normal browser first, then install from there.</p>
       ) : platform.isIOS ? (
-        <>
-          <p className="text-ink3">On iPhone/iPad, installation is via Safari's share sheet:</p>
-          <ol className="list-decimal list-inside text-ink3 space-y-0.5">
-            <li>Tap the <span className="font-semibold text-ink">Share</span> button (□↑) in Safari's toolbar</li>
-            <li>Scroll and choose <span className="font-semibold text-ink">Add to Home Screen</span></li>
-            <li>Tap <span className="font-semibold text-ink">Add</span> — Arise opens fullscreen like a native app</li>
-          </ol>
-          {/* Honest iOS limits, stated where someone installs — not buried: */}
-          <p className="text-ink3">iOS notes: no vibration on iPhone; rest-timer sound can be silenced when the screen locks; the keep-screen-awake option needs iOS 16.4+ and is not yet verified on devices. Logging works fully offline either way.</p>
-        </>
+        <p className="text-ink3 leading-snug">
+          In Safari: tap <span className="font-semibold text-ink">Share</span> (□↑) → <span className="font-semibold text-ink">Add to Home Screen</span> → <span className="font-semibold text-ink">Add</span>. No vibration on iPhone; logging works offline either way.
+        </p>
       ) : promptable ? (
-        <>
-          <p className="text-ink3">{shared}</p>
-          <div className="flex gap-2">
-            <button onClick={accept} className="btn btn-primary min-h-11 rounded-lg px-3">Install app</button>
-            <button onClick={() => setDismissed(true)} className="btn btn-ghost min-h-11 rounded-lg px-3 text-xs">Not now</button>
-          </div>
-          {result === 'dismissed' && <p className="text-ink3">You can install later from your browser's menu.</p>}
-        </>
+        <p className="text-ink3 leading-snug">Everything stays on this device — install just adds the app shell.</p>
       ) : (
-        <>
-          <p className="text-ink3">Install from your browser menu for a fullscreen, offline-ready app:</p>
-          <ol className="list-decimal list-inside text-ink3 space-y-0.5">
-            <li>Open the browser menu (⋮ on Android, ⋯ / install icon on desktop)</li>
-            <li>Choose <span className="font-semibold text-ink">Install app</span> (or <span className="font-semibold text-ink">Add to Home screen</span>)</li>
-          </ol>
-          <div className="flex gap-2">
-            <button onClick={() => setDismissed(true)} className="btn btn-ghost min-h-11 rounded-lg px-3 text-xs">Dismiss</button>
-          </div>
-        </>
+        <p className="text-ink3 leading-snug">
+          Install from your browser menu: <span className="font-semibold text-ink">⋮</span> → <span className="font-semibold text-ink">Install app</span> (or Add to Home screen). Fullscreen and offline-ready.
+        </p>
       )}
+      {result === 'dismissed' && <p className="text-ink3">You can install later from your browser's menu.</p>}
     </div>
   );
 }

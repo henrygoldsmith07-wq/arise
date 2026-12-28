@@ -11,6 +11,9 @@ import { useDialogs } from './Dialog.jsx';
  *      guarded by a confirm and preceded by a forced snapshot (so even the
  *      demo itself is recoverable via More → diagnostics if someone exits
  *      by accident and changes their mind before the wipe completes).
+ *
+ * 2026-12-28 UI pass: one compact row instead of a 3-line card that pushed
+ * the hero below the fold; wraps cleanly at 200% text (flex-wrap + basis).
  */
 export default function DemoBanner({ onExitDemo }){
   const [busy, setBusy] = useState(false);
@@ -39,18 +42,15 @@ export default function DemoBanner({ onExitDemo }){
   return (
     <div role="region" aria-label="Demo mode banner" className="px-4 pt-2">
       {dialogs.node}
-      <div className="rounded-xl bg-surface2 px-3 py-2.5 flex items-center gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold">Demo mode — sample data</p>
-          <p className="text-[11px] text-ink3 leading-snug">
-            Everything here is generated for exploration. Nothing syncs or exports as yours.
-          </p>
-          {err && <p className="text-[11px] text-review mt-1">{err}</p>}
-        </div>
+      <div className="rounded-xl bg-surface2 px-3 py-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+        <p className="text-xs text-ink2 leading-snug min-w-0 flex-1 basis-40">
+          <span className="font-bold text-ink">Demo — sample data.</span> Nothing here is yours.
+        </p>
         <button onClick={exitDemo} disabled={busy} className="btn btn-secondary min-h-11 shrink-0 rounded-lg px-3 text-xs disabled:opacity-40">
           {busy ? 'Erasing…' : 'Start fresh'}
         </button>
       </div>
+      {err && <p className="text-[11px] text-review mt-1">{err}</p>}
     </div>
   );
 }

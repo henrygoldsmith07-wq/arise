@@ -72,7 +72,7 @@ export default function ReadinessCheckIn({ store, setStore, todayISO }){
   const weekBlank = !existing && !justSaved && coverage.inWeek === 0;
   if(!open){
     return (
-      <div className={`rounded-xl p-3 ${weekBlank ? 'border border-review/40 bg-reviewsoft' : 'border border-line bg-surface'}`}>
+      <div className={`rounded-xl px-3 py-1.5 ${weekBlank ? 'border border-review/40 bg-reviewsoft' : 'border border-line bg-surface'}`}>
         <button
           onClick={()=> setOpen(true)}
           aria-expanded={false}
@@ -86,7 +86,7 @@ export default function ReadinessCheckIn({ store, setStore, todayISO }){
         </button>
         {weekBlank && (
           <p className="text-[11px] text-ink2 mt-1 leading-snug" data-testid="readiness-nudge">
-            No check-ins logged this week — the weekly recovery read is only as good as its coverage. One tap, three taps if anything changed.
+            No check-ins logged this week — the recovery read needs them. One tap.
           </p>
         )}
       </div>

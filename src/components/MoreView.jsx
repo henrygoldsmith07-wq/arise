@@ -466,7 +466,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
               ))}
             </div>
           </div>
-          <p className="text-xs text-ink3">How much detail the app shows lives in <button onClick={()=> jumpToSetting('sec-appearance')} className="underline font-semibold">Appearance & accessibility</button>.</p>
+          <p className="text-xs text-ink3">How much detail the app shows lives in <button onClick={()=> jumpToSetting('sec-appearance')} className="underline font-semibold min-h-11 inline-flex items-center">Appearance & accessibility</button>.</p>
         </section>
 
         <Suspense fallback={null}>
@@ -689,10 +689,10 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <summary className="font-semibold cursor-pointer">Share more — coach summary, slices of data, printing</summary>
             <p className="text-ink3 mt-1.5">Coach export aggregates only by default: best sets and weekly volume. Tick extra sections; nothing identity-bearing is included, and a coach export never contains your backups, events or credentials.</p>
             <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2">
-              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.performance} onChange={(e)=> setCoachSections({ ...coachSections, performance: e.target.checked })} /> Per-exercise bests</label>
-              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.weekly} onChange={(e)=> setCoachSections({ ...coachSections, weekly: e.target.checked })} /> Weekly volume</label>
-              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.readiness} onChange={(e)=> setCoachSections({ ...coachSections, readiness: e.target.checked })} /> Readiness scores</label>
-              <label className="flex items-center gap-1.5 min-h-11"><input type="checkbox" checked={coachSections.detail} onChange={(e)=> setCoachSections({ ...coachSections, detail: e.target.checked })} /> Full set detail</label>
+              <label className="check-control flex items-center gap-2 min-h-11"><input type="checkbox" checked={coachSections.performance} onChange={(e)=> setCoachSections({ ...coachSections, performance: e.target.checked })} /><span className="check-mark" aria-hidden="true"></span> Per-exercise bests</label>
+              <label className="check-control flex items-center gap-2 min-h-11"><input type="checkbox" checked={coachSections.weekly} onChange={(e)=> setCoachSections({ ...coachSections, weekly: e.target.checked })} /><span className="check-mark" aria-hidden="true"></span> Weekly volume</label>
+              <label className="check-control flex items-center gap-2 min-h-11"><input type="checkbox" checked={coachSections.readiness} onChange={(e)=> setCoachSections({ ...coachSections, readiness: e.target.checked })} /><span className="check-mark" aria-hidden="true"></span> Readiness scores</label>
+              <label className="check-control flex items-center gap-2 min-h-11"><input type="checkbox" checked={coachSections.detail} onChange={(e)=> setCoachSections({ ...coachSections, detail: e.target.checked })} /><span className="check-mark" aria-hidden="true"></span> Full set detail</label>
             </div>
             <button onClick={exportCoach} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Download coach summary (.md)</button>
             <button onClick={()=> { if(store.demo === true) return; import('../lib/printReport.js').then(({ printProgressReport }) => printProgressReport(store, { units: store.preferences?.units === 'lb' ? 'lb' : 'kg' })); }} disabled={store.demo === true} className="btn btn-secondary min-h-11 rounded-lg px-2.5 text-[11px] mt-2 disabled:opacity-40">Print / save as PDF</button>
@@ -792,7 +792,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
             <div className="flex items-center gap-2"><p className="text-xs font-bold">Local measurements</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.telemetryEnabled===true?'enabled':store.preferences?.telemetryEnabled===false?'disabled':'choice needed'}</span></div>
             <p className="text-[11px] text-ink3">Measures set logging time, session abandonment and recommendation acceptance. It never leaves this device.</p>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={()=> setTelemetryConsent(true)} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Allow local measurements</button>
               <button onClick={()=> setTelemetryConsent(false)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">Keep private</button>
             </div>
