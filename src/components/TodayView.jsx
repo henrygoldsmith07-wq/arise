@@ -218,7 +218,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight break-words">{heroSession.title}</h2>
-              <p className="text-xs text-ink3">{today ? 'Today' : 'Up next'}{prog ? ` — ${prog.name}` : ''}{'\u00a0'}· <span className="whitespace-nowrap">{heroSession.dateISO}{sched ? `${'\u00a0'}· Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</span></p>
+              <p className="text-xs text-ink3">{today ? 'Today' : heroSession.dateISO}{prog ? ` · ${prog.name}` : ''}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
               <p className="text-[11px] text-ink2 mt-0.5">{coach.nextSession.objective}</p>
               <DayNote store={store} setStore={setStore} session={heroSession} />
               {rideWarning && <p role="status" data-testid="leg-ride-warning" className="text-[11px] text-ink2 mt-1.5 rounded-lg bg-surface2 px-2 py-1.5">{rideWarning.message}</p>}
@@ -242,15 +242,13 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           {/* Deload as a first-class state: when the week's prescriptions are
               cuts, the whole week is named as one — no guessing from block
               reason strings. Build/recovery weeks are stated plainly too. */}
-          {weekPhase && (weekPhase.kind === 'build' ? (
-            <p className="text-xs text-ink3" role="status">Build week {weekPhase.week ?? ''} — full prescriptions</p>
-          ) : (
+          {weekPhase && weekPhase.kind !== 'build' && (
             <div className={`rounded-lg px-3 py-2 text-xs font-bold ${weekPhase.kind === 'deload' ? 'bg-reviewsoft text-review' : 'bg-surface2 text-ink2'}`} role="status">
               {weekPhase.kind === 'deload'
                 ? `Deload week — planned volume reduction${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`
                 : `Recovery week — lighter prescriptions${weekPhase.detail ? ` · ${weekPhase.detail}` : ''}`}
             </div>
-          ))}
+          )}
 
           {/* ── Time budget (P2.5): state the time you have; the compression
               engine does the rest, with the reason shown before you start. ── */}
@@ -488,8 +486,8 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
           {(blockAdapted.length === 0 && otherChanges.length === 0) && (
             <p className="text-xs text-ink3">
               {(store.history || []).length
-                ? 'Your plan is staying the same because your recent performance is stable — no rule has fired to change it.'
-                : 'This is your starting plan — Arise adapts it once your sessions give it evidence.'}
+                ? 'Nothing changed — your recent sessions look steady.'
+                : 'Starting plan — Arise adapts it once you log sessions.'}
             </p>
           )}
         </section>
@@ -524,7 +522,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
             <p className="text-xs text-ink3">The plan matches the programme as generated — no adjustments to explain yet.</p>
           ) : (
             <details>
-            <summary className="min-h-11 -my-2 flex items-center text-[11px] font-bold uppercase tracking-wider text-ink3 cursor-pointer">Why these numbers · {whyRows.length} lift{whyRows.length === 1 ? '' : 's'}</summary>
+            <summary className="min-h-11 -my-2 flex items-center text-[11px] font-bold uppercase tracking-wider text-ink3 cursor-pointer">Why these numbers · {whyRows.length} lift{whyRows.length === 1 ? '' : 's'}<span aria-hidden className="ml-auto">▾</span></summary>
             {/* Cold-start honesty (P2.12): no personalised signal yet means
                 deterministic priors — say so once, not once per lift. */}
             {whyRows.some(p=> !p.explanation.personalised) && (
@@ -565,7 +563,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
 
       {heroSession && (
         <details className="px-3" aria-label="After your workout">
-          <summary className="min-h-11 flex items-center text-[11px] font-bold uppercase tracking-wider text-ink3 cursor-pointer">After the workout</summary>
+          <summary className="min-h-11 flex items-center text-[11px] font-bold uppercase tracking-wider text-ink3 cursor-pointer">After the workout<span aria-hidden className="ml-auto">▾</span></summary>
           <ul className="space-y-1 pb-3">
             {coach.postWorkout.map(row=> (
               <li key={row.label} className="text-[11px] text-ink3 leading-snug">

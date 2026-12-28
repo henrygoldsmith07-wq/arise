@@ -123,6 +123,10 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
   const [onlyAvailable,setOnlyAvailable]=useState(!!availableEquipment?.length);
   const [usedOnly,setUsedOnly]=useState(false);
   const [openId,setOpenId]=useState(null);
+  // The library holds 180 exercises; rendering every card at once made the
+  // page 18,500px tall at 320px and 67,000px at 200% text (measured
+  // 2026-12-28). Show the first 24 and let the user ask for more.
+  const [visibleCount,setVisibleCount]=useState(24);
   // Disclosure state is keyed by exercise id: expanding "How to perform it"
   // or "Suitable substitutions" on one card must not open it on another.
   const [howToOpenById,setHowToOpenById]=useState({});
@@ -151,6 +155,8 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
     availableEquipment: onlyAvailable ? availableEquipment : null
   }).filter(e => !isDeprecated(e))
     .filter(e => !usedOnly || programmeIds.has(e.id)), [q,muscle,level,tags,equip,onlyAvailable,availableEquipment,usedOnly,programmeIds,store?.gymPrefs?.customExercises]);
+  useEffect(()=>{ setVisibleCount(24); }, [q, muscle, level, tags, equip, onlyAvailable, usedOnly]);
+  const shownResults = results.slice(0, visibleCount);
   const recs = useMemo(()=> onboarding ? recommendExercises({
     goal:onboarding.goal,
     availableEquipment:onboarding.equipment,
@@ -161,7 +167,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
     <div className="px-4 py-5 space-y-3">
       <div>
         <h2 className="text-lg font-extrabold tracking-tight">Exercises</h2>
-        <p className="text-xs text-ink3">Search and filter the library. Toggle “Only my kit” to gate by onboarding equipment.</p>
+        <p className="text-xs text-ink3">Search by name, muscle, level or kit.</p>
       </div>
 
       {store && setStore && <CustomExercises store={store} setStore={setStore} />}
@@ -191,34 +197,36 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
             <option value="">Any</option>{EQUIPMENT.map(e=> <option key={e.id} value={e.id}>{e.label}</option>)}
           </select>
         </label>
-        <div>
-          <span className="text-[11px] font-semibold text-ink3">Tags</span>
-          <div className="mt-1 flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
+        <details className="rounded-lg border border-line bg-surface2 px-3">
+          <summary className="min-h-11 flex items-center text-xs font-bold cursor-pointer">Tags{tags.length ? ` · ${tags.length} selected` : ''}</summary>
+          <div className="pb-3 flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
             {EXERCISE_TAGS.map(t=> {
               const active = tags.includes(t.id);
               return (
                 <button key={t.id} onClick={()=> toggleTag(t.id)} aria-pressed={active} aria-label={`Filter tag ${t.label}`}
-                  className={`rounded-full border px-3 py-1 text-[11px] font-bold min-h-11 transition-colors ${active ? 'bg-surface2 text-ink border-ink ring-1 ring-ink' : 'bg-surface border-line text-ink3 hover:border-ink3'}`}>
+                  className={`rounded-full border px-3 py-1 text-[11px] font-bold min-h-11 transition-colors ${active ? 'bg-surface text-ink border-ink ring-1 ring-ink' : 'bg-surface border-line text-ink3 hover:border-ink3'}`}>
                   {t.label}
                 </button>
               );
             })}
           </div>
-          {!!tags.length && <button onClick={()=> setTags([])} className="text-[11px] text-ink3 underline underline-offset-2 mt-1.5 min-h-11 px-1 inline-flex items-center">Clear tags</button>}
-        </div>
-        <label className="flex items-center gap-2 text-sm min-h-11">
+          {!!tags.length && <button onClick={()=> setTags([])} className="text-[11px] text-ink3 underline underline-offset-2 mb-2 min-h-11 px-1 inline-flex items-center">Clear tags</button>}
+        </details>
+        <label className="check-control flex items-center gap-2 text-sm min-h-11">
           <input type="checkbox" checked={onlyAvailable} onChange={e=> setOnlyAvailable(e.target.checked)} />
-          <span className="font-semibold">Only my kit</span>
-          <span className="text-xs text-ink3">({availableEquipment?.join(', ') || 'no kit selected — set it in onboarding'})</span>
+          <span className="check-mark" aria-hidden="true"></span>
+          <span className="font-semibold shrink-0">Only my kit</span>
+          <span className="text-xs text-ink3 min-w-0 break-words">({availableEquipment?.join(', ') || 'no kit selected — set it in onboarding'})</span>
         </label>
-        <label className="flex items-center gap-2 text-sm min-h-11">
+        <label className="check-control flex items-center gap-2 text-sm min-h-11">
           <input type="checkbox" checked={usedOnly} onChange={e=> setUsedOnly(e.target.checked)} />
-          <span className="font-semibold">Used in my programme</span>
-          <span className="text-xs text-ink3">({programmeIds.size ? `${programmeIds.size} exercise${programmeIds.size === 1 ? '' : 's'} in your schedule and templates` : 'nothing scheduled yet'})</span>
+          <span className="check-mark" aria-hidden="true"></span>
+          <span className="font-semibold shrink-0">Used in my programme</span>
+          <span className="text-xs text-ink3 min-w-0 break-words">({programmeIds.size ? `${programmeIds.size} exercise${programmeIds.size === 1 ? '' : 's'} in your schedule and templates` : 'nothing scheduled yet'})</span>
         </label>
       </div>
 
-      <p className="text-xs text-ink3 px-1" role="status" aria-live="polite">{results.length} exercise{results.length===1?'':'s'} • filtered in library order</p>
+      <p className="text-xs text-ink3 px-1" role="status" aria-live="polite">{results.length} exercise{results.length===1?'':'s'}{results.length > visibleCount ? ` · showing ${visibleCount}` : ''}</p>
 
       {!!recs.length && (
         <div className="rounded-xl border border-line bg-surface p-3">
@@ -227,12 +235,11 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
           <ul className="mt-2 grid gap-1.5">
             {recs.map(r=> <li key={r.id} className="text-sm flex gap-2"><span className="font-semibold">{r.name}</span><span className="text-xs text-ink3 ml-auto">{r.muscle} • {r.equipment.join(', ')}</span></li>)}
           </ul>
-          <p className="text-[11px] text-ink3 mt-2">Change kit or location in More → Edit onboarding to see this update.</p>
         </div>
       )}
 
       <ul className="space-y-2">
-        {results.map(ex=> (
+        {shownResults.map(ex=> (
           <li key={ex.id} className="rounded-xl border border-line bg-surface overflow-hidden">
             <button onClick={()=> setOpenId(openId===ex.id?null:ex.id)} className="w-full text-left px-4 py-3 flex items-center gap-3">
               {hasExerciseImage(ex.id)
@@ -327,6 +334,11 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
           </li>
         )}
       </ul>
+      {results.length > visibleCount && (
+        <button type="button" onClick={()=> setVisibleCount(c=> c + 24)} className="btn btn-secondary w-full min-h-11 rounded-lg text-xs font-bold">
+          Show 24 more ({Math.min(visibleCount, results.length)} of {results.length})
+        </button>
+      )}
     </div>
   );
 }

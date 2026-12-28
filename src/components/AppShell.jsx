@@ -82,7 +82,7 @@ export default function AppShell({ children, tab, setTab, storeVersion, theme = 
   return (
     <div className="min-h-dvh flex flex-col bg-bg text-ink">
       <a href="#main" className="skip-link">Skip to content</a>
-      <header className="sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b border-line bg-surface/90 backdrop-blur">
+      <header className="app-header sticky top-0 z-20 flex items-center gap-3 px-4 py-3 border-b border-line backdrop-blur">
         <img src="/logo.svg" alt="" width={28} height={28} className="rounded-lg" aria-hidden="true" />
         <h1 className="font-extrabold tracking-tight">Arise</h1>
         {onCycleTheme && (
@@ -99,12 +99,12 @@ export default function AppShell({ children, tab, setTab, storeVersion, theme = 
       <main id="main" tabIndex={-1} className="flex-1 min-w-0 flex flex-col max-w-3xl w-full mx-auto">
         {children}
       </main>
-      <nav className="sticky bottom-0 z-20 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)]" aria-label="Primary">
+      <nav className="sticky bottom-0 z-20 flex border-t border-line bg-chrome pb-[env(safe-area-inset-bottom)]" aria-label="Primary">
         {TABS.map(([id,label,path])=> (
           <button key={id} onClick={()=> setTab(id)} aria-current={tab===id ? 'page' : undefined}
-            className={`flex-1 flex flex-col items-center gap-1 py-2.5 min-h-14 text-[11px] font-semibold ${tab===id ? 'text-ink' : 'text-ink3 hover:text-ink2'}`}>
-            <svg {...ICON_PROPS} className={`w-[22px] h-[22px] ${tab===id ? 'text-ascent' : ''}`}>{path}</svg>{label}
-            <span aria-hidden className="h-1 w-7 rounded-full transition-opacity"
+            className={`nav-tab flex-1 flex flex-col items-center gap-1 px-0.5 py-2.5 min-h-14 text-[11px] font-semibold ${tab===id ? 'text-ink' : 'text-ink3 hover:text-ink2'}`}>
+            <svg {...ICON_PROPS} className={`w-[22px] h-[22px] shrink-0 ${tab===id ? 'text-ascent' : ''}`}>{path}</svg><span className="nav-label">{label}</span>
+            <span aria-hidden className="h-[3px] w-[26px] shrink-0 rounded-full transition-opacity"
               style={tab===id
                 ? { background: 'var(--ascent-fill)', clipPath: 'polygon(0 100%, 100% 0, 100% 100%)' }
                 : { background: 'transparent' }} />
