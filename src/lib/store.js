@@ -350,12 +350,15 @@ export function runMigrations(raw){
 // Track readiness over time — the engine consumes `readinessLog`; the logger
 // itself is exposed through the readiness UI, not this module.
 
-// Previous-session lookup
+// Previous-session lookup. Only sets the athlete actually performed count:
+// prefilling the next session from a skipped or failed set would suggest a
+// load that was never lifted, and the max-effort warning read its RPE.
 export function lastExerciseSets(history, exerciseId){
   for(let i = history.length - 1; i >= 0; i--){
     const sess = history[i];
     const block = (sess.blocks || []).find(b => b.exerciseId === exerciseId);
-    if(block?.sets?.length) return { dateISO: sess.dateISO, title: sess.title, sets: block.sets };
+    const sets = (block?.sets || []).filter(s => s && !s.skipped && !s.failed && s.completed !== false);
+    if(sets.length) return { dateISO: sess.dateISO, title: sess.title, sets };
   }
   return null;
 }
