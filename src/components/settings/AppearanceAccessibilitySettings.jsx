@@ -21,7 +21,7 @@ export default function AppearanceAccessibilitySettings({ store, setStore }){
 
       <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
         <p className="text-xs font-bold">Experience level</p>
-        <p className="text-[11px] text-ink3">Controls how much detail the app shows — never what it computes or stores. Everything stays in your export either way.</p>
+        <p className="text-[11px] text-ink3 break-words">Controls how much detail the app shows — never what it computes or stores. Everything stays in your export either way.</p>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Experience level">
           {EXPERIENCE_LEVELS.map(level=> {
             const active = resolveExperience(prefs) === level;

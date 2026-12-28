@@ -173,14 +173,14 @@ export default function WeeklyVolumeCard({ store, setStore = null }) {
           </p>
           <ul className="space-y-1">
             {GUIDED_MUSCLES.map((m) => (
-              <li key={m} className="flex items-center gap-2">
+              <li key={m} className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <span className="w-20 shrink-0">{m}</span>
-                <div role="group" aria-label={`${m} priority`} className="grid flex-1 grid-cols-3 gap-1">
+                <div role="group" aria-label={`${m} priority`} className="flex flex-1 flex-wrap gap-1 min-w-[192px]">
                   {PRIORITIES.map((p) => {
                     const on = (priorities[m] || "grow") === p;
                     return (
                       <button key={p} type="button" aria-pressed={on} onClick={() => setPriority(m, p)}
-                        className={`min-h-11 rounded-lg border text-[11px] font-semibold ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}>
+                        className={`min-h-11 flex-1 min-w-[44px] rounded-lg border text-[11px] font-semibold ${on ? "border-ink bg-ink text-bg" : "border-line bg-surface2"}`}>
                         {PRIORITY_LABEL[p]}
                       </button>
                     );

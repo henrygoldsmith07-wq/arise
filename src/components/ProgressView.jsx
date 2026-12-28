@@ -536,7 +536,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {/* ── Milestones: session-count ladder — the number that never lies ── */}
       <section className="rounded-xl border border-line bg-surface p-3 space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-sm font-bold">Milestones</h3>
           <span className="text-xs font-bold tabular-nums px-2 py-1 rounded-full bg-surface2 border border-line">{milestones.count} sessions</span>
         </div>
@@ -558,7 +558,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
       {/* ── Consistency: weeks-with-training, never a guilt score; programme
           adherence on the same card rather than its own. ── */}
       <section className="rounded-xl border border-line bg-surface p-3 space-y-1.5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-sm font-bold">Consistency</h3>
           {store.activeSchedule && <span className="text-xs font-black tabular-nums" title="Programme adherence">{programmeAdherence.toDateRate == null ? '—' : `${Math.round(programmeAdherence.toDateRate * 100)}% adherence`}</span>}
         </div>
@@ -760,7 +760,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
       {history.length > 0 && <Suspense fallback={null}><RecordsWall store={store} /></Suspense>}
 
       <section className="rounded-xl border border-line bg-surface p-3 space-y-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-sm font-bold">Exercise history</h3>
           {!!exerciseOptions.length && (
             <select value={exerciseId || ''} onChange={e=> setSelectedExerciseId(e.target.value)} className="max-w-[58%] min-h-11 rounded-lg border border-line bg-surface2 px-2 py-2 text-xs font-semibold">
@@ -870,7 +870,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {expert && (
       <section className="rounded-xl border border-line bg-surface p-3 space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-sm font-bold">Deload logic check</h3>
           <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${deloadValidation.decision.yes ? 'bg-reviewsoft border-review/30 text-review' : 'bg-surface2 border-line text-ink3'}`}>{deloadValidation.decision.yes ? 'consider deload' : 'hold'} </span>
         </div>
@@ -881,7 +881,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {expert && (
       <section className="rounded-xl border border-line bg-surface p-3 space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
           <h3 className="text-sm font-bold">Historical recommendation check</h3>
           <span className="text-[11px] font-bold px-2 py-1 rounded-full border border-line bg-surface2">{calibration.status}</span>
         </div>
@@ -897,7 +897,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {longitudinal?.calibration && (
         <section className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Coaching calibration">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
             <h3 className="text-sm font-bold">Coaching calibration</h3>
             <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${coaching.active ? 'bg-successsoft border-success/30 text-ink' : 'bg-surface2 border-line text-ink3'}`}>{coaching.active ? 'calibrated' : 'gathering'}</span>
           </div>
@@ -933,7 +933,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {expert && longitudinal?.evaluation?.primaryComparison && (
         <section className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Coaching evidence">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
             <h3 className="text-sm font-bold">Coaching evidence</h3>
             <span className={`text-[11px] font-bold px-2 py-1 rounded-full border ${evidence.status === 'descriptive' ? 'bg-successsoft border-success/30 text-ink' : 'bg-surface2 border-line text-ink3'}`}>{evidence.status}</span>
           </div>
@@ -973,7 +973,7 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {evaluation && evaluation.totalRecords > 0 && (
         <section className="rounded-xl border border-line bg-surface p-3 space-y-2">
-          <div className="flex items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
             <h3 className="text-sm font-bold">Real-world validation (longitudinal)</h3>
             <span className="text-[11px] font-bold px-2 py-1 rounded-full border border-line bg-surface2">{evaluation.resolvedCount ?? `${evaluation.overall.resolved}/${evaluation.totalRecords}`}</span>
           </div>
@@ -1149,9 +1149,9 @@ function TrainingCalendar({ history, today, unitsPref, onRepeat }){
   const title = new Date(Date.UTC(ym.year, ym.month - 1, 1)).toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
   return (
     <div className="pt-1" data-testid="training-calendar">
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <button type="button" onClick={()=> move(-1)} aria-label="Previous month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">‹</button>
-        <p aria-live="polite" className="flex-1 text-center text-xs font-bold">{title}</p>
+        <p aria-live="polite" className="flex-1 min-w-0 text-center text-xs font-bold">{title}</p>
         <button type="button" onClick={()=> move(1)} aria-label="Next month" className="min-h-11 min-w-11 rounded-full text-sm font-bold">›</button>
       </div>
       <p className="text-xs text-ink3 text-center" role="status">

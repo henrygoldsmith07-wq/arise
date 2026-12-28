@@ -78,7 +78,7 @@ function StudyParticipationCard({ store, setStore, flash, dialogs }){
         <div className="rounded-lg border border-line bg-surface px-2.5 py-2 space-y-1.5">
           <p className="text-[11px] font-semibold">What the study keeps, if you join</p>
           <ul className="text-[11px] text-ink3 list-disc pl-4 space-y-0.5">
-            {SHARED_CATEGORIES.map(([title, detail])=> <li key={title}><span className="font-semibold text-ink2">{title}:</span> {detail}</li>)}
+            {SHARED_CATEGORIES.map(([title, detail])=> <li key={title} className="break-words"><span className="font-semibold text-ink2">{title}:</span> {detail}</li>)}
           </ul>
           <p className="text-[11px] text-ink3">{NEVER_SHARED}</p>
           <p className="text-[11px] text-ink3">You export the file yourself — the study team receives nothing automatically, and what you already sent stays with them until they delete it.</p>
@@ -95,7 +95,7 @@ function StudyParticipationCard({ store, setStore, flash, dialogs }){
           <details className="rounded-lg border border-line bg-surface px-2.5 py-1.5">
             <summary className="text-[11px] font-semibold cursor-pointer">What a study export contains</summary>
             <ul className="text-[11px] text-ink3 list-disc pl-4 mt-1 space-y-0.5">
-              {SHARED_CATEGORIES.map(([title, detail])=> <li key={title}><span className="font-semibold text-ink2">{title}:</span> {detail}</li>)}
+              {SHARED_CATEGORIES.map(([title, detail])=> <li key={title} className="break-words"><span className="font-semibold text-ink2">{title}:</span> {detail}</li>)}
             </ul>
             <p className="text-[11px] text-ink3 mt-1">{NEVER_SHARED}</p>
           </details>

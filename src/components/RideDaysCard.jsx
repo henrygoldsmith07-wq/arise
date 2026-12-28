@@ -24,7 +24,7 @@ export default function RideDaysCard({ store, setStore }){
     <section className="border-t border-line pt-3 space-y-2" aria-label="Key ride days">
       <p className="text-xs font-bold">Key ride days</p>
       <p className="text-[11px] text-ink3">Days you ride hard — leg work stays off them and the day before.</p>
-      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Key ride weekdays">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Key ride weekdays">
         {ORDER.map(d => (
           <button key={d} type="button" aria-pressed={days.includes(d)} onClick={() => toggle(d)}
             className={`min-h-11 min-w-11 rounded-lg border text-xs font-bold ${days.includes(d) ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2'}`}>{WEEKDAY_LABELS[d]}</button>

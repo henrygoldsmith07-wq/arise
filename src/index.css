@@ -4,6 +4,12 @@
 /* Arise borrows the Le Studio design system for consistency across the monorepo. */
 html, body, #root { height: 100%; }
 
+/* 200% text reflow (WCAG 1.4.10): at 200% text on a 320px screen a card's
+   inner width is ~158px, narrower than words like "recommendations" or
+   "maintenance". `anywhere` (not `break-word`) also lowers min-content width
+   so flex items and buttons can shrink instead of pushing the page sideways. */
+body { overflow-wrap: anywhere; }
+
 /* Reserve the sticky chrome (top header + bottom tab bar) in every programmatic
    scroll-into-view, so targets never land hidden behind it — on touch devices
    the tab bar overlays the last viewport band, and a control scrolled there

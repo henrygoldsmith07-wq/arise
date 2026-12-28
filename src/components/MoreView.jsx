@@ -457,7 +457,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
             <p className="text-xs font-bold">Weight units</p>
             <p className="text-[11px] text-ink3">Workout entry and display use this unit. Storage, engine math and backups stay in kilograms.</p>
-            <div className="flex gap-1.5" role="group" aria-label="Weight units">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Weight units">
               {[['kg','Kilograms'],['lb','Pounds']].map(([value, label]) => (
                 <button key={value} onClick={()=> setPreference({ units:value })} aria-pressed={(prefs.units || 'kg') === value}
                   className={`flex-1 min-h-11 rounded-lg border px-2 py-1.5 text-xs font-bold ${(prefs.units || 'kg') === value ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink3'}`}>
@@ -566,7 +566,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <div role="status" className="rounded-lg border border-review/40 bg-reviewsoft px-3 py-2 text-xs space-y-1">
               <p className="font-bold">Time for a backup</p>
               <p className="text-ink3">It's been over a week since your last full backup. A recoverable local file is your safety copy.</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <button onClick={exportNow} disabled={store.demo === true} className="btn btn-primary min-h-11 rounded-lg px-2.5 text-[11px] disabled:opacity-40">Export now</button>
                 <button onClick={dismissBackupReminder} className="underline font-semibold min-h-11 px-2 inline-flex items-center">Remind me next week</button>
               </div>
@@ -790,7 +790,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
           </div>
 
           <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
-            <div className="flex items-center gap-2"><p className="text-xs font-bold">Local measurements</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.telemetryEnabled===true?'enabled':store.preferences?.telemetryEnabled===false?'disabled':'choice needed'}</span></div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><p className="text-xs font-bold">Local measurements</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.telemetryEnabled===true?'enabled':store.preferences?.telemetryEnabled===false?'disabled':'choice needed'}</span></div>
             <p className="text-[11px] text-ink3">Measures set logging time, session abandonment and recommendation acceptance. It never leaves this device.</p>
             <div className="flex flex-wrap gap-2">
               <button onClick={()=> setTelemetryConsent(true)} className="btn btn-primary min-h-11 rounded-lg px-3 text-xs">Allow local measurements</button>
@@ -856,7 +856,7 @@ export default function MoreView({ store, setStore, onboardingOpen, setOnboardin
             <button onClick={()=> setPulseConsent(!store.preferences?.pulseEnabled)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs mt-2">{store.preferences?.pulseEnabled?'Disable Pulse sharing':'Enable Pulse sharing'}</button>
           </details>
           <div className="rounded-lg bg-surface2 px-3 py-2.5 space-y-2">
-            <div className="flex items-center gap-2"><p className="text-xs font-bold">Optional health-platform summary</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.healthSummaryEnabled?'enabled':'disabled'}</span></div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5"><p className="text-xs font-bold">Optional health-platform summary</p><span className="ml-auto text-[11px] text-ink3">{store.preferences?.healthSummaryEnabled?'enabled':'disabled'}</span></div>
             <p className="text-[11px] text-ink3">Import only a small summary such as steps, sleep, weight or resting heart rate. No raw health history is required.</p>
             <div className="flex flex-wrap gap-2">
               <button onClick={()=> setHealthConsent(!store.preferences?.healthSummaryEnabled)} className="btn btn-secondary min-h-11 rounded-lg px-3 text-xs">{store.preferences?.healthSummaryEnabled?'Disable health summary':'Enable health summary'}</button>
