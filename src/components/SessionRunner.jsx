@@ -1157,7 +1157,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
               onCancel={keepEditing}
             />
           ) : (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button ref={cancelBtnRef} onClick={requestExit} className="btn btn-secondary min-h-11 rounded-lg px-4">Cancel</button>
               <button onClick={save} disabled={!canSave} className="btn btn-primary flex-1 min-h-11 rounded-lg disabled:opacity-40">Save session</button>
             </div>

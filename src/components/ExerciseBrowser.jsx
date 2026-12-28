@@ -212,16 +212,16 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
           </div>
           {!!tags.length && <button onClick={()=> setTags([])} className="text-[11px] text-ink3 underline underline-offset-2 mb-2 min-h-11 px-1 inline-flex items-center">Clear tags</button>}
         </details>
-        <label className="check-control flex items-center gap-2 text-sm min-h-11">
+        <label className="check-control flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm min-h-11">
           <input type="checkbox" checked={onlyAvailable} onChange={e=> setOnlyAvailable(e.target.checked)} />
           <span className="check-mark" aria-hidden="true"></span>
-          <span className="font-semibold shrink-0">Only my kit</span>
+          <span className="font-semibold">Only my kit</span>
           <span className="text-xs text-ink3 min-w-0 break-words">({availableEquipment?.join(', ') || 'no kit selected — set it in onboarding'})</span>
         </label>
-        <label className="check-control flex items-center gap-2 text-sm min-h-11">
+        <label className="check-control flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm min-h-11">
           <input type="checkbox" checked={usedOnly} onChange={e=> setUsedOnly(e.target.checked)} />
           <span className="check-mark" aria-hidden="true"></span>
-          <span className="font-semibold shrink-0">Used in my programme</span>
+          <span className="font-semibold">Used in my programme</span>
           <span className="text-xs text-ink3 min-w-0 break-words">({programmeIds.size ? `${programmeIds.size} exercise${programmeIds.size === 1 ? '' : 's'} in your schedule and templates` : 'nothing scheduled yet'})</span>
         </label>
       </div>
@@ -233,7 +233,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
           <p className="text-xs font-bold">Recommended for you</p>
           <p className="text-[11px] text-ink3 mt-1">Based on onboarding: goal <span className="font-semibold text-ink">{onboarding.goal}</span> • location <span className="font-semibold text-ink">{onboarding.location}</span> • kit {(onboarding.equipment||[]).join(', ')}</p>
           <ul className="mt-2 grid gap-1.5">
-            {recs.map(r=> <li key={r.id} className="text-sm flex gap-2"><span className="font-semibold">{r.name}</span><span className="text-xs text-ink3 ml-auto">{r.muscle} • {r.equipment.join(', ')}</span></li>)}
+            {recs.map(r=> <li key={r.id} className="text-sm flex flex-wrap gap-x-2 gap-y-0.5"><span className="font-semibold">{r.name}</span><span className="text-xs text-ink3 ml-auto">{r.muscle} • {r.equipment.join(', ')}</span></li>)}
           </ul>
         </div>
       )}

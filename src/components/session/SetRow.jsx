@@ -64,19 +64,19 @@ export default function SetRow({
           failed the house cover gate (neighbours intercepted the
           expanded tap zone on the right and below). */}
       <button type="button" onClick={()=> updateSet(bi,si,{ setType: nextSetType(s.setType) })} aria-label={`Set ${si+1}: ${SET_TYPE_LABEL[s.setType||'']}. Change set type`} title={SET_TYPE_LABEL[s.setType||'']}
-        className={`relative w-11 h-11 grid place-items-center rounded-full border text-xs font-bold tabular-nums ${s.completed?'bg-ink text-bg border-ink':s.failed?'bg-review text-bg border-review':s.setType?'bg-ascentsoft text-ascent border-ascent/40':'bg-surface2 border-line'}`}>{s.setType ? s.setType[0].toUpperCase() : si+1}</button>
+        className={`relative w-[44px] h-[44px] grid place-items-center rounded-full border text-xs font-bold tabular-nums ${s.completed?'bg-ink text-bg border-ink':s.failed?'bg-review text-bg border-review':s.setType?'bg-ascentsoft text-ascent border-ascent/40':'bg-surface2 border-line'}`}>{s.setType ? s.setType[0].toUpperCase() : si+1}</button>
       <div className="min-w-0 flex items-center gap-1 col-span-2 sm:col-span-1">
         <WeightInput type="text" inputMode="decimal" value={s.weightKg} unit={unit} onChange={v=> updateSet(bi,si,{weightKg:v})} {...commitProps('load-field-commit', b.exerciseId, si)} placeholder={supportsWeighted?unit:'bw'} aria-label={`Load set ${si+1} in ${unit === 'lb' ? 'pounds' : 'kilograms'}`} className={`min-w-0 w-full h-14 rounded-lg border border-line bg-surface2 px-2 py-3 text-2xl font-black tabular-nums text-center ${s.completed?'opacity-60':''}`} />
         {supportsWeighted && !s.completed && (
-          <button onClick={()=> openKeypad(bi,si)} aria-label={`Open load keypad for set ${si+1}`} title="Load keypad" className="shrink-0 w-11 min-h-11 self-stretch grid place-items-center rounded-lg border border-line bg-surface2 text-sm font-black">✛</button>
+          <button onClick={()=> openKeypad(bi,si)} aria-label={`Open load keypad for set ${si+1}`} title="Load keypad" className="shrink-0 w-[44px] min-h-11 self-stretch grid place-items-center rounded-lg border border-line bg-surface2 text-sm font-black">✛</button>
         )}
       </div>
       {isActive ? (
         <div className="flex items-center gap-1 min-w-0 col-span-3 row-start-2 sm:col-span-1 sm:row-auto">
           <span className="text-[10px] font-bold uppercase tracking-wider text-ink3 sm:hidden">Reps</span>
-          <StepperButton label="−" ariaLabel={`Decrease reps set ${si+1}`} onStep={()=> adjustReps(bi,si,-1)} className="min-w-11 px-0 h-14" />
+          <StepperButton label="−" ariaLabel={`Decrease reps set ${si+1}`} onStep={()=> adjustReps(bi,si,-1)} className="min-w-[44px] px-0 h-14" />
           <input type="number" min="0" step="1" inputMode="numeric" value={s.reps} onChange={e=> updateSet(bi,si,{reps:e.target.value})} {...commitProps('reps-field-commit', b.exerciseId, si)} placeholder="9" aria-label={`Reps set ${si+1}`} className={`min-w-0 flex-1 h-14 rounded-lg border border-line bg-surface2 px-1 py-3 text-2xl font-black tabular-nums text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${s.completed?'opacity-60':''}`} />
-          <StepperButton label="+" ariaLabel={`Increase reps set ${si+1}`} onStep={()=> adjustReps(bi,si,1)} className="min-w-11 px-0 h-14" />
+          <StepperButton label="+" ariaLabel={`Increase reps set ${si+1}`} onStep={()=> adjustReps(bi,si,1)} className="min-w-[44px] px-0 h-14" />
         </div>
       ) : (
         // Non-active rows mirror the active row's placement (full-width
@@ -96,7 +96,7 @@ export default function SetRow({
         <select value={s.side||'L'} onChange={e=> updateSet(bi,si,{side:e.target.value})} aria-label={`Side set ${si+1}`} className="min-w-0 h-14 rounded-lg border border-line bg-surface2 px-1 py-3 text-xs font-bold"><option value="L">L</option><option value="R">R</option></select>
       ) : <span />}
       <span className="flex items-center gap-1">
-        <button onClick={()=> completeSet(bi,si)} aria-pressed={s.completed} aria-describedby={`done-desc-${sessionId}-${bi}-${si}`} className={`h-14 min-w-11 px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${s.completed?'bg-ink text-bg border-ink':'bg-surface2 border-line'}`}>{s.completed?'✓':'Done'}</button>
+        <button onClick={()=> completeSet(bi,si)} aria-pressed={s.completed} aria-describedby={`done-desc-${sessionId}-${bi}-${si}`} className={`h-14 min-w-[44px] px-2.5 rounded-lg border text-[11px] font-bold whitespace-nowrap ${s.completed?'bg-ink text-bg border-ink':'bg-surface2 border-line'}`}>{s.completed?'✓':'Done'}</button>
         {/* Keep the visible name ("Done" / "✓") intact for existing automation;
             screen readers get the set identity and state from this description. */}
         <span id={`done-desc-${sessionId}-${bi}-${si}`} className="sr-only">Set {si+1}: {s.completed ? 'completed, undo' : 'not done, complete'}</span>
@@ -108,7 +108,7 @@ export default function SetRow({
             onClick={()=> { if(s.failed){ try{ recordEvent('undo-set', { sessionId, exerciseId:b.exerciseId, setIndex:si, ...(s.setId ? { setId: s.setId } : {}), mode: gymMode ? 'gym' : 'standard' }); }catch{} updateSet(bi,si,{ failed:false }); } else markFailed(bi,si); }}
             aria-pressed={s.failed}
             aria-label={s.failed ? `Unmark set ${si+1} failed` : `Mark set ${si+1} failed`}
-            className={`h-14 min-w-11 grid place-items-center rounded-lg border text-[11px] font-bold ${s.failed?'bg-review text-bg border-review':'bg-surface2 border-line'}`}>{s.failed?'↺':'✗'}</button>
+            className={`h-14 min-w-[44px] grid place-items-center rounded-lg border text-[11px] font-bold ${s.failed?'bg-review text-bg border-review':'bg-surface2 border-line'}`}>{s.failed?'↺':'✗'}</button>
         )}
         {/* Standard mode gets the same one-tap failure log: a
             failed attempt stays a failed attempt in history
@@ -118,13 +118,13 @@ export default function SetRow({
             onClick={()=> { if(s.failed){ try{ recordEvent('undo-set', { sessionId, exerciseId:b.exerciseId, setIndex:si, ...(s.setId ? { setId: s.setId } : {}), mode: 'standard' }); }catch{} updateSet(bi,si,{ failed:false }); } else markFailed(bi,si); }}
             aria-pressed={s.failed}
             aria-label={s.failed ? `Unmark set ${si+1} failed` : `Mark set ${si+1} failed`}
-            className={`h-14 min-w-11 grid place-items-center rounded-lg border text-[11px] font-bold ${s.failed?'bg-review text-bg border-review':'bg-surface2 border-line'}`}>{s.failed?'↺':'✗'}</button>
+            className={`h-14 min-w-[44px] grid place-items-center rounded-lg border text-[11px] font-bold ${s.failed?'bg-review text-bg border-review':'bg-surface2 border-line'}`}>{s.failed?'↺':'✗'}</button>
         )}
       </span>
       {isSetPerformed(s) ? (
-        <span className="w-11 h-14 grid place-items-center rounded-lg border border-line text-ink3" title="Already performed — undo it before removing" aria-label={`Set ${si+1} performed`}>✓</span>
+        <span className="w-[44px] h-14 grid place-items-center rounded-lg border border-line text-ink3" title="Already performed — undo it before removing" aria-label={`Set ${si+1} performed`}>✓</span>
       ) : (
-        <button onClick={()=> removeSet(bi,si)} aria-label={`Remove set ${si+1}`} className="relative w-11 h-14 grid place-items-center rounded-lg border border-line text-ink3 before:absolute before:-inset-1 before:rounded-lg before:content-['']">×</button>
+        <button onClick={()=> removeSet(bi,si)} aria-label={`Remove set ${si+1}`} className="relative w-[44px] h-14 grid place-items-center rounded-lg border border-line text-ink3 before:absolute before:-inset-1 before:rounded-lg before:content-['']">×</button>
       )}
       </div>
     </div>

@@ -23,7 +23,7 @@ export default function GuidedSettings({ store, setStore }){
         checked={prefs.maxEffortWarnings === true} onChange={value=> setPreference({ maxEffortWarnings:value })} />
       <div className={`rounded-lg bg-surface2 px-3 py-2.5 space-y-2 ${prefs.voiceCoach === true ? '' : 'opacity-60'}`}>
         <p className="text-xs font-bold">Speech rate</p>
-        <div className="flex gap-1.5" role="group" aria-label="Voice coach speech rate">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Voice coach speech rate">
           {VOICE_RATE_OPTIONS.map(option=> {
             const active = (Number(prefs.voiceRate) || 1) === option.rate;
             return <button key={option.label} onClick={()=> setPreference({ voiceRate:option.rate })} aria-pressed={active}

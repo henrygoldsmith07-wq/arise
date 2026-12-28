@@ -36,7 +36,7 @@ export default function WeekdayPlanCard({ store, setStore }){
     <section className="border-t border-line pt-3 space-y-2" aria-label="Training days" data-testid="weekday-plan">
       <p className="text-xs font-bold">Training days</p>
       <p className="text-[11px] text-ink3">Tap the weekdays you can lift. Upcoming sessions move onto them.</p>
-      <div className="grid grid-cols-7 gap-1" role="group" aria-label="Training weekdays">
+      <div className="flex flex-wrap gap-1" role="group" aria-label="Training weekdays">
         {ORDER.map(d => (
           <button key={d} type="button" aria-pressed={chosen.includes(d)} onClick={() => toggle(d)}
             className={`min-h-11 min-w-11 rounded-lg border text-xs font-bold ${chosen.includes(d) ? 'bg-ink text-bg border-ink' : 'bg-surface border-line text-ink2'}`}>{weekdayLabel(d)}</button>
