@@ -13,16 +13,23 @@
 // connection. The result is written to both index.html and vercel.json, and
 // tests/security-csp.test.js asserts the two stay identical.
 //
-// Illustration frames are the one deliberate third-party read: they are public,
+// Illustration frames are one deliberate third-party read: they are public,
 // content-addressed exercise SVG animations, they carry no user data, and they
 // are declared in img-src and connect-src for the service worker to cache.
 // If the illustration CDN is ever removed, remove it here too — do not leave a
 // permissive allowlist entry behind.
+//
+// 3D exercise demos are the second: the vendored TalktoFit player fetches its
+// catalog, clips, rigs, skins and equipment models from the pinned release on
+// jsDelivr (or from ./exercise3d/data when fetched locally — same origin, no
+// CSP entry needed). Public static assets, no user data, cached by the service
+// worker. Remove this host together with src/lib/exercise3d if the 3D demos go.
 const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
 const ILLUSTRATION_HOST = 'https://bryllim.github.io';
+const EXERCISE3D_HOST = 'https://cdn.jsdelivr.net';
 
 // Loopback origins are always permitted for connect-src: the out-of-box AI
 // coach runs against a local endpoint (Ollama / llama.cpp) on 127.0.0.1, and
@@ -49,6 +56,7 @@ function buildCsp(integrationsOn){
   const connectSrc = [
     "'self'",
     ILLUSTRATION_HOST,
+    EXERCISE3D_HOST,
     ...LOOPBACK_ORIGINS,
     ...(integrationsOn ? INTEGRATION_ORIGINS : []),
   ];
@@ -56,7 +64,7 @@ function buildCsp(integrationsOn){
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' ${ILLUSTRATION_HOST} data:`,
+    `img-src 'self' ${ILLUSTRATION_HOST} ${EXERCISE3D_HOST} data:`,
     "font-src 'self' data:",
     `connect-src ${connectSrc.join(' ')}`,
     "worker-src 'self' blob:",
@@ -71,7 +79,7 @@ function buildCsp(integrationsOn){
 const INTEGRATIONS_ON = String(process.env.VITE_ARISE_INTEGRATIONS || 'off').toLowerCase() === 'on';
 const CSP = buildCsp(INTEGRATIONS_ON);
 
-module.exports = { buildCsp, CSP, INTEGRATIONS_ON, ILLUSTRATION_HOST, INTEGRATION_ORIGINS, LOOPBACK_ORIGINS };
+module.exports = { buildCsp, CSP, INTEGRATIONS_ON, ILLUSTRATION_HOST, EXERCISE3D_HOST, INTEGRATION_ORIGINS, LOOPBACK_ORIGINS };
 
 // Rewriting the files is a BUILD step, not a module side effect. Without this
 // guard the test suite — which imports this file to check the policy — silently

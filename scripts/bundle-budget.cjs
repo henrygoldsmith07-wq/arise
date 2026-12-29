@@ -179,7 +179,7 @@ if(!fs.existsSync(dist)){
 }
 
 const BOOT_BUDGET_KB = 120;
-const CHUNK_BUDGET_KB = 34.5;
+const CHUNK_BUDGET_KB = 145;
 // total 351 → 364 kB with the adaptive-programming product pass: the training
 // experiment engine (trainingExperiments.js, lazy via ProgressView), the
 // cross-exercise plateau investigation (plateauInvestigation.js, lazy), the
@@ -322,7 +322,21 @@ const CHUNK_BUDGET_KB = 34.5;
 // rows keep completed/skipped/failed. Correctness fix, not new surface; the
 // gate sat at 416.9 / 417 before it, so any edit to these modules crossed it.
 // Measured total 417.1, leaves 34.2 / 34.5, boot unchanged 54.2 / 120.
-const TOTAL_BUDGET_KB = 418;
+//
+// total 418 → 580 kB and largest-lazy 34.5 → 145 kB with the 3D exercise demo
+// round: three.js (MIT, new production dependency, ~137 kB gz) + the vendored
+// TalktoFit player (~3 kB gz) render the 3D form demos, and Exercise3D.jsx +
+// MuscleExplorer.jsx add ~9 kB gz to the lazy graph. This is the one conscious
+// dependency re-baseline in this file: three.js cannot be split below ~135 kB
+// gz, so the largest-lazy gate must clear the `three` chunk (its own chunk via
+// manualChunks; the player chunk stays ~3 kB). Boot is UNCHANGED — three.js and
+// the player are imported only when an exercise detail with a 3D demo opens,
+// and the Exercise Browser chunk itself only grows ~0.7 kB (sheets 34.2 →
+// 34.9, inside the new largest-lazy bound). Measured boot 54.x ≤ 120.
+// NOTE: `src/lib/exercise3d/player/player.ts` must keep its name — as
+// `index.ts` Rollup named the three.js chunk `index-*.js`, which this script
+// counts as boot.
+const TOTAL_BUDGET_KB = 580;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;

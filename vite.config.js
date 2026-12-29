@@ -1,13 +1,30 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import pkg from './package.json';
+import { REMOTE_DATA_BASE } from './src/lib/exercise3d/config.js';
+
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
+// 3D exercise demos: stream from the pinned TalktoFit release unless a local
+// subset was fetched (`npm run exercise3d:fetch` → public/exercise3d/data/),
+// which is gitignored and self-hosted. VITE_ARISE_3D_DATA overrides both.
+function exercise3dDataBase(){
+  const override = process.env.VITE_ARISE_3D_DATA;
+  if(override) return override.replace(/\/$/, '');
+  if(fs.existsSync(path.join(ROOT, 'public', 'exercise3d', 'data', 'catalog.json'))) return './exercise3d/data';
+  return REMOTE_DATA_BASE;
+}
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   esbuild: { legalComments: 'none' },
-  // Injected for export metadata (exportPolicy.js getAppVersion).
-  define: { __ARISE_APP_VERSION__: JSON.stringify(pkg.version) },
+  // Injected for export metadata (exportPolicy.js getAppVersion) and the 3D
+  // data location (src/lib/exercise3d/config.js).
+  define: { __ARISE_APP_VERSION__: JSON.stringify(pkg.version), __ARISE_3D_DATA__: JSON.stringify(exercise3dDataBase()) },
   base: './',
   build: {
     // Arise already depends on modern browser primitives (IndexedDB/PWA APIs).
@@ -36,6 +53,10 @@ export default defineConfig({
         // small ones, each repeating its own import/export headers.
         manualChunks(id){
           if(/node_modules\/(react|react-dom)\//.test(id)) return 'vendor';
+          // three.js is reached only through the lazy 3D exercise player
+          // (Exercise3D → player/player.ts). Its own chunk keeps the vendored
+          // player code small and separately cacheable; boot never loads it.
+          if(/node_modules\/three\//.test(id)) return 'three';
           if(id.endsWith('/src/lib/data.js')) return 'catalogue';
           // Tiny dependency-free helpers shared only by lazy routes that
           // already load the catalogue. As their own chunks each paid gzip

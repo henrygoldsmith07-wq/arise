@@ -9,5 +9,10 @@ test-results/
 coverage/
 reports/
 
+# 3D exercise demo subset (`npm run exercise3d:fetch`) — large third-party data
+# (MIT, TalktoFit 3D Exercises); streamed from the pinned release by default
+# and never committed. See docs/EXERCISE_3D.md.
+public/exercise3d/data/
+
 docs/baseline/*.txt
 !docs/baseline/README.md

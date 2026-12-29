@@ -31,14 +31,19 @@ the test and is blocked, so it cannot pass by accident. The same spec proves:
   refuses with "not available in this build" rather than "no API key";
 - a **stale consent grant** from an earlier build does not open the network.
 
-### The one exception, stated plainly
+### The exceptions, stated plainly
 
 Exercise illustrations are loaded from `bryllim.github.io` — public, static
 animation frames from a CC BY-SA exercise guide, cached by the service worker.
-That host receives **no user data**: no identifiers, no training data, no
-cookies, no referrer (`Referrer-Policy: no-referrer`). It is the only
-third-party origin any Arise user can reach, and it is the only non-`self`
-entry in the shipped `connect-src`.
+3D exercise demos (only when you open an exercise that has one) load from the
+pinned TalktoFit 3D release on `cdn.jsdelivr.net` — public, static model data
+under the MIT licence, also cached by the service worker; `npm run
+exercise3d:fetch` self-hosts that subset so the request goes to your own
+server instead. Neither host receives **no user data**: no identifiers, no
+training data, no cookies, no referrer (`Referrer-Policy: no-referrer`). They
+are the only third-party origins any Arise user can reach, and the only
+non-`self` entries in the shipped `connect-src` besides the loopback
+AI-coach origins.
 
 The test covers **default settings**. It says nothing about WebDAV sync, which
 is off unless you configure a host yourself, and nothing about what your

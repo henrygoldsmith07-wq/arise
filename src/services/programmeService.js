@@ -32,6 +32,40 @@ export function generateProgrammeFromProfile(store){
   };
 }
 
+// Same generator as onboarding, with explicit overrides (goal, days/week, kit,
+// start date) so "Build my week" can preview and start a plan without
+// rewriting the saved onboarding profile.
+export function generateProgrammeWith(store, overrides = {}){
+  const onboarding = store?.onboarding || {};
+  const generated = generateProgramme({
+    goal: overrides.goal ?? onboarding.goal ?? 'general',
+    location: overrides.location ?? onboarding.location ?? null,
+    level: overrides.level ?? onboarding.level ?? 'Beginner',
+    daysPerWeek: overrides.daysPerWeek ?? onboarding.daysPerWeek ?? null,
+    availableMinutes: overrides.availableMinutes ?? onboarding.availableMinutes ?? null,
+    availableEquipment: overrides.equipment ?? onboarding.equipment ?? [],
+    preferredExerciseIds: onboarding.preferredExerciseIds || [],
+    dislikedExerciseIds: onboarding.dislikedExerciseIds || [],
+    plateConfig: onboarding.plateConfig ?? null,
+    history: store?.history || [],
+    customTemplates: store?.customTemplates || [],
+    startDateISO: overrides.startDateISO || localDateISO(),
+  });
+  return {
+    programId: generated.programId,
+    generated,
+    store: {
+      ...store,
+      activeSchedule: generated,
+      programHistory: recordProgramStart(store?.programHistory || [], {
+        programId: generated.programId,
+        version: generated.programVersion || 1,
+        startDateISO: generated.startDateISO,
+      }),
+    },
+  };
+}
+
 export function startProgramme({ store, programId, availableEquipment = [] }){
   const custom = (store.customTemplates || []).find(t=> !t.deletedAt && t.id === programId);
   const startDateISO = localDateISO();

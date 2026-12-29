@@ -14,10 +14,11 @@ app can construct at runtime.
 | 1 | `http://127.0.0.1:11434/v1/chat/completions` | `lib/aiCoach.js:36` | **On** (loopback) | Yes, but only after explicit opt-in and a key |
 | 2 | `https://classifier.dev` | `lib/feedbackClassifier.js:13` | Off | **No** — compiled out |
 | 3 | Pulse connector | `lib/pulse.js` (dependency-injected adapter) | Off | **No** — compiled out |
-| 4 | `https://bryllim.github.io/workout-guide/frames` | `lib/exerciseImages.js:12` | **On** | Yes — the one documented exception |
+| 4 | `https://bryllim.github.io/workout-guide/frames` | `lib/exerciseImages.js:12` | **On** | Yes — documented exception (public SVG illustrations) |
 | 5 | User's own WebDAV host | `lib/webdav.js` | Off | Only after the user configures a host and consents — and currently refused by the CSP (see Known limits) |
 | 6 | `<your origin>/…` (service-worker probe) | `components/OfflineBanner.jsx:14` | On | Yes — same-origin HEAD only |
 | 7 | `https://github.com/henrygoldsmith07-wq/arise/…` | `aiCoach.js:30`, `MoreView.jsx:766` | Links | Not a fetch — an `<a href>` the user clicks |
+| 8 | `https://cdn.jsdelivr.net/gh/cihataykas/talktofit-3d-exercises@v2.2.4/data/…` | `lib/exercise3d/config.js` | **On** | Only when a mapped exercise's 3D demo is opened (or `npm run exercise3d:fetch` self-hosts it locally, which removes this request). Pinned release, public static files, cached by the service worker. |
 
 There is no other `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon` or
 `EventSource` in `src/`.
@@ -124,8 +125,10 @@ Stated rather than papered over:
    typed", so fixing this means widening `connect-src` (e.g. to `https:`) or
    withdrawing both features — an open decision, tracked in
    [`KNOWN_ISSUES.md`](./KNOWN_ISSUES.md).
-2. **The illustration CDN is genuinely third-party.** It is the one origin a
-   user reaches without opting in. It is documented above and in `PRIVACY.md`
-   precisely because it is the exception, not because it is fine.
+2. **The illustration CDN and the 3D demo release are genuinely third-party.**
+   They are the two origins a user reaches without opting in (the 3D one only
+   on opening an exercise with a 3D demo, and never when the data was fetched
+   locally). They are documented above and in `PRIVACY.md` precisely because
+   they are the exceptions, not because they are fine.
 3. **The e2e covers default settings only.** A user who configures WebDAV
    chooses to leave the device; that path is tested separately.

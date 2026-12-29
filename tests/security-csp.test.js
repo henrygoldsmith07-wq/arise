@@ -48,9 +48,14 @@ describe('content security policy', ()=>{
     const external = connectSrc.replace('connect-src', '').trim().split(/\s+/).filter(o=> o !== "'self'");
     assert.deepEqual(
       external,
-      ['https://bryllim.github.io', 'http://127.0.0.1:11434', 'http://localhost:11434'],
-      'with integrations compiled out, the illustration CDN and loopback origins are the only external connect targets',
+      ['https://bryllim.github.io', 'https://cdn.jsdelivr.net', 'http://127.0.0.1:11434', 'http://localhost:11434'],
+      'with integrations compiled out, the illustration CDN, the pinned 3D demo release (cdn.jsdelivr.net) and loopback origins are the only external connect targets',
     );
+  });
+
+  it('allowlists the 3D demo host in img-src too (skins are images)', ()=>{
+    const imgSrc = cspFromIndex().split(';').map(s=> s.trim()).find(s=> s.startsWith('img-src'));
+    assert.ok(imgSrc.includes('https://cdn.jsdelivr.net'), 'skins load as images from the same pinned release');
   });
 
   it('does not allowlist any host the app never contacts', ()=>{
