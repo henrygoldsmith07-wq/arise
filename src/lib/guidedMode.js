@@ -179,8 +179,8 @@ export function guidedProgress(blocks){
   for(const b of blocks||[]) for(const s of b.sets||[]){
     total++;
     if(s.completed) completed++;
-    else if(s.skipped) skipped++;
     else if(s.failed) failed++;
+    else if(s.skipped) skipped++;
   }
   const pending = total - completed - skipped - failed;
   const pct = total ? Math.round(((completed + skipped + failed) / total) * 100) : 0;
