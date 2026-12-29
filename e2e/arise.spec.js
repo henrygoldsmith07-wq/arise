@@ -109,6 +109,7 @@ test.describe('Arise — new user journey', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     // Onboarding next button should be visible and not off-screen
     const next = page.getByRole('button', { name: 'Next' });
     await expect(next).toBeVisible();

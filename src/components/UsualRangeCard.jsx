@@ -22,7 +22,7 @@ export default function UsualRangeCard({ rows = [], title = 'In your usual range
           <div key={r.id} className="space-y-1.5">
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs text-ink2 min-w-0">{r.question}</p>
-              <p className="text-sm font-bold tabular-nums shrink-0">{fmt(current)}</p>
+              <p className="text-sm font-bold tabular-nums shrink-0">{fmt(current)}{r.unit && <span className="text-[11px] font-semibold text-ink3"> {r.unit}</span>}</p>
             </div>
             <div className="flex items-center gap-3">
               <div className="relative h-2 flex-1 rounded-full bg-surface2" aria-hidden="true">
@@ -32,7 +32,7 @@ export default function UsualRangeCard({ rows = [], title = 'In your usual range
               <Sparkline values={values} lo={lo} hi={hi} width={64} height={24} ariaLabel={`${r.question} trend, latest ${fmt(current)}`} />
             </div>
             <p className="text-[11px] text-ink3 tabular-nums">
-              Usual range {fmt(lo)}–{fmt(hi)} · {inRange ? 'in range' : current > hi ? 'above usual' : 'below usual'}
+              Usual range {fmt(lo)}–{fmt(hi)}{r.unit ? ` ${r.unit}` : ''} · {inRange ? 'in range' : current > hi ? 'above usual' : 'below usual'}
             </p>
           </div>
         );

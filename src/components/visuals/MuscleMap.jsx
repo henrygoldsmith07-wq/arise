@@ -24,6 +24,7 @@ export const ZONE_LABEL = {
 /** Zone for a muscle given its weekly hard sets and the user's priority. */
 export function zoneFor(muscle, sets, priority) {
   if (!GUIDED_MUSCLES.includes(muscle)) return 'none';
+  if (!(sets > 0)) return 'none';
   if (priority === 'emphasize') return 'focus';
   const g = guideFor(priority);
   if (sets > g.high) return 'focus';
@@ -170,9 +171,9 @@ export function MuscleBodies({ byMuscle = {}, priorities = {}, className = '' })
 export function ZoneLegend() {
   return (
     <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] text-ink2" aria-label="Zone legend">
-      {[['maintaining', 'Maintaining'], ['growth', 'Growth Zone'], ['focus', 'Focus Zone']].map(([k, label]) => (
+      {[['maintaining', 'Maintaining'], ['growth', 'Growth Zone'], ['focus', 'Focus Zone'], ['none', 'Not trained']].map(([k, label]) => (
         <li key={k} className="flex items-center gap-1.5">
-          <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: ZONE_COLORS[k] }} />
+          <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={k === 'none' ? { boxShadow: 'inset 0 0 0 1.5px var(--ink3)' } : { background: ZONE_COLORS[k] }} />
           {label}
         </li>
       ))}
@@ -201,7 +202,7 @@ export function SetBar({ sets = 0, priority = 'grow', max = 16, className = '' }
 
 /** One muscle row for the map's list: name, sets, zone line, segmented bar. */
 export function MuscleRow({ muscle, sets, priority, max = 16 }) {
-  const { text } = zoneLine(muscle, sets, priority);
+  const { zone, text } = zoneLine(muscle, sets, priority);
   return (
     <li className="py-2 space-y-1.5">
       <div className="flex items-baseline justify-between gap-2">
@@ -210,7 +211,7 @@ export function MuscleRow({ muscle, sets, priority, max = 16 }) {
       </div>
       <div className="flex items-center gap-2">
         <SetBar sets={sets} priority={priority} max={max} className="flex-1" />
-        <span className="shrink-0 text-[11px] font-semibold" style={{ color: ZONE_COLORS[zoneFor(muscle, sets, priority)] }}>{text}</span>
+        <span className="shrink-0 text-[11px] font-semibold" style={{ color: zone === 'none' ? 'var(--ink3)' : ZONE_COLORS[zone] }}>{text}</span>
       </div>
     </li>
   );

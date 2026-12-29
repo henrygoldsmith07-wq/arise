@@ -120,8 +120,9 @@ export default function OnboardingTour({ days = 3, setDays, unit = 'kg', onUnits
   const growthExercise = growth ? EXERCISE_BY_ID[growth.exerciseId] : null;
 
   const byMuscle = useMemo(() => {
-    const rows = weeklyMuscleVolume(history, { todayISO, weeks: 1 });
-    return rows[rows.length - 1]?.byMuscle || {};
+    const rows = weeklyMuscleVolume(history, { todayISO, weeks: 8 });
+    const lastWithData = [...rows].reverse().find((r) => r.total > 0);
+    return (lastWithData || rows[rows.length - 1])?.byMuscle || {};
   }, [history, todayISO]);
 
   const shownLoad = useCountUp(loadSet.kg, step === 1, 900);
@@ -136,7 +137,7 @@ export default function OnboardingTour({ days = 3, setDays, unit = 'kg', onUnits
           <p className="font-display text-4xl font-bold tracking-tight text-[#f3ead9]">Arise</p>
           <p className="text-[13px] text-[#c2b6a3] mt-1.5">Every set, every day — and the reason behind it.</p>
           <div className="relative flex-1 w-full max-w-[280px] mt-6 min-h-0">
-            <div className="absolute left-1/2 -translate-x-1/2 top-2 w-[260px]">
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px]">
               <WeightPlate label="25 KG" sub="ARISE" />
             </div>
           </div>
@@ -283,6 +284,7 @@ export default function OnboardingTour({ days = 3, setDays, unit = 'kg', onUnits
         )}
         <button
           type="button"
+          autoFocus
           onClick={() => (isLast ? onDone() : setStep((s) => s + 1))}
           className="w-full min-h-12 rounded-full bg-[#f3ead9] text-[#12100d] text-[15px] font-bold"
         >

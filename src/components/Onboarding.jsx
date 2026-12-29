@@ -48,7 +48,21 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   // parent re-creates onClose, which would silently wipe in-progress edits.
   useEffect(()=>{
     if(!open) return;
-    setPhase(initial ? 'form' : 'tour');
+    // Restore answers left behind by an accidental close (Esc / outside tap).
+    const draft = loadDraft();
+    const baseline = {
+      goal: initial?.goal || 'general', equipment: initial?.equipment || ['bodyweight'],
+      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
+      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
+      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
+      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
+      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
+      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
+      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
+    };
+    const hasDraft = draftDiffers(draft, baseline);
+    // First run opens on the tour unless a draft is waiting to be picked up.
+    setPhase(initial || hasDraft ? 'form' : 'tour');
     setStep(0);
     setGoal(initial?.goal || 'general');
     setSport(initial?.sport || 'none');
@@ -64,19 +78,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     setPlateDenominationsKg(initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG);
     setDumbbellsInput(Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '');
     setMachineIncrementInput(initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '');
-    // Restore answers left behind by an accidental close (Esc / outside tap).
-    const draft = loadDraft();
-    const baseline = {
-      goal: initial?.goal || 'general', equipment: initial?.equipment || ['bodyweight'],
-      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
-      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
-      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
-      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
-      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
-      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
-      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
-    };
-    if(draftDiffers(draft, baseline)){
+    if(hasDraft){
       if(draft.goal) setGoal(draft.goal);
       if(draft.equipment) setEquipment(draft.equipment);
       if(draft.location) setLocation(draft.location);
@@ -102,10 +104,15 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     if(!open) return;
     const onKey = (e)=>{ if(e.key==='Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    // focus close button for keyboard users
-    requestAnimationFrame(()=> dialogRef.current?.querySelector('button[aria-label="Close"]')?.focus());
+    // Focus the close button for keyboard users; the lazy tour autofocuses
+    // its own primary button when it mounts, and skipping it lands here.
+    requestAnimationFrame(()=>{
+      const root = dialogRef.current;
+      if(!root) return;
+      (root.querySelector('button[aria-label="Close"]') || root.querySelector('button'))?.focus();
+    });
     return ()=> window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, phase]);
 
   // Autosave on every change so closing never loses answers.
   useEffect(()=>{

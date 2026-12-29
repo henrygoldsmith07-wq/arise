@@ -15,14 +15,22 @@ export default function MuscleBalanceCard({ store, className = '' }) {
     () => weeklyMuscleVolume(store?.history || [], { todayISO: today, schedule: store?.activeSchedule }),
     [store?.history, store?.activeSchedule, today],
   );
-  const byMuscle = rows[rows.length - 1]?.byMuscle || {};
+  const current = rows[rows.length - 1] || null;
+  // A rest week (or a Monday morning before training) leaves this week at zero;
+  // show the most recent week with hard sets instead of an empty map, labelled
+  // honestly so nobody mistakes it for this week's work.
+  const lastWithData = [...rows].reverse().find((r) => r.total > 0) || null;
+  const shown = current && current.total > 0 ? current : lastWithData || current;
+  const byMuscle = shown?.byMuscle || {};
+  const showingCurrent = !current || shown === current;
+  const weekLabel = shown?.weekISO ? new Date(`${shown.weekISO}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '';
   const trained = GUIDED_MUSCLES.filter((m) => (Number(byMuscle[m]) || 0) > 0);
   const ordered = [...GUIDED_MUSCLES].sort((a, b) => (Number(byMuscle[b]) || 0) - (Number(byMuscle[a]) || 0));
   return (
     <section className={`rounded-xl border border-line bg-surface p-3 space-y-3 ${className}`} aria-label="Muscle balance" data-testid="muscle-balance">
       <div>
         <h3 className="text-sm font-bold">Muscle balance</h3>
-        <p className="text-[11px] text-ink3">Hard sets this week against the 6–20 weekly guide.</p>
+        <p className="text-[11px] text-ink3">{showingCurrent ? 'Hard sets this week against the 6–20 weekly guide.' : `No hard sets yet this week — showing the week of ${weekLabel}.`}</p>
       </div>
       <div className="rounded-xl bg-surface2/60 border border-line p-3">
         <MuscleBodies byMuscle={byMuscle} priorities={priorities} />

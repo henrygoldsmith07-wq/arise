@@ -72,10 +72,10 @@ export default function MachineConverter({ store, setStore, unit = 'kg' }) {
           <p className="text-[11px] text-ink3">Estimated equivalent on {to?.brand}</p>
           <p className="text-[11px] text-ink3 truncate">{to?.machine}</p>
         </div>
-        <p className="font-display text-4xl font-bold tabular-nums leading-none shrink-0">{fmtWeight(result.totalKg, unit)}<span className="text-sm ml-1 text-ink3">{unit}</span></p>
+        <p className="font-display text-4xl font-bold tabular-nums leading-none shrink-0">{fmtWeight(result.totalKg, unit)}</p>
       </div>
       {result.perSideKg != null && (
-        <p className="text-[11px] text-ink2 tabular-nums">Load {fmtWeight(result.perSideKg, unit)} {unit} per side — the total includes the empty machine ({fmtWeight(to.baseKg, unit)} {unit}).</p>
+        <p className="text-[11px] text-ink2 tabular-nums">Load {fmtWeight(result.perSideKg, unit)} per side — the total includes the empty machine ({fmtWeight(to.baseKg, unit)}).</p>
       )}
       <label className="block text-[11px] font-bold text-ink3">
         Dialed to how it feels · {Math.round(calibration * 100)}%

@@ -69,9 +69,9 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     if(recovery) out.push({ id:'recovery', question:'Is your recovery in its usual range?', range: recovery, format: (v)=> `${Math.round(v)}` });
     const weeks = weeklyMuscleVolume(store.history || [], { todayISO, weeks: 8 });
     const volume = usualRange(weeks.map((w)=> w.total));
-    if(volume) out.push({ id:'volume', question:'Is your weekly volume in its usual range?', range: volume, format: (v)=> `${Math.round(v)} sets` });
+    if(volume) out.push({ id:'volume', question:'Is your weekly volume in its usual range?', range: volume, unit: 'sets', format: (v)=> `${Math.round(v)}` });
     const sessions = usualRange(weeks.map((w)=> (w.sessions || []).length));
-    if(sessions) out.push({ id:'sessions', question:'Are your sessions per week in their usual range?', range: sessions, format: (v)=> `${Math.round(v)}` });
+    if(sessions) out.push({ id:'sessions', question:'Are your sessions per week in their usual range?', range: sessions, unit: 'sessions', format: (v)=> `${Math.round(v)}` });
     return out;
   }, [store.readinessLog, store.history, todayISO]);
 

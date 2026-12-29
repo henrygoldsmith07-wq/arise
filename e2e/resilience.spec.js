@@ -207,6 +207,7 @@ test.describe('accessibility', () => {
     await resetFreshUserState(page);
     const dialog = page.getByRole('dialog', { name: 'Onboarding' });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     // Interactive controls live inside the dialog; tabbing stays within the
     // modal surface while it is open.
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
