@@ -51,6 +51,10 @@ jobs:
       # (see scripts/format-check.cjs) — no prettier dependency, no churn.
       - name: Verify (lint, types, tests, build)
         run: npm run verify
+      # arise-mcp (mcp/) is a separate Node package with zero dependencies; its
+      # suite runs in-process + against the spawned stdio binary with temp homes.
+      - name: arise-mcp server tests
+        run: npm run test:mcp
       - name: Formatting check
         run: npm run format:check
       - name: License compliance (production deps)

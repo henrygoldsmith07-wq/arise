@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "arise": {
+      "command": "node",
+      "args": ["/absolute/path/to/arise/mcp/bin/arise-mcp.mjs"],
+      "env": {
+        "ARISE_MCP_TODAY": ""
+      }
+    }
+  }
+}

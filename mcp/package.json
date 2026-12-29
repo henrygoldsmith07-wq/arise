@@ -1,0 +1,27 @@
+{
+  "name": "arise-mcp",
+  "version": "1.0.0",
+  "description": "Local-first MCP server for Arise: read and change workouts, exercises, sets, history, programmes and schedule.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "arise-mcp": "bin/arise-mcp.mjs"
+  },
+  "exports": {
+    ".": "./src/server.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node bin/arise-mcp.mjs",
+    "test": "node --test test/*.test.js",
+    "example": "node examples/agent-flow.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "examples",
+    "README.md"
+  ]
+}
