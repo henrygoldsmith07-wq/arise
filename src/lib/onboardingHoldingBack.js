@@ -8,7 +8,7 @@
 export const HOLDING_BACK = Object.freeze([
   Object.freeze({
     id: 'no-plan',
-    label: "I don't know what to do next",
+    label: "I don't know where to start",
     stat: '1',
     unit: 'workout',
     where: 'Today',

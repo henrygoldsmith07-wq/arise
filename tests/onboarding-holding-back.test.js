@@ -23,6 +23,7 @@ describe('what’s holding you back? — the question and its payoffs', () => {
       assert.ok(['Today', 'Progress', 'Exercises', 'Session'].includes(o.where), o.id + ' names a real screen: ' + o.where);
       assert.ok(o.title && o.title.length > 10, o.id + ' has a payoff title');
       assert.ok(o.body && o.body.length > 20, o.id + ' has a payoff sentence');
+      assert.ok(!/\bnext\b/i.test(o.label), o.id + ' label must not contain "next" — Playwright getByRole matches substrings');
     }
   });
 
