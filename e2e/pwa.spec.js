@@ -74,6 +74,7 @@ test('home-screen shortcut URLs route to the right tab and scrub themselves', as
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Feel better/i }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: /Gym/ }).click();
