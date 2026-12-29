@@ -5,6 +5,11 @@ import ProgrammeLifecycle, { NextBlockFromEdits } from './ProgrammeLifecycle.jsx
 import WhyExplainer from './WhyExplainer.jsx';
 import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { PROGRAM_BY_ID, EXERCISE_BY_ID, LOCATIONS, EQUIPMENT } from '../lib/data.js';
+import WeekStrip from './WeekStrip.jsx';
+import UsualRangeCard from './UsualRangeCard.jsx';
+import DotMatrix from './visuals/DotMatrix.jsx';
+import { usualRange } from '../lib/usualRange.js';
+import { weeklyMuscleVolume } from '../lib/muscleVolumeHistory.js';
 import { isoToday, replanSchedule, shortWorkoutMode, readinessTrimPlan, programmePauseState, resumeProgramme } from '../lib/programming.js';
 import { readinessOn } from '../lib/readinessLog.js';
 import { backupRecency as computeBackupRecency, backupRecencyLabel, readBackupState } from '../lib/backupState.js';
@@ -51,6 +56,24 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
   // Backup recency — local-only nudge source. Read fresh each render so a
   // successful export in More clears it without needing a subscription.
   const backupRecency = computeBackupRecency({ history:store.history || [], lastBackupAt:readBackupState().lastBackupAt });
+  const todayISO = isoToday();
+  const readinessToday = readinessOn(store.readinessLog, todayISO);
+  // "In your usual range" (Apex): each band is the user's own interquartile
+  // range over recent weeks — no population norms. Rows with < 4 points stay out.
+  const usualRows = useMemo(()=> {
+    const out = [];
+    const readinessSeries = [...(store.readinessLog || [])]
+      .sort((a, b)=> String(a.dateISO).localeCompare(String(b.dateISO)))
+      .map((e)=> Number(e.score)).filter((v)=> Number.isFinite(v));
+    const recovery = usualRange(readinessSeries);
+    if(recovery) out.push({ id:'recovery', question:'Is your recovery in its usual range?', range: recovery, format: (v)=> `${Math.round(v)}` });
+    const weeks = weeklyMuscleVolume(store.history || [], { todayISO, weeks: 8 });
+    const volume = usualRange(weeks.map((w)=> w.total));
+    if(volume) out.push({ id:'volume', question:'Is your weekly volume in its usual range?', range: volume, format: (v)=> `${Math.round(v)} sets` });
+    const sessions = usualRange(weeks.map((w)=> (w.sessions || []).length));
+    if(sessions) out.push({ id:'sessions', question:'Are your sessions per week in their usual range?', range: sessions, format: (v)=> `${Math.round(v)}` });
+    return out;
+  }, [store.readinessLog, store.history, todayISO]);
 
   const applyReplan = ()=>{
     const result = replanSchedule(sched, store.history || [], { today: isoToday() });
@@ -200,8 +223,36 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
   };
 
   const rideWarning = heroSession ? legRideWarning(heroSession, heroSession.dateISO, sched?.keyRideDays) : null;
+  const heroMinutes = timePlan?.changed ? timePlan.estimatedDurationMin : coach.nextSession?.estimatedDurationMin;
+  const weekOfLabel = sched?.sessions?.length
+    ? `Week ${sched.sessions.find(s=> s.status!=='done')?.week || 1} of ${Math.max(...sched.sessions.map(s=> Number(s.week) || 1))}`
+    : null;
+  const hasNote = Boolean(heroSession && dayNoteKey(heroSession) && getDayNote(store.gymPrefs || {}, heroSession));
+  // "What matters today" (Apex): the concrete, one-tap actions around the
+  // session — never a second Start CTA (the hero owns that).
+  const whatMatters = [
+    ...(today && heroSession && !readinessToday ? [{
+      id: 'checkin', time: 'Before you lift', text: '30-second check-in — Arise trims the session if you need it.', cta: 'Check in',
+      run: ()=> {
+        const el = document.querySelector('[data-testid="readiness-checkin"], [aria-label="Readiness check-in"]');
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el?.querySelector('button, input, textarea')?.focus?.();
+      },
+    }] : []),
+    ...(today && heroSession && dayNoteKey(heroSession) && !hasNote ? [{
+      id: 'note', time: 'Today', text: `Add a note for ${heroSession.title} — kit, seat, cues.`, cta: 'Add note',
+      run: ()=> { const b = document.querySelector('[data-testid="day-note"]'); b?.scrollIntoView({ behavior: 'smooth', block: 'center' }); b?.click?.(); },
+    }] : []),
+    ...(!today ? [{
+      id: 'rest', time: 'Rest day', text: 'Nothing scheduled today — a 20-minute walk counts.', cta: 'Quick workout',
+      run: ()=> setQuickOpen(true),
+    }] : []),
+  ];
   return (
     <>
+    <div className="px-4 pt-4">
+      <WeekStrip history={store.history || []} todayISO={todayISO} />
+    </div>
     {pause.paused ? (
       <section className="px-4 pt-5" aria-label="Programme paused" data-testid="programme-paused">
         <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
@@ -213,9 +264,18 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
       </section>
     ) : heroSession ? (
       // ── Hero: today's workout dominates the page ──
-      <section className="px-4 pt-5" aria-label="Today's workout">
-        <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
-          <div className="flex items-start justify-between gap-3">
+      <section className="px-4 pt-3" aria-label="Today's workout">
+        <div className="rounded-2xl border border-line bg-surface overflow-hidden">
+          <div className="px-3 sm:px-4 pt-3 pb-3 space-y-2" style={{ background: 'linear-gradient(160deg, var(--ascent-soft) 0%, var(--surface) 78%)' }}>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-ink3">Up next</p>
+              {weekOfLabel && <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface border border-line tabular-nums">{weekOfLabel}</span>}
+            </div>
+            <div className="flex items-end gap-2" data-testid="up-next">
+              <div className="w-[86px] shrink-0"><DotMatrix value={String(heroMinutes)} label={`${heroMinutes} minutes`} color="var(--ascent-fill)" /></div>
+              <span className="text-xs text-ink3 pb-1.5">min</span>
+              <span className="ml-auto pb-1.5 text-[11px] text-ink3 tabular-nums">{shownSession.blocks.length} exercise{shownSession.blocks.length === 1 ? '' : 's'}</span>
+            </div>
             <div className="min-w-0">
               <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight break-words">{heroSession.title}</h2>
               <p className="text-xs text-ink3">{today ? 'Today' : heroSession.dateISO}{prog ? ` · ${prog.name}` : ''}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
@@ -223,8 +283,8 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
               <DayNote store={store} setStore={setStore} session={heroSession} />
               {rideWarning && <p role="status" data-testid="leg-ride-warning" className="text-[11px] text-ink2 mt-1.5 rounded-lg bg-surface2 px-2 py-1.5">{rideWarning.message}</p>}
             </div>
-            <span className="shrink-0 text-xs font-bold px-2.5 py-1.5 rounded-full bg-surface2 border border-line tabular-nums">≈{timePlan?.changed ? timePlan.estimatedDurationMin : coach.nextSession.estimatedDurationMin} min</span>
           </div>
+          <div className="p-3 sm:p-4 pt-3 space-y-3">
           {coach.nextSession.typicalDuration && (
             <p className="text-[11px] text-ink3 -mt-1">Based on your last {coach.nextSession.typicalDuration.samples} sessions, you finish this workout in {coach.nextSession.typicalDuration.lo}–{coach.nextSession.typicalDuration.hi} minutes.</p>
           )}
@@ -396,6 +456,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
             )}
             {!today && onOpenTrain && <button onClick={onOpenTrain} className="btn btn-secondary w-full min-h-12 rounded-lg px-4 text-xs">Schedule</button>}
           </div>
+          </div>
         </div>
       </section>
     ) : (
@@ -410,6 +471,23 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     )}
 
     <div className="px-4 py-5 space-y-3">
+      {whatMatters.length > 0 && (
+        <section aria-label="What matters today" className="space-y-2">
+          <h3 className="text-sm font-bold">What matters today</h3>
+          <ul className="space-y-2">
+            {whatMatters.map((a)=> (
+              <li key={a.id} className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3">
+                <div className="min-w-0 flex-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">{a.time}</p>
+                  <p className="text-sm leading-snug">{a.text}</p>
+                </div>
+                <button type="button" onClick={a.run} className="btn btn-secondary shrink-0 min-h-11 rounded-full px-3 text-xs font-bold">{a.cta}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <UsualRangeCard rows={usualRows} />
       {resumeMsg && <p role="status" className="text-[11px] text-ink2 leading-snug">{resumeMsg}</p>}
       <button type="button" onClick={()=> setQuickOpen(true)} data-testid="quick-workout-open"
         className="btn btn-ghost w-full min-h-11 rounded-lg text-xs font-bold">+ Quick workout — log something unplanned</button>

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { INTEGRATIONS_ON, NEEDS_INTEGRATIONS } from './helpers/integrations.js';
 
 // These specs mock classifier.dev at the network layer and assert on the exact
@@ -19,6 +20,7 @@ async function completeOnboarding(page){
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Get stronger/i }).click();
   await dialog.getByRole('button', { name: 'Next', exact: true }).click();
   await dialog.getByRole('button', { name: 'Gym' }).click();

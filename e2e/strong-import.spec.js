@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { skipTour } from './tour.js';
 
 // More → Import from other apps (CSV): a Strong export whose Weight column
 // carries no unit is held back until the user says kilograms or pounds; a
@@ -7,6 +8,7 @@ import { test, expect } from "@playwright/test";
 async function completeOnboarding(page) {
   await page.goto("/");
   await expect(page.getByRole("dialog", { name: "Onboarding" })).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await page.getByRole("button", { name: /Get stronger/i }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Gym" }).click();

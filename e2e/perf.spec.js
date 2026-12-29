@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // Performance smoke tests: the budgets we promise users, verified in a real
 // browser. Boot budget = time to first paint of the shell in a fresh context;
@@ -13,6 +14,7 @@ const SAVE_BUDGET_MS = 750;          // save builds payload + progression
 
 async function completeOnboarding(page) {
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Get stronger/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Gym' }).click();

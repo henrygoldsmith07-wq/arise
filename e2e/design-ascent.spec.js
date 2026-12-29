@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { measureHitArea, gateVerdict } from './hit-target.js';
 
 // Dawn Ledger design pass (2026-12-11, docs/DESIGN.md): the browser contract
@@ -421,6 +422,7 @@ test('why-explainer nested summary is a 44px target', async ({ page }) => {
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Get stronger/i }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Gym' }).click();

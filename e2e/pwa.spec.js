@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // PWA e2e: manifest contract, install-card platform behaviour, shortcut
 // routing, and offline shell resilience. Real-device specifics (splash
@@ -40,6 +41,7 @@ test('install card shows browser guidance, hides when standalone is emulated', a
   await page.evaluate(() => new Promise(resolve => { try{ const req = indexedDB.deleteDatabase('arise-idb-v1'); req.onsuccess = req.onerror = req.onblocked = () => resolve(); }catch{ resolve(); } }));
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // The data-loss guarantee, proven end to end in a real browser against real
 // IndexedDB: log sessions, export, destroy everything, restore, and assert the
@@ -13,6 +14,7 @@ const BACKUP_INPUT = 'input[type=file][accept=".arise,.json,application/json"]';
 async function completeOnboarding(page){
   await page.goto('/');
   await expect(page.getByRole('dialog', { name:'Onboarding' })).toBeVisible({ timeout:15_000 });
+  await skipTour(page);
   await page.getByRole('button', { name:/Get stronger/i }).click();
   await page.getByRole('button', { name:'Next', exact:true }).click();
   await page.getByRole('button', { name:'Gym' }).click();

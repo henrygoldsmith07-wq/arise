@@ -11,6 +11,7 @@ import { applyEquipmentAdaptation, duplicateCustomTemplate, fallbackProgrammeId,
 import ProgressionPreview from './ProgressionPreview.jsx';
 import RideDaysCard from './RideDaysCard.jsx';
 import WeekdayPlanCard from './WeekdayPlanCard.jsx';
+import MachineConverter from './MachineConverter.jsx';
 const CalendarExportCard = lazy(() => import('./CalendarExportCard.jsx'));
 import { programShelf } from '../lib/programShelf.js';
 
@@ -379,6 +380,8 @@ export default function TrainView({ store, setStore, onStartSession, availableEq
           <button onClick={clearSchedule} className="btn btn-secondary w-full min-h-11 rounded-lg text-xs">Clear schedule</button>
         </section>
       )}
+
+      <MachineConverter store={store} setStore={setStore} unit={unit} />
 
       {/* ── The recommendation: the primary experience ── */}
       {recommendation && !active && (

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -12,6 +13,7 @@ test.describe('Onboarding draft survives an accidental close', () => {
   test('Esc then reopen restores answers and step; Start over resets', async ({ page }) => {
     const dialog = page.getByRole('dialog', { name: 'Onboarding' });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     await page.getByRole('button', { name: /Get stronger/i }).click();
     await page.getByRole('button', { name: 'Next' }).click();
     await page.getByRole('button', { name: 'Gym' }).click();

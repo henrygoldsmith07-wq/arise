@@ -322,7 +322,15 @@ const CHUNK_BUDGET_KB = 34.5;
 // rows keep completed/skipped/failed. Correctness fix, not new surface; the
 // gate sat at 416.9 / 417 before it, so any edit to these modules crossed it.
 // Measured total 417.1, leaves 34.2 / 34.5, boot unchanged 54.2 / 120.
-const TOTAL_BUDGET_KB = 418;
+// total 418 → 432 kB with the reference design pass: the lazy first-run
+// onboarding tour (OnboardingTour 4.4 kB gz, reusing the existing demo data),
+// the muscle map and year-in-dots visuals on Progress (YearDots 2.9 kB gz,
+// MuscleMap inside ProgressView), the Today "Up next" band with usual-range
+// rows, the rest-timer colour shift, the add-set menu (regular / drop / failure)
+// and the machine converter on Train. All requested UI surface, not dependency
+// growth; boot unchanged 54.2 / 120, largest lazy unchanged 34.2 / 34.5,
+// measured total 429.6.
+const TOTAL_BUDGET_KB = 432;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;
