@@ -5,6 +5,7 @@ import { EQUIPMENT, EQUIPMENT_PRESETS, LOCATIONS, defaultKitForLocation, GOALS, 
 import { DEFAULT_PLATE_DENOMINATIONS_KG, coarseStackWarning } from '../lib/plates.js';
 import { asUnit, weightInputToKg, weightInputValue } from '../lib/units.ts';
 import ExercisePreferencePicker from './ExercisePreferencePicker.jsx';
+import { HOLDING_BACK, holdingBackPayoff, sanitiseHoldingBack } from '../lib/onboardingHoldingBack.js';
 
 
 const SPORTS = [
@@ -21,6 +22,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   const [step,setStep]=useState(0);
   const [saving,setSaving]=useState(false);
   const [goal,setGoal]=useState(initial?.goal || 'general');
+  const [holdingBack,setHoldingBack]=useState(sanitiseHoldingBack(initial?.holdingBack));
   const [sport,setSport]=useState(initial?.sport || 'none');
   const [rideDaysPerWeek,setRideDaysPerWeek]=useState(Number(initial?.rideDaysPerWeek) || 0);
   const [equipment,setEquipment]=useState(initial?.equipment || ['bodyweight']);
@@ -44,6 +46,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     if(!open) return;
     setStep(0);
     setGoal(initial?.goal || 'general');
+    setHoldingBack(sanitiseHoldingBack(initial?.holdingBack));
     setSport(initial?.sport || 'none');
     setRideDaysPerWeek(Number(initial?.rideDaysPerWeek) || 0);
     setEquipment(initial?.equipment || ['bodyweight']);
@@ -60,7 +63,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     // Restore answers left behind by an accidental close (Esc / outside tap).
     const draft = loadDraft();
     const baseline = {
-      goal: initial?.goal || 'general', equipment: initial?.equipment || ['bodyweight'],
+      goal: initial?.goal || 'general', holdingBack: initial?.holdingBack || null, equipment: initial?.equipment || ['bodyweight'],
       location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
       days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
       preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
@@ -71,6 +74,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     };
     if(draftDiffers(draft, baseline)){
       if(draft.goal) setGoal(draft.goal);
+      if(draft.holdingBack) setHoldingBack(sanitiseHoldingBack(draft.holdingBack));
       if(draft.equipment) setEquipment(draft.equipment);
       if(draft.location) setLocation(draft.location);
       if(draft.level) setLevel(draft.level);
@@ -103,9 +107,9 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   // Autosave on every change so closing never loses answers.
   useEffect(()=>{
     if(!open || !ready) return;
-    saveDraft({ goal, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds,
+    saveDraft({ goal, holdingBack, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds,
       barWeightKg: Number(barWeightKg) || 0, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step });
-  }, [open, ready, goal, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds, barWeightKg, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step]);
+  }, [open, ready, goal, holdingBack, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds, barWeightKg, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step]);
 
   // Focus capture/trap/restore for the modal, active only while open.
   const { rootRef, trapTab } = useDialogA11y({ active: open });
@@ -159,6 +163,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     }
     const payload = {
       goal,
+      holdingBack: sanitiseHoldingBack(holdingBack) || null,
       sport,
       ...(sport !== 'none' && rideDaysPerWeek ? { rideDaysPerWeek } : {}),
       equipment: equipment.length ? equipment : ['bodyweight'],
@@ -214,6 +219,41 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               <span className="block font-bold">{g.label}</span><span className={`block text-xs ${goal===g.id ? 'text-bg/80' : 'text-ink3'}`}>{g.hint}</span>
             </button>
           ))}
+          {/* Bevel playbook (Henry, 29 Dec): ask what's wrong before selling,
+              and give the answer a payoff that points at the feature that
+              fixes it. Inline on the goal step so the step count — and every
+              e2e flow that walks the wizard — stays the same. */}
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink3 pt-1">What’s holding you back?</p>
+          <div className="grid gap-1.5" role="group" aria-label="What’s holding you back?">
+            {HOLDING_BACK.map((o)=> (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={holdingBack===o.id}
+                onClick={()=> setHoldingBack(holdingBack===o.id ? null : o.id)}
+                className={`text-left rounded-xl border px-3 py-2 min-h-11 text-sm font-semibold ${holdingBack===o.id ? 'bg-ink text-bg border-ink' : 'bg-surface border-line hover:border-ink3'}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {holdingBack && (()=> {
+            const p = holdingBackPayoff(holdingBack);
+            if(!p) return null;
+            return (
+              <div className="rounded-2xl border border-line bg-surface2 p-4 flex items-center gap-4" data-testid="holding-back-payoff">
+                <div className="text-center leading-none shrink-0">
+                  <div className="text-4xl font-black tabular-nums tracking-tight">{p.stat}</div>
+                  <div className="text-[11px] text-ink3 mt-1 max-w-[6.5rem]">{p.unit}</div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold">{p.title}</div>
+                  <div className="text-xs text-ink3 mt-0.5">{p.body}</div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-ink3 mt-1">Where you’ll see it · {p.where}</div>
+                </div>
+              </div>
+            );
+          })()}
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3 pt-1">Do you also ride, run or race?</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Endurance sport">
             {SPORTS.map(o=> (
