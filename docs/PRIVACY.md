@@ -44,6 +44,19 @@ The test covers **default settings**. It says nothing about WebDAV sync, which
 is off unless you configure a host yourself, and nothing about what your
 browser extensions, your OS or your network do.
 
+### Camera Coach stays on the device
+
+Camera Coach uses the camera only after you tap **Turn on camera**. Frames are
+read straight from the video element by a pose model running in WebAssembly on
+this device; nothing is recorded, stored or uploaded, and no frame ever reaches
+the network. The pose model (`pose_landmarker_lite.task`, MediaPipe Pose
+Landmarker, Apache-2.0) and its runtime are static files served from this
+app's own origin (`public/pose/`) and cached by the service worker after the
+first use, so the feature also works offline. Only the joint angles used to
+count reps and the sets you choose to log are kept — the same workout history
+as any other session. Deny the camera or skip it, and every button still works
+in manual counting mode.
+
 ## What is stored, and where
 
 - Training history, programs, preferences, readiness and the optional
@@ -95,6 +108,8 @@ in an open format — there is no lock-in mechanism to escape.
 - No plaintext health data in logs; support/diagnostic exports are designed to
   omit credentials and raw health payloads.
 - No location, no contacts, no advertising identifiers.
+- No camera video, images or pose landmarks — Camera Coach processes frames in
+  memory, keeps only the angles that count reps, and never saves or sends them.
 
 ## Medical and safety disclaimer
 

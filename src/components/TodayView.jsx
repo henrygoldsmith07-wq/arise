@@ -23,7 +23,7 @@ const VolumeNudge = lazy(() => import('./VolumeNudge.jsx'));
 const NewPrCard = lazy(() => import('./NewPrCard.jsx'));
 const QuickWorkoutSheet = lazy(() => import('./QuickWorkoutSheet.jsx'));
 
-export default function TodayView({ store, setStore, onStartSession, onOpenTrain, onOpenProgress, plateConfig = null }){
+export default function TodayView({ store, setStore, onStartSession, onOpenTrain, onOpenProgress, onOpenCamera = null, plateConfig = null }){
   const [quickOpen, setQuickOpen] = useState(false);
   const sched = store.activeSchedule;
   // ── The Adaptive Coach layer (P1): ONE structured coaching state computed
@@ -410,6 +410,20 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     )}
 
     <div className="px-4 py-5 space-y-3">
+      {onOpenCamera && (
+        <button type="button" onClick={onOpenCamera}
+          className="w-full text-left rounded-2xl border border-line bg-surface p-4 hover:border-ink3 transition-colors"
+          aria-label="Camera Coach — count reps automatically with your camera">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-ink3">Camera Coach</p>
+              <p className="font-display text-xl font-bold tracking-tight leading-tight">Count reps automatically</p>
+              <p className="text-xs text-ink2 leading-snug">Prop up your phone. Arise tracks your joints on this device, counts each rep, coaches your form and logs the set.</p>
+            </div>
+            <span aria-hidden="true" className="shrink-0 font-display text-2xl text-ascent">→</span>
+          </div>
+        </button>
+      )}
       {resumeMsg && <p role="status" className="text-[11px] text-ink2 leading-snug">{resumeMsg}</p>}
       <button type="button" onClick={()=> setQuickOpen(true)} data-testid="quick-workout-open"
         className="btn btn-ghost w-full min-h-11 rounded-lg text-xs font-bold">+ Quick workout — log something unplanned</button>

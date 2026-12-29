@@ -16,6 +16,7 @@ const loadProgressView = ()=> import('./components/ProgressView.jsx');
 const loadMoreView = ()=> import('./components/MoreView.jsx');
 const loadSessionRunner = ()=> import('./components/SessionRunner.jsx');
 const loadGuidedRunner = ()=> import('./components/GuidedRunner.jsx');
+const loadCameraCoach = ()=> import('./components/CameraCoach.jsx');
 
 const TodayView = lazy(loadTodayView);
 const Onboarding = lazy(loadOnboarding);
@@ -25,6 +26,7 @@ const ProgressView = lazy(loadProgressView);
 const MoreView = lazy(loadMoreView);
 const SessionRunner = lazy(loadSessionRunner);
 const GuidedRunner = lazy(loadGuidedRunner);
+const CameraCoach = lazy(loadCameraCoach);
 
 let warmStarted = false;
 function warmLazyViews(){
@@ -79,6 +81,9 @@ export default function App(){
   registerCustomExercises(store.gymPrefs);
   const [tab,setTab]=useState(()=> getInitialTab());
   const [activeSession,setActiveSession]=useState(null);
+  const [coachOpen,setCoachOpen]=useState(()=> {
+    try{ return new URLSearchParams(window.location.search).get('coach') === 'camera'; }catch{ return false; }
+  });
   const [recoveryOpen,setRecoveryOpen]=useState(()=> Boolean(initialStore.activeWorkout));
   const [consentOpen,setConsentOpen]=useState(()=> !initialStore.demo && initialStore.preferences?.telemetryEnabled == null);
   const [onboardingOpen,setOnboardingOpen]=useState(()=> !initialStore.onboarding && !initialStore.demo);
@@ -538,7 +543,7 @@ export default function App(){
   },[]);
 
   const handleSaveSession = async (payload)=>{
-    if(saveInFlightRef.current) return;
+    if(saveInFlightRef.current) return false;
     saveInFlightRef.current = true;
     let persistenceStage = false;
     // Save-time measurement covers the deterministic completion workflow. The
@@ -575,6 +580,7 @@ export default function App(){
       setTab('progress');
       setToast(saveToast);
       recordWorkoutEvents(events);
+      return true;
     }catch(err){
       if(persistenceStage) setPersistFailed(true);
       try{ recordErrorEvent(err, { where:'workout-save', sessionId:payload?.id }); }catch{}
@@ -584,10 +590,28 @@ export default function App(){
         detail:'Your in-progress workout is still on this device. Try Save again.',
         note:String(err?.message || err || 'Save workflow could not load.'),
       });
+      return false;
     }finally{
       saveInFlightRef.current = false;
     }
   };
+  const openCameraCoach = useCallback(()=>{
+    setCoachOpen(true);
+    try{
+      const params = new URLSearchParams(window.location.search);
+      params.set('coach', 'camera');
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}?${params.toString()}${window.location.hash || ''}`);
+    }catch{}
+  },[]);
+  const closeCameraCoach = useCallback(()=>{
+    setCoachOpen(false);
+    try{
+      const params = new URLSearchParams(window.location.search);
+      params.delete('coach');
+      const query = params.toString();
+      window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash || ''}`);
+    }catch{}
+  },[]);
   const retryPersistence = async()=>{
     const snapshot = storeRef.current;
     if(!saveStore(snapshot)){
@@ -796,6 +820,7 @@ export default function App(){
             onStartSession={handleStartSession}
             onOpenTrain={()=> setTab('train')}
             onOpenProgress={()=> setTab('progress')}
+            onOpenCamera={openCameraCoach}
             plateConfig={store.onboarding?.plateConfig || null}
           /></Suspense>
       )}
@@ -859,6 +884,16 @@ export default function App(){
           onSave={handleSaveSession}
           onCancel={handleCancelSession}
         /></Suspense>
+      )}
+
+      {coachOpen && (
+        <Suspense fallback={
+          <div className="fixed inset-0 z-40 grid place-items-center bg-bg" role="status" aria-label="Loading Camera Coach">
+            <div className="h-5 w-28 animate-pulse rounded bg-surface2" />
+          </div>
+        }>
+          <CameraCoach store={store} onClose={closeCameraCoach} onSaveSession={handleSaveSession} />
+        </Suspense>
       )}
 
       {onboardingOpen && (

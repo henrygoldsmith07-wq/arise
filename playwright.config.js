@@ -21,6 +21,12 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5187',
     trace: 'on-first-retry',
+    // Fake camera device for e2e/camera-coach.spec.js: the real self-hosted
+    // MediaPipe pose pipeline runs against a synthetic video stream. Other
+    // specs never call getUserMedia, so the flags are inert for them.
+    launchOptions: {
+      args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+    },
   },
   webServer: {
     command: 'npm run dev -- --port 5187 --strictPort --host 127.0.0.1',

@@ -181,3 +181,26 @@ details > summary {
   .training-days button { padding-inline: 8px; }
   .compact-weekday { display: inline; }
 }
+
+/* ── Camera Coach — working-muscle figure and rep pulse ───────────────────
+   Front and back silhouettes stacked in one perspective container so the
+   view toggle is a real 3D flip; active muscles light in the ascent amber
+   and a completed rep pulses the glow. Reduced-motion kills both animations
+   through the global rule above. */
+.muscle-stage { perspective: 900px; }
+.muscle-flip { transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.muscle-flip.is-back { transform: rotateY(180deg); }
+.muscle-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.muscle-face--back { transform: rotateY(180deg); }
+.muscle-region { transition: fill 0.25s ease, opacity 0.25s ease; }
+.muscle-region--idle { fill: var(--line); opacity: 0.55; }
+.muscle-region--secondary { fill: var(--ascent-fill); opacity: 0.42; }
+.muscle-region--primary { fill: var(--ascent-fill); opacity: 0.95; filter: drop-shadow(0 0 5px rgba(217, 154, 58, 0.5)); }
+@keyframes muscle-pulse {
+  0% { filter: drop-shadow(0 0 0 rgba(217, 154, 58, 0)); }
+  35% { filter: drop-shadow(0 0 12px rgba(217, 154, 58, 0.95)); }
+  100% { filter: drop-shadow(0 0 5px rgba(217, 154, 58, 0.5)); }
+}
+.muscle-region--pulse { animation: muscle-pulse 0.6s ease-out; }
+@keyframes rep-pop { 0% { transform: scale(1.16); } 100% { transform: scale(1); } }
+.rep-pop { animation: rep-pop 0.28s ease-out; }
