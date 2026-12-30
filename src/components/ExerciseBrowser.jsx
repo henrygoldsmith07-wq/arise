@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { MUSCLES, LEVELS, EQUIPMENT, EXERCISE_TAGS, searchExercises, recommendExercises } from '../lib/data.js';
 import { hasExerciseImage, getExerciseMeta } from '../lib/exerciseImages.js';
 import { teachingFor } from '../lib/exerciseTeaching.js';
@@ -8,7 +8,13 @@ import { substitutionOptions } from '../lib/substitutions.js';
 import { loadStore } from '../lib/store.js';
 import { liveCustomExercises, addCustomExercise, removeCustomExercise } from '../lib/customExercises.js';
 import { programmeExerciseIds, programmeUsageFor, recentExerciseSessions } from '../lib/trainSurface.js';
+import { has3d } from '../lib/exercise3d/catalog.js';
 import ExerciseIllustration from './ExerciseIllustration.jsx';
+
+// Both panels are lazy so the 3D player (three.js) and the week builder stay
+// out of the Exercise Browser chunk until the user is on this surface.
+const Exercise3D = lazy(()=> import('./Exercise3D.jsx'));
+const MuscleExplorer = lazy(()=> import('./MuscleExplorer.jsx'));
 
 // Derived training-science chips: pattern, stability demand, fatigue cost,
 // joint stress. Small, factual, and color-safe (text labels, not color).
@@ -123,6 +129,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
   const [onlyAvailable,setOnlyAvailable]=useState(!!availableEquipment?.length);
   const [usedOnly,setUsedOnly]=useState(false);
   const [openId,setOpenId]=useState(null);
+  const [scrollTarget,setScrollTarget]=useState(null);
   // The library holds 180 exercises; rendering every card at once made the
   // page 18,500px tall at 320px and 67,000px at 200% text (measured
   // 2026-12-28). Show the first 24 and let the user ask for more.
@@ -156,7 +163,23 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
   }).filter(e => !isDeprecated(e))
     .filter(e => !usedOnly || programmeIds.has(e.id)), [q,muscle,level,tags,equip,onlyAvailable,availableEquipment,usedOnly,programmeIds,store?.gymPrefs?.customExercises]);
   useEffect(()=>{ setVisibleCount(24); }, [q, muscle, level, tags, equip, onlyAvailable, usedOnly]);
-  const shownResults = results.slice(0, visibleCount);
+  // An exercise opened from the muscle explorer is always rendered, even when
+  // it sits past the first 24 results.
+  const openIndex = openId ? results.findIndex(e=> e.id === openId) : -1;
+  const shownResults = results.slice(0, Math.max(visibleCount, openIndex + 1));
+  const openFromExplorer = (exercise)=>{
+    setQ(''); setMuscle(exercise.muscle); setLevel(''); setEquip(''); setTags([]); setUsedOnly(false); setOnlyAvailable(false);
+    setOpenId(exercise.id);
+    setScrollTarget(exercise.id);
+  };
+  useEffect(()=>{
+    if(!scrollTarget) return;
+    const el = document.getElementById(`exercise-card-${scrollTarget}`);
+    if(!el) return;
+    const still = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'start', behavior: still ? 'auto' : 'smooth' });
+    setScrollTarget(null);
+  }, [scrollTarget, results]);
   const recs = useMemo(()=> onboarding ? recommendExercises({
     goal:onboarding.goal,
     availableEquipment:onboarding.equipment,
@@ -169,6 +192,10 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
         <h2 className="text-lg font-extrabold tracking-tight">Exercises</h2>
         <p className="text-xs text-ink3">Search by name, muscle, level or kit.</p>
       </div>
+
+      <Suspense fallback={<div className="h-72 rounded-xl bg-surface2 animate-pulse" role="status" aria-label="Loading muscle explorer" />}>
+        <MuscleExplorer store={storeSnapshot} setStore={setStore} availableEquipment={availableEquipment || []} onOpen={openFromExplorer} />
+      </Suspense>
 
       {store && setStore && <CustomExercises store={store} setStore={setStore} />}
 
@@ -240,7 +267,7 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
 
       <ul className="space-y-2">
         {shownResults.map(ex=> (
-          <li key={ex.id} className="rounded-xl border border-line bg-surface overflow-hidden">
+          <li key={ex.id} id={`exercise-card-${ex.id}`} className="rounded-xl border border-line bg-surface overflow-hidden scroll-mt-3">
             <button onClick={()=> setOpenId(openId===ex.id?null:ex.id)} className="w-full text-left px-4 py-3 flex items-center gap-3">
               {hasExerciseImage(ex.id)
                 ? <ExerciseIllustration exerciseId={ex.id} size="sm" />
@@ -273,6 +300,11 @@ export default function ExerciseBrowser({ availableEquipment, onboarding = null,
                     <ClassificationChips exercise={ex} />
                   </div>
                 </div>
+                {has3d(ex.id) && (
+                  <Suspense fallback={<div className="h-64 rounded-lg bg-surface animate-pulse" role="status" aria-label="Loading 3D demo" />}>
+                    <Exercise3D exerciseId={ex.id} />
+                  </Suspense>
+                )}
                 <details open={!!howToOpenById[ex.id]} onToggle={e=> setHowToOpen(ex.id, e.currentTarget.open)} className="rounded-lg border border-line bg-surface px-3 py-2">
                   <summary className="text-xs font-bold cursor-pointer min-h-11 flex items-center">How to perform it</summary>
                   {(() => {

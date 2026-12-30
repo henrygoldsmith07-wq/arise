@@ -12,9 +12,11 @@ import { INTEGRATIONS_ON, NEEDS_DEFAULT_BUILD } from './helpers/integrations.js'
 // WHAT THIS PROVES (and what it does not — docs/PRIVACY.md states the same
 // boundary in user-facing terms):
 //   * No third-party origin is contacted during a normal first-run session.
-//   * The ONE documented exception is the exercise-illustration CDN, which
-//     serves public SVG frames and receives no user data. That host is the
-//     only non-self origin this app may reach, and it is allowlisted in CSP.
+//   * The documented exceptions are the exercise-illustration CDN (public SVG
+//     frames) and, only when a 3D exercise demo is opened, the pinned
+//     TalktoFit release on cdn.jsdelivr.net (public static models). Neither
+//     carries user data; both are allowlisted in CSP and cached by the SW.
+//     Visiting the Exercises tab without opening a 3D demo fetches neither.
 //   * Because the default build compiles the optional integrations out, the
 //     AI coach, classifier.dev and Pulse cannot be reached at all — not by
 //     misconfiguration, not by stale consent, not by a click.
@@ -27,6 +29,10 @@ import { INTEGRATIONS_ON, NEEDS_DEFAULT_BUILD } from './helpers/integrations.js'
 const ALLOWED_CROSS_ORIGIN = [
   // Public exercise illustration frames. No cookies, no user data, no account.
   'bryllim.github.io',
+  // Pinned TalktoFit 3D release (MIT): public static clips, rigs, skins and
+  // catalog for the exercise detail 3D demo. No cookies, no user data, no
+  // account; fetched only when a mapped exercise is opened.
+  'cdn.jsdelivr.net',
 ];
 
 const IGNORED_SCHEMES = ['data:', 'blob:', 'about:'];
@@ -148,10 +154,10 @@ test('a default-settings session contacts no third-party origin', async ({ page 
       violations.map(v=> `  ${v.method} ${v.resourceType} ${v.url}`).join('\n') || '  (none)'}`
   ).toEqual([]);
 
-  // Any third-party traffic that DID occur must be the documented illustration
-  // host, and nothing else.
+  // Any third-party traffic that DID occur must be one of the documented hosts
+  // (illustration frames; the pinned 3D demo release), and nothing else.
   const unexpected = thirdPartySeen.filter(s=> !ALLOWED_CROSS_ORIGIN.some(h=> s.url.includes(h)));
-  expect(unexpected, 'only the documented illustration host may be reached').toEqual([]);
+  expect(unexpected, 'only the documented illustration and 3D demo hosts may be reached').toEqual([]);
 });
 
 test('the shipped build compiles the optional integrations out', async ({ page })=>{

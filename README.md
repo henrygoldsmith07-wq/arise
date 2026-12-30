@@ -26,9 +26,10 @@ Full walkthrough: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) · Screenshots: [`d
 | **How it thinks** | [Methodology](docs/METHODOLOGY.md) · [Evidence tiers](docs/EVIDENCE.md) · [What Arise cannot prove](docs/CANNOT_PROVE.md) |
 | **Your data** | [Data dictionary](docs/DATA_DICTIONARY.md) · [Storage schema](docs/STORAGE_SCHEMA.md) · [Import & export](docs/IMPORT_EXPORT.md) · [Backup & recovery](docs/BACKUP_RECOVERY.md) · [Sync guide](docs/SYNC_GUIDE.md) |
 | **Trust** | [Privacy guide](docs/PRIVACY.md) · [Threat model](docs/THREAT_MODEL.md) · [Accessibility statement](docs/ACCESSIBILITY.md) · [Support](docs/SUPPORT.md) |
-| **Legal** | [Terms of use](docs/TERMS.md) · [Privacy policy (hosted)](docs/PRIVACY_POLICY.md) · [Disclaimers (medical/safety/age/ownership)](docs/DISCLAIMERS.md) · [Branding audit](docs/BRANDING.md) |
+| **Legal** | [Terms of use](docs/TERMS.md) · [Privacy policy (hosted)](docs/PRIVACY_POLICY.md) · [Disclaimers (medical/safety/age/ownership)](docs/DISCLAIMERS.md) · [Branding audit](docs/BRANDING.md) · [Third-party notices](THIRD_PARTY_NOTICES.md) |
 | **Project** | [Roadmap & backlog](docs/ROADMAP.md) · [Product strategy](docs/PRODUCT.md) · [Design overview](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Mobile testing checklist](docs/mobile-testing.md) · [Contributing](CONTRIBUTING.md) · [License (MIT)](LICENSE) |
 | **Architecture** | [Architecture map](docs/architecture-map.md) · [ADRs](docs/adr/) · [Native wrapper (optional)](docs/capacitor-wrapper.md) · [Device test matrix](docs/device-test-matrix.md) |
+| **Exercise demos** | [3D exercise demos](docs/EXERCISE_3D.md) — 3D form playback, muscle highlights, mistake-vs-correct comparison, find-by-muscle tabs, weekly plan and dumbbell starter · [Third-party notices](THIRD_PARTY_NOTICES.md) |
 
 Your training data is yours: export is always available in open formats,
 and there is no account to delete. See the [privacy guide](docs/PRIVACY.md).
@@ -67,6 +68,7 @@ and there is no account to delete. See the [privacy guide](docs/PRIVACY.md).
 25. **Real-participant study layer (`fieldStudy.js` + `cohortOps.js` + `participation.js`)** — pseudonymous participant ids fold repeated weekly exports into ONE person; self-service onboarding covers the full lifecycle (eligibility → consent → enrolled → withdrawn); withdrawal stops treatment but keeps observed history; the cohort-operations report (`npm run study:report`) audits arm balance, data quality and analysis-gate eligibility, and never ranks arms before the participant/session gates are met.
 26. **Sync (optional)** — bring your own WebDAV storage, end-to-end encrypted: [sync guide](docs/SYNC_GUIDE.md). Hosted accounts (including hosted Google-account sync) are deliberately rejected — see [product strategy](docs/PRODUCT.md).
 27. **Before any public/commercial release — rename franchise-adjacent terminology.** The codebase is already neutral fitness language. Audit app name, copy, icon and store listing before publishing.
+28. **3D exercise demos + find-by-muscle (`src/lib/exercise3d/`, `Exercise3D.jsx`, `MuscleExplorer.jsx`)** — exercise detail cards play a 3D form demo (TalktoFit 3D Exercises, MIT: vendored player, 248 mapped exercises streamed from the pinned release or fetched locally with `npm run exercise3d:fetch`): play/pause, 0.5× slow-mo, frame scrub, male/female model, working-muscle highlights (chips or tap the body) and mistake-vs-correct form comparison. The Exercises tab also gets a click-a-muscle body map with **Warm-up / Exercises / Stretch** tabs, a **Your week** strip (from your schedule, or a preview-then-start "Build my week" using the profile generator), and **Pick your dumbbells** starter weights from body weight, experience and your rack. See [`docs/EXERCISE_3D.md`](docs/EXERCISE_3D.md) and [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
 
 ## Roadmap
 
@@ -82,6 +84,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # → dist/
 npm run lint:content
+npm run exercise3d:fetch # optional: self-host the 3D demo subset in public/exercise3d/data/ (else streamed from the pinned release)
 npm run type-check # tsc --noEmit (jsconfig.json, src + scripts)
 npm test           # node:test — 2000+ unit/integration/property/fuzz tests
 npm run benchmark  # seeded engine gates + determinism artifacts (also in CI)

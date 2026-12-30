@@ -10,6 +10,11 @@
 //                      workout-guide site; without caching here they are the
 //                      first thing to vanish on a gym's dead Wi-Fi. Stored
 //                      opaquely (cross-origin, no-cors) on first sight.
+//   3D demos         → cache-first, refresh-behind. The TalktoFit player
+//                      fetches its catalog, clips, rigs, skins and equipment
+//                      from the pinned release on cdn.jsdelivr.net; once an
+//                      exercise is opened its files stay available offline in
+//                      their own cache (a new release tag is a new URL).
 //   everything else  → cache-first with background refresh (SWR): instant,
 //                      self-healing.
 //
@@ -26,6 +31,7 @@
 const CACHE = 'arise-v6';
 const PRECACHE = [];
 const ILLUSTRATION_CACHE = 'arise-illustrations-v1';
+const EXERCISE3D_CACHE = 'arise-3d-v1';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './offline.html'];
 // Lookups ignore Vary. Hosts commonly send `Vary: Origin`, module scripts are
 // requested WITH an Origin header, and the precache stored them without one,
@@ -34,6 +40,8 @@ const SHELL = ['./', './index.html', './manifest.webmanifest', './offline.html']
 // different body.
 const MATCH = { ignoreVary: true };
 const ILLUSTRATION_ORIGIN = 'https://bryllim.github.io';
+const EXERCISE3D_ORIGIN = 'https://cdn.jsdelivr.net';
+const EXERCISE3D_PREFIX = '/gh/cihataykas/talktofit-3d-exercises@';
 
 self.addEventListener('install', (e) => {
   // No skipWaiting() here: activation is the app's call (see header).
@@ -42,7 +50,7 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ILLUSTRATION_CACHE).map((k) => caches.delete(k)))).then(()=> self.clients.claim())
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== ILLUSTRATION_CACHE && k !== EXERCISE3D_CACHE).map((k) => caches.delete(k)))).then(()=> self.clients.claim())
   );
 });
 
@@ -51,11 +59,12 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   // Strict same-origin enforcement: the SW only ever answers for the app's own
-  // origin. The single sanctioned cross-origin fetch is the exercise
-  // illustration host — handled by its dedicated cache below and never by the
-  // generic strategies. (Also matches the CSP connect-src allowlist.)
+  // origin. The sanctioned cross-origin fetches are the exercise illustration
+  // host and the pinned 3D demo release — each handled by its own cache below
+  // and never by the generic strategies. (Also matches the CSP allowlist.)
   const isIllustrationHost = url.origin === ILLUSTRATION_ORIGIN && url.hostname === 'bryllim.github.io' && url.pathname.includes('/frames');
-  if (url.origin !== location.origin && !isIllustrationHost) return;
+  const isExercise3d = url.origin === EXERCISE3D_ORIGIN && url.hostname === 'cdn.jsdelivr.net' && url.pathname.startsWith(EXERCISE3D_PREFIX);
+  if (url.origin !== location.origin && !isIllustrationHost && !isExercise3d) return;
   if (req.mode === 'navigate') {
     // Network-first: fresh HTML when online, cached shell when offline.
     // (Cache-first navigations pinned stale HTML after every deploy.)
@@ -70,11 +79,11 @@ self.addEventListener('fetch', (e) => {
   }
   const isAsset = url.origin === location.origin && url.pathname.includes('/assets/');
   const isIllustration = isIllustrationHost;
-  if (isAsset || isIllustration) {
+  if (isAsset || isIllustration || isExercise3d) {
     // Cache-first + refresh-behind: content-hashed (or effectively immutable
-    // SVG frames), so the cached copy is authoritative; the network copy
-    // updates the cache for next time.
-    const cacheName = isIllustration ? ILLUSTRATION_CACHE : CACHE;
+    // SVG frames and pinned-release 3D assets), so the cached copy is
+    // authoritative; the network copy updates the cache for next time.
+    const cacheName = isExercise3d ? EXERCISE3D_CACHE : isIllustration ? ILLUSTRATION_CACHE : CACHE;
     e.respondWith(
       caches.open(cacheName).then(async (cache) => {
         const hit = await cache.match(req, MATCH);
