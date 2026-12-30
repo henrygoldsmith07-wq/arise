@@ -36,7 +36,7 @@ export default function WeekStrip({ history = [], todayISO, className = '' }) {
         >
           <p className={`text-[10px] font-bold uppercase leading-none ${d.isToday ? 'text-bg/70' : 'text-ink3'}`}>{d.letter}</p>
           <p className="text-sm font-bold tabular-nums leading-tight mt-0.5">{d.num}</p>
-          <span aria-hidden className={`mx-auto mt-0.5 block h-1 w-1 rounded-full ${d.trained ? (d.isToday ? 'bg-bg' : 'bg-ascent-fill') : 'bg-transparent'}`} />
+          <span aria-hidden className={`mx-auto mt-0.5 block h-1 w-1 rounded-full ${d.trained ? (d.isToday ? 'bg-bg' : 'bg-ascentfill') : 'bg-transparent'}`} />
         </div>
       ))}
     </div>

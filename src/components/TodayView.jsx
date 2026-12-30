@@ -68,9 +68,14 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     const recovery = usualRange(readinessSeries);
     if(recovery) out.push({ id:'recovery', question:'Is your recovery in its usual range?', range: recovery, format: (v)=> `${Math.round(v)}` });
     const weeks = weeklyMuscleVolume(store.history || [], { todayISO, weeks: 8 });
-    const volume = usualRange(weeks.map((w)=> w.total));
+    // Weeks before the first logged session are calendar, not history: counting
+    // them would hand a new user a "usual range" of zero and call their first
+    // workout above usual. Start the series at the first week with any training.
+    const firstTrained = weeks.findIndex((w)=> w.total > 0 || (w.sessions || []).length > 0);
+    const weeksWithHistory = firstTrained > 0 ? weeks.slice(firstTrained) : weeks;
+    const volume = usualRange(weeksWithHistory.map((w)=> w.total));
     if(volume) out.push({ id:'volume', question:'Is your weekly volume in its usual range?', range: volume, unit: 'sets', format: (v)=> `${Math.round(v)}` });
-    const sessions = usualRange(weeks.map((w)=> (w.sessions || []).length));
+    const sessions = usualRange(weeksWithHistory.map((w)=> (w.sessions || []).length));
     if(sessions) out.push({ id:'sessions', question:'Are your sessions per week in their usual range?', range: sessions, unit: 'sessions', format: (v)=> `${Math.round(v)}` });
     return out;
   }, [store.readinessLog, store.history, todayISO]);
@@ -234,9 +239,14 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     ...(today && heroSession && !readinessToday ? [{
       id: 'checkin', time: 'Before you lift', text: '30-second check-in — Arise trims the session if you need it.', cta: 'Check in',
       run: ()=> {
-        const el = document.querySelector('[data-testid="readiness-checkin"], [aria-label="Readiness check-in"]');
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        el?.querySelector('button, input, textarea')?.focus?.();
+        // Collapsed, the card exposes only its opener (readiness-open); the form
+        // itself (readiness-checkin) appears once that is tapped.
+        const el = document.querySelector('[data-testid="readiness-open"], [data-testid="readiness-checkin"], [aria-label="Readiness check-in"]');
+        if(!el) return;
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const opener = el.matches('button') ? el : el.querySelector('button, input, textarea');
+        opener?.click?.();
+        opener?.focus?.();
       },
     }] : []),
     ...(today && heroSession && dayNoteKey(heroSession) && !hasNote ? [{

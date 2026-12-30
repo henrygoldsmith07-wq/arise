@@ -23,7 +23,12 @@ export function trainedDays(history = []) {
     const counts = {};
     for (const b of h.blocks || []) {
       const m = EXERCISE_BY_ID[b.exerciseId]?.muscle;
-      if (m && m !== 'Cardio') counts[m] = (counts[m] || 0) + (b.sets?.length || 1);
+      if (!m || m === 'Cardio') continue;
+      // Only performed sets count: a session with four skipped leg sets and
+      // three logged chest sets trained chest.
+      const done = (b.sets || []).filter((set) => set && set.completed !== false && !set.skipped);
+      if (!done.length) continue;
+      counts[m] = (counts[m] || 0) + done.length;
     }
     const top = Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Full body';
     map.set(String(h.dateISO).slice(0, 10), top);
