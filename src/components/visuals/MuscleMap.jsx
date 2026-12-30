@@ -127,14 +127,35 @@ const BACK_MUSCLES = {
   ),
 };
 
-function Body({ view, muscles, zones }) {
+// Body part key → guided muscle name (the names the row list and the weekly
+// guide use). `abs` has no weekly guide, so it is never selectable.
+const MUSCLE_BY_KEY = { chest: 'Chest', back: 'Back', shoulders: 'Shoulders', arms: 'Arms', legs: 'Legs', glutes: 'Glutes' };
+
+function Body({ view, muscles, zones, byMuscle, selected, onSelect }) {
   const base = '#3a332c';
   return (
-    <svg viewBox="0 0 100 240" style={{ width: '100%', height: 'auto', display: 'block' }} aria-hidden="true">
+    <svg viewBox="0 0 100 240" style={{ width: '100%', height: 'auto', display: 'block' }}>
       <g fill={base}>{Object.values(view).map((el, i) => <g key={i}>{el}</g>)}</g>
       {Object.entries(muscles).map(([key, el]) => {
         const zone = zones[key] || 'none';
-        return <g key={key} fill={ZONE_COLORS[zone]} opacity={zone === 'none' ? 0.55 : 1}>{el}</g>;
+        const name = MUSCLE_BY_KEY[key];
+        const pick = name && onSelect
+          ? {
+              role: 'button',
+              tabIndex: 0,
+              'aria-label': `${name}: ${Number(byMuscle[name]) || 0} hard sets this week`,
+              'aria-pressed': selected === name,
+              onClick: () => onSelect(selected === name ? null : name),
+              onKeyDown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSelect(selected === name ? null : name); } },
+              style: { cursor: 'pointer', outline: 'none' },
+            }
+          : {};
+        return (
+          <g key={key} fill={ZONE_COLORS[zone]} opacity={zone === 'none' ? 0.55 : 1}
+            stroke={selected === name ? '#f6eee0' : 'none'} strokeWidth={selected === name ? 1.6 : 0} {...pick}>
+            {el}
+          </g>
+        );
       })}
     </svg>
   );
@@ -143,8 +164,10 @@ function Body({ view, muscles, zones }) {
 /**
  * MuscleMap — front/back bodies + legend. `byMuscle` maps muscle → weekly
  * hard sets; `priorities` maps muscle → 'emphasize' | 'grow' | 'maintain'.
+ * Pass `onSelect` to make the bodies tappable (click-any-muscle): the tapped
+ * muscle is outlined and the card highlights its row.
  */
-export function MuscleBodies({ byMuscle = {}, priorities = {}, className = '' }) {
+export function MuscleBodies({ byMuscle = {}, priorities = {}, selected = null, onSelect = null, className = '' }) {
   const zone = (m) => zoneFor(m, Number(byMuscle[m]) || 0, priorities[m]);
   const frontZones = {
     chest: zone('Chest'),
@@ -161,9 +184,9 @@ export function MuscleBodies({ byMuscle = {}, priorities = {}, className = '' })
     legs: zone('Legs'),
   };
   return (
-    <div className={`flex items-end justify-center gap-3 ${className}`} role="img" aria-label="Muscle map: front and back">
-      <div className="w-[42%] max-w-[120px]"><Body view={FRONT} muscles={FRONT_MUSCLES} zones={frontZones} /></div>
-      <div className="w-[42%] max-w-[120px]"><Body view={BACK} muscles={BACK_MUSCLES} zones={backZones} /></div>
+    <div className={`flex items-end justify-center gap-3 ${className}`} role="group" aria-label="Muscle map: front and back">
+      <div className="w-[42%] max-w-[120px]"><Body view={FRONT} muscles={FRONT_MUSCLES} zones={frontZones} byMuscle={byMuscle} selected={selected} onSelect={onSelect} /></div>
+      <div className="w-[42%] max-w-[120px]"><Body view={BACK} muscles={BACK_MUSCLES} zones={backZones} byMuscle={byMuscle} selected={selected} onSelect={onSelect} /></div>
     </div>
   );
 }
@@ -201,10 +224,10 @@ export function SetBar({ sets = 0, priority = 'grow', max = 16, className = '' }
 }
 
 /** One muscle row for the map's list: name, sets, zone line, segmented bar. */
-export function MuscleRow({ muscle, sets, priority, max = 16 }) {
+export function MuscleRow({ muscle, sets, priority, max = 16, active = false }) {
   const { zone, text } = zoneLine(muscle, sets, priority);
   return (
-    <li className="py-2 space-y-1.5">
+    <li className={`py-2 space-y-1.5 ${active ? 'rounded-lg bg-surface2/70 px-2 -mx-2' : ''}`} aria-current={active ? 'true' : undefined}>
       <div className="flex items-baseline justify-between gap-2">
         <p className="text-sm font-bold">{muscle}</p>
         <p className="text-[11px] text-ink3 tabular-nums">{sets} of {max} weekly sets</p>

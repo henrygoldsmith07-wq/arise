@@ -33,8 +33,8 @@
   .batt{display:flex;align-items:center;gap:5px;font-size:12px}
   .batt i{display:block;width:24px;height:12px;border-radius:4px;border:1.5px solid rgba(246,238,224,.7);position:relative}
   .batt i:before{content:"";position:absolute;inset:2px;width:70%;border-radius:2px;background:#f6eee0}
-  .clock{position:absolute;top:96px;left:0;right:0;text-align:center;color:#f6eee0;z-index:1}
-  .clock .t{font-size:86px;font-weight:200;letter-spacing:-.02em;line-height:1}
+  .clock{position:absolute;top:136px;left:0;right:0;text-align:center;color:#f6eee0;z-index:1}
+  .clock .t{font-size:78px;font-weight:200;letter-spacing:-.02em;line-height:1}
   .clock .d{font-size:15px;font-weight:500;opacity:.85;margin-top:6px}
   .home-dock{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;z-index:1}
   .home-dock div{display:flex;gap:22px}
@@ -53,9 +53,8 @@
   .comp .side.right{justify-content:flex-end}
   .comp .side.left{justify-content:flex-start}
   .comp .num{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-  .exp{padding:14px 18px;animation:rise .42s var(--ease)}
-  @keyframes rise{from{opacity:0;transform:scale(.94) translateY(-4px)}to{opacity:1;transform:none}}
-  .exp .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(246,238,224,.62)}
+  .exp{padding:14px 18px}
+    .exp .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(246,238,224,.62)}
   .exp .cap .acc{color:var(--acc,var(--amber));white-space:nowrap}
   .exp .big{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:12px}
   .exp .timer{font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:.95;font-variant-numeric:tabular-nums}
@@ -181,8 +180,8 @@
       return ringSvg({ frac: s.state === 'rest' ? s.restFrac : frac, color: accFor(), text: txt });
     }
     if (s.variation === 'B') return ringSvg({ frac, color: s.state==='skipped' ? 'var(--ink3)' : 'var(--green)', text: String(s.sets) });
-    const frac = s.state === 'rest' ? s.restFrac : (s.state === 'skipped' ? 0 : 1);
-    return ringSvg({ frac, color: accFor(), text: s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : String(s.sets) });
+    const restFrac = s.state === 'rest' ? s.restFrac : (s.state === 'skipped' ? 0 : 1);
+    return ringSvg({ frac: restFrac, color: accFor(), text: s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : String(s.sets) });
   }
   function compactView() {
     if (s.state === 'idle') return '';
@@ -195,8 +194,8 @@
     if (s.variation === 'B') {
       return '<div class="side left">'+ringSvg({ size:28, stroke:3.4, frac, color: s.state==='skipped' ? 'var(--ink3)' : 'var(--green)' })+'</div><div class="side right"><span class="num">'+(s.state==='skipped'?0:s.sets)+'/'+SETS_TOTAL+'</span></div>';
     }
-    const frac = s.state === 'rest' ? s.restFrac : (s.state==='skipped' ? 0 : 1);
-    return '<div class="side left">'+ringSvg({ size:28, stroke:3.4, frac, color: accFor() })+'</div><div class="side right"><span class="num">'+mmss(s.state === 'rest' ? (s.restLeft ?? REST_SECONDS) : s.elapsed)+'</span></div>';
+    const restFrac = s.state === 'rest' ? s.restFrac : (s.state==='skipped' ? 0 : 1);
+    return '<div class="side left">'+ringSvg({ size:28, stroke:3.4, frac: restFrac, color: accFor() })+'</div><div class="side right"><span class="num">'+mmss(s.state === 'rest' ? (s.restLeft ?? REST_SECONDS) : s.elapsed)+'</span></div>';
   }
   function expandedView() {
     if (s.state === 'idle') return '';
@@ -274,8 +273,14 @@
   $('vars').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.variation = b.dataset.id; render(); });
   $('states').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setState(b.dataset.id); });
   $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.mode = b.dataset.id; render(); });
+  function tickText() {
+    const t = document.querySelector('#island .timer');
+    if (t) t.textContent = s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : mmss(s.elapsed);
+    const nums = document.querySelectorAll('#island .comp .num');
+    if (nums.length === 2) nums[1].textContent = s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : mmss(s.elapsed);
+  }
   setInterval(() => {
-    if (s.state === 'started' || s.state === 'logged' || s.state === 'skipped') { s.elapsed += 1; render(); }
+    if (s.state === 'started' || s.state === 'logged' || s.state === 'skipped') { s.elapsed += 1; tickText(); }
   }, 1000);
   render();
   window.__arise = { state: s, setState, render };
