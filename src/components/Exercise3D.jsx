@@ -10,10 +10,10 @@ import { threeDMeta } from '../lib/exercise3d/catalog.js';
 // TalktoFit release (or ./exercise3d/data when fetched locally) — nothing is
 // committed to the repo.
 
-const SEX_KEY = 'arise.exercise3d.sex';
-
+// The chosen body model is remembered for this session only.
+let lastSex = 'male';
 function readSex(){
-  try { return localStorage.getItem(SEX_KEY) === 'female' ? 'female' : 'male'; } catch { return 'male'; }
+  return lastSex;
 }
 
 function prefersStill(){
@@ -156,7 +156,7 @@ export default function Exercise3D({ exerciseId }){
 
   const pickSex = (next)=>{
     setSex(next);
-    try { localStorage.setItem(SEX_KEY, next); } catch { /* private mode */ }
+    lastSex = next;
   };
 
   const pickMistake = (id)=>{
