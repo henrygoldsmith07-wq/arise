@@ -167,7 +167,10 @@ export function normaliseHistoryEntry(entry){
       if(s.failed == null) s.failed = false;
       if(s.skipped == null) s.skipped = false;
       if(s.pain == null) s.pain = false;
-      if(s.completed == null && s.skipped === false) s.completed = true;
+      // A set with no completed flag is performed unless it was skipped or
+      // failed — defaulting skipped to false above used to give a failed set
+      // completed:true, the one flag every performed-set reader trusts.
+      if(s.completed == null) s.completed = !s.skipped && !s.failed;
       return s;
     });
     if(b.substitutionFrom == null) b.substitutionFrom = null;
