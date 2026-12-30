@@ -12,7 +12,9 @@ import {
   weekStartISO,
 } from '../lib/exerciseDiscovery.js';
 import { has3d } from '../lib/exercise3d/catalog.js';
+import { scienceForMuscle, weeklySetsByMuscle, setsVerdict } from '../lib/exerciseScience.js';
 import { generateProgrammeWith } from '../services/programmeService.js';
+import FuelCard from './FuelCard.jsx';
 import { liveBodyweights } from '../lib/bodyweightLog.js';
 import { localDateISO } from '../lib/dateOnly.js';
 import { fmtWeight, kgToLb, lbToKg } from '../lib/units.ts';
@@ -125,7 +127,7 @@ function ExerciseRow({ exercise, onOpen }){
   );
 }
 
-function FindByMuscle({ availableEquipment, onOpen }){
+function FindByMuscle({ availableEquipment, onOpen, history = [] }){
   const [muscle,setMuscle] = useState('');
   const [tab,setTab] = useState('exercises');
   const [kitOnly,setKitOnly] = useState(Boolean(availableEquipment?.length));
@@ -133,6 +135,10 @@ function FindByMuscle({ availableEquipment, onOpen }){
   const data = useMemo(()=> (muscle ? discoveryForMuscle(muscle, { equipment: kit }) : null), [muscle, kit]);
   const pick = (next)=> setMuscle(prev=> (prev === next ? '' : next));
   const items = data ? data[tab] : [];
+  const todayISO = localDateISO();
+  const science = muscle ? scienceForMuscle(muscle) : null;
+  const weekSets = useMemo(()=> weeklySetsByMuscle(history, todayISO).get(muscle) || 0, [history, todayISO, muscle]);
+  const verdict = science ? setsVerdict(weekSets, muscle) : null;
 
   return (
     <section className="rounded-xl border border-line bg-surface p-3 space-y-3" aria-label="Find by muscle" data-testid="muscle-explorer">
@@ -198,6 +204,29 @@ function FindByMuscle({ availableEquipment, onOpen }){
               <p className="text-xs text-ink3 py-3">Nothing in the library for {muscle} with this kit — untick “Only my kit” to see more.</p>
             )}
           </div>
+          {science && (
+            <details className="rounded-lg border border-line bg-surface2 px-3 py-2" data-testid="muscle-science">
+              <summary className="text-xs font-bold cursor-pointer min-h-11 flex items-center">The science · {muscle}</summary>
+              <div className="mt-1.5 space-y-2 text-[11px] text-ink2">
+                <p>{science.what}</p>
+                <p><span className="font-bold text-ink">Weekly sets:</span> the research range for {muscle.toLowerCase()} is {science.weeklySets[1] ? `${science.weeklySets[0]}–${science.weeklySets[1]} hard sets` : 'measured in minutes, not sets'}.</p>
+                {verdict && (
+                  <p className={verdict.tone === 'below' ? 'text-review' : verdict.tone === 'in-range' ? 'text-success' : 'text-ink2'} data-testid="muscle-sets-verdict">
+                    <span className="font-bold">Your week:</span> {verdict.text}
+                  </p>
+                )}
+                <p>{science.why}</p>
+                <ul className="space-y-1">
+                  {science.sources.map(src=> (
+                    <li key={src.id}>
+                      <a href={src.url} target="_blank" rel="noreferrer" className="underline underline-offset-2 text-ink2 hover:text-ink">{src.label}</a>
+                    </li>
+                  ))}
+                </ul>
+                <p className="text-ink3">Training guidance from published reviews, not medical advice.</p>
+              </div>
+            </details>
+          )}
         </div>
       ) : (
         <p className="text-[11px] text-ink3">Pick a muscle on the body or a chip above. Details open in the list below with the 3D form demo.</p>
@@ -400,9 +429,10 @@ export default function MuscleExplorer({ store = null, setStore = null, availabl
   const open = (exercise)=> { if(typeof onOpen === 'function') onOpen(exercise); };
   return (
     <>
-      <FindByMuscle availableEquipment={availableEquipment} onOpen={open} />
+      <FindByMuscle availableEquipment={availableEquipment} onOpen={open} history={store?.history || []} />
       <YourWeek store={store} setStore={setStore} availableEquipment={availableEquipment} />
       <DumbbellStarter store={store} />
+      <FuelCard store={store} />
     </>
   );
 }
