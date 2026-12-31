@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // Guided mode must enforce the SAME frozen randomised assignment as
 // Standard/Gym: DP-assigned exercises show and execute the DP treatment,
@@ -11,6 +12,7 @@ async function completeOnboarding(page){
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Get stronger/i }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: 'Gym' }).click();

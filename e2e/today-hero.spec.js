@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { dismissConsent } from './helpers.js';
 
 // Today hero hierarchy e2e: one dominant Start workout CTA, alternates behind
@@ -18,6 +19,7 @@ async function completeOnboarding(page){
   await page.reload();
 
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();

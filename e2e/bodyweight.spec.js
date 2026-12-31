@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { skipTour } from './tour.js';
 import { awaitPersisted } from "./helpers.js";
 
 // Optional body-weight log: Progress → Body weight. A weigh-in is stored on
@@ -21,6 +22,7 @@ test("a weigh-in can be logged, survives a reload and can be removed", async ({
   // so a weigh-in logged there could not survive a reload.
   const dialog = page.getByRole("dialog", { name: "Onboarding" });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await page.getByRole("button", { name: /Get stronger/i }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Gym" }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { dismissConsent } from './helpers.js';
 
 // Guided workout mode end-to-end: the More-view settings section and a full
@@ -20,6 +21,7 @@ async function completeOnboarding(page){
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
 
   // Step 1: goal
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
