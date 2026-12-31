@@ -14,7 +14,7 @@ export default function BarProgress({ done = 0, total = 0, className = '', label
       <rect x="310" y="12" width="8" height="16" rx="2" fill="var(--ink-3)" />
       {Array.from({ length: slots }, (_, i) => {
         const on = i < filled;
-        const x = 32 + i * 23;
+        const x = (320 - ((slots - 1) * 23 + 7)) / 2 + i * 23;
         const h = 28 - (i % 3) * 4;
         return (
           <rect key={i} x={x} y={20 - h / 2} width="7" height={h} rx="2"
