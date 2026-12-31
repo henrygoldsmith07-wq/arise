@@ -43,7 +43,8 @@
     "mutation:dry": "stryker run stryker.config.mjs --dryRunOnly",
     "license:check": "node scripts/license-check.cjs",
     "audit:deps": "npm audit --omit=dev --audit-level=high",
-    "e2e:pwa": "npm run build && playwright test --config playwright.pwa.config.js"
+    "e2e:pwa": "npm run build && playwright test --config playwright.pwa.config.js",
+    "check:factory": "node scripts/factory-check.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",
