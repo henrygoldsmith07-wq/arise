@@ -6,6 +6,7 @@ import WhyExplainer from './WhyExplainer.jsx';
 import { Suspense, lazy, useMemo, useRef, useState } from 'react';
 import { PROGRAM_BY_ID, EXERCISE_BY_ID, LOCATIONS, EQUIPMENT } from '../lib/data.js';
 import WeekStrip from './WeekStrip.jsx';
+import BarProgress from './visuals/BarProgress.jsx';
 import UsualRangeCard from './UsualRangeCard.jsx';
 import DotMatrix from './visuals/DotMatrix.jsx';
 import { usualRange } from '../lib/usualRange.js';
@@ -231,6 +232,8 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
 
   const rideWarning = heroSession ? legRideWarning(heroSession, heroSession.dateISO, sched?.keyRideDays) : null;
   const heroMinutes = timePlan?.changed ? timePlan.estimatedDurationMin : coach.nextSession?.estimatedDurationMin;
+  const programmeTotal = (sched?.sessions || []).length;
+  const programmeDone = (sched?.sessions || []).filter((s)=> s.status === 'done').length;
   const weekOfLabel = sched?.sessions?.length
     ? `Week ${sched.sessions.find(s=> s.status!=='done')?.week || 1} of ${Math.max(...sched.sessions.map(s=> Number(s.week) || 1))}`
     : null;
@@ -287,6 +290,11 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
               <span className="text-xs text-ink3 pb-1.5">min</span>
               <span className="ml-auto pb-1.5 text-[11px] text-ink3 tabular-nums">{shownSession.blocks.length} exercise{shownSession.blocks.length === 1 ? '' : 's'}</span>
             </div>
+            {programmeTotal > 0 && (
+              <div className="pt-0.5" data-testid="hero-bar">
+                <BarProgress done={programmeDone} total={programmeTotal} className="w-full" />
+              </div>
+            )}
             <div className="min-w-0">
               <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight break-words">{heroSession.title}</h2>
               <p className="text-xs text-ink3">{today ? 'Today' : heroSession.dateISO}{prog ? ` · ${prog.name}` : ''}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
