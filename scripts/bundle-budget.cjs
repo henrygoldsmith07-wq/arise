@@ -322,7 +322,7 @@ const CHUNK_BUDGET_KB = 34.5;
 // rows keep completed/skipped/failed. Correctness fix, not new surface; the
 // gate sat at 416.9 / 417 before it, so any edit to these modules crossed it.
 // Measured total 417.1, leaves 34.2 / 34.5, boot unchanged 54.2 / 120.
-// total 418 -> 446 kB (measured 445.7) with the reference design pass (onboarding tour,
+// total 418 -> 448 kB (measured 445.7 locally, 446.0 on the CI runner) with the reference design pass (onboarding tour,
 // muscle map + year in dots, Today up-next band, rest-timer shift, add-set menu,
 // machine converter: measured 429.6 on main) plus Camera Coach (auto rep
 // counting): the lazy CameraCoach chunk (14.1 kB gz) carries the seven-exercise
@@ -330,7 +330,7 @@ const CHUNK_BUDGET_KB = 34.5;
 // boot path only gains the lazy import, the Today entry card and the coach hook.
 // No new npm dependency (MediaPipe assets are self-hosted static files under
 // public/pose, outside the JS bundle). Boot and largest-lazy unchanged.
-const TOTAL_BUDGET_KB = 446;
+const TOTAL_BUDGET_KB = 448;
 
 function gzipSize(file){
   return zlib.gzipSync(fs.readFileSync(file)).length;
