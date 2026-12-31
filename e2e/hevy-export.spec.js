@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { skipTour } from './tour.js';
 import fs from "node:fs";
 
 // More → Data → Export for Hevy: the workouts a lifter logged in Arise leave as
@@ -7,6 +8,7 @@ import fs from "node:fs";
 async function completeOnboarding(page) {
   await page.goto("/");
   await expect(page.getByRole("dialog", { name: "Onboarding" })).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await page.getByRole("button", { name: /Get stronger/i }).click();
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.getByRole("button", { name: "Gym" }).click();

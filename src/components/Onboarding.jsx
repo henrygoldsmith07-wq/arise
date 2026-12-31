@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDialogA11y } from '../lib/a11y.js';
 import { saveDraft, loadDraft, clearDraft, draftDiffers } from '../lib/onboardingDraft.js';
 import { EQUIPMENT, EQUIPMENT_PRESETS, LOCATIONS, defaultKitForLocation, GOALS, LEVELS, EXERCISES, exerciseAvailable } from '../lib/data.js';
 import { DEFAULT_PLATE_DENOMINATIONS_KG, coarseStackWarning } from '../lib/plates.js';
 import { asUnit, weightInputToKg, weightInputValue } from '../lib/units.ts';
 import ExercisePreferencePicker from './ExercisePreferencePicker.jsx';
+import { HOLDING_BACK, holdingBackPayoff, sanitiseHoldingBack } from '../lib/onboardingHoldingBack.js';
+
+const OnboardingTour = lazy(()=> import('./OnboardingTour.jsx'));
 
 
 const SPORTS = [
@@ -14,13 +17,18 @@ const SPORTS = [
   { id:'triathlon', label:'Triathlon' },
 ];
 
-export default function Onboarding({ open, onClose, onComplete, initial, units = 'kg', onLoadDemo = null }){
+export default function Onboarding({ open, onClose, onComplete, initial, units = 'kg', onUnits = null, onLoadDemo = null }){
   const unit = asUnit(units);
   const toKg = (value)=> Number(weightInputToKg(value, unit));
   const displayList = (values)=> (values || []).map((value)=> weightInputValue(value, unit)).join(', ');
+  // First run opens on the one-shot tour (six screens, then the setup form);
+  // editing an existing profile goes straight to the form. "Skip tour" jumps
+  // to the form too, so every form path stays one tap away.
+  const [phase,setPhase]=useState(()=> initial ? 'form' : 'tour');
   const [step,setStep]=useState(0);
   const [saving,setSaving]=useState(false);
   const [goal,setGoal]=useState(initial?.goal || 'general');
+  const [holdingBack,setHoldingBack]=useState(sanitiseHoldingBack(initial?.holdingBack));
   const [sport,setSport]=useState(initial?.sport || 'none');
   const [rideDaysPerWeek,setRideDaysPerWeek]=useState(Number(initial?.rideDaysPerWeek) || 0);
   const [equipment,setEquipment]=useState(initial?.equipment || ['bodyweight']);
@@ -42,8 +50,24 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   // parent re-creates onClose, which would silently wipe in-progress edits.
   useEffect(()=>{
     if(!open) return;
+    // Restore answers left behind by an accidental close (Esc / outside tap).
+    const draft = loadDraft();
+    const baseline = {
+      goal: initial?.goal || 'general', holdingBack: initial?.holdingBack || null, equipment: initial?.equipment || ['bodyweight'],
+      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
+      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
+      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
+      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
+      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
+      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
+      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
+    };
+    const hasDraft = draftDiffers(draft, baseline);
+    // First run opens on the tour unless a draft is waiting to be picked up.
+    setPhase(initial || hasDraft ? 'form' : 'tour');
     setStep(0);
     setGoal(initial?.goal || 'general');
+    setHoldingBack(sanitiseHoldingBack(initial?.holdingBack));
     setSport(initial?.sport || 'none');
     setRideDaysPerWeek(Number(initial?.rideDaysPerWeek) || 0);
     setEquipment(initial?.equipment || ['bodyweight']);
@@ -57,20 +81,9 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     setPlateDenominationsKg(initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG);
     setDumbbellsInput(Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '');
     setMachineIncrementInput(initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '');
-    // Restore answers left behind by an accidental close (Esc / outside tap).
-    const draft = loadDraft();
-    const baseline = {
-      goal: initial?.goal || 'general', equipment: initial?.equipment || ['bodyweight'],
-      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
-      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
-      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
-      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
-      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
-      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
-      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
-    };
-    if(draftDiffers(draft, baseline)){
+    if(hasDraft){
       if(draft.goal) setGoal(draft.goal);
+      if(draft.holdingBack) setHoldingBack(sanitiseHoldingBack(draft.holdingBack));
       if(draft.equipment) setEquipment(draft.equipment);
       if(draft.location) setLocation(draft.location);
       if(draft.level) setLevel(draft.level);
@@ -95,17 +108,22 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     if(!open) return;
     const onKey = (e)=>{ if(e.key==='Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    // focus close button for keyboard users
-    requestAnimationFrame(()=> dialogRef.current?.querySelector('button[aria-label="Close"]')?.focus());
+    // Focus the close button for keyboard users; the lazy tour autofocuses
+    // its own primary button when it mounts, and skipping it lands here.
+    requestAnimationFrame(()=>{
+      const root = dialogRef.current;
+      if(!root) return;
+      (root.querySelector('button[aria-label="Close"]') || root.querySelector('button'))?.focus();
+    });
     return ()=> window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, phase]);
 
   // Autosave on every change so closing never loses answers.
   useEffect(()=>{
     if(!open || !ready) return;
-    saveDraft({ goal, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds,
+    saveDraft({ goal, holdingBack, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds,
       barWeightKg: Number(barWeightKg) || 0, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step });
-  }, [open, ready, goal, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds, barWeightKg, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step]);
+  }, [open, ready, goal, holdingBack, equipment, location, sport, rideDaysPerWeek, level, days, minutes, preferredExerciseIds, dislikedExerciseIds, barWeightKg, plateDenominationsKg, dumbbellsInput, machineIncrementInput, step]);
 
   // Focus capture/trap/restore for the modal, active only while open.
   const { rootRef, trapTab } = useDialogA11y({ active: open });
@@ -159,6 +177,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     }
     const payload = {
       goal,
+      holdingBack: sanitiseHoldingBack(holdingBack) || null,
       sport,
       ...(sport !== 'none' && rideDaysPerWeek ? { rideDaysPerWeek } : {}),
       equipment: equipment.length ? equipment : ['bodyweight'],
@@ -214,6 +233,41 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
               <span className="block font-bold">{g.label}</span><span className={`block text-xs ${goal===g.id ? 'text-bg/80' : 'text-ink3'}`}>{g.hint}</span>
             </button>
           ))}
+          {/* Bevel playbook (Henry, 29 Dec): ask what's wrong before selling,
+              and give the answer a payoff that points at the feature that
+              fixes it. Inline on the goal step so the step count — and every
+              e2e flow that walks the wizard — stays the same. */}
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink3 pt-1">What’s holding you back?</p>
+          <div className="grid gap-1.5" role="group" aria-label="What’s holding you back?">
+            {HOLDING_BACK.map((o)=> (
+              <button
+                key={o.id}
+                type="button"
+                aria-pressed={holdingBack===o.id}
+                onClick={()=> setHoldingBack(holdingBack===o.id ? null : o.id)}
+                className={`text-left rounded-xl border px-3 py-2 min-h-11 text-sm font-semibold ${holdingBack===o.id ? 'bg-ink text-bg border-ink' : 'bg-surface border-line hover:border-ink3'}`}
+              >
+                {o.label}
+              </button>
+            ))}
+          </div>
+          {holdingBack && (()=> {
+            const p = holdingBackPayoff(holdingBack);
+            if(!p) return null;
+            return (
+              <div className="rounded-2xl border border-line bg-surface2 p-4 flex items-center gap-4" data-testid="holding-back-payoff">
+                <div className="text-center leading-none shrink-0">
+                  <div className="text-4xl font-black tabular-nums tracking-tight">{p.stat}</div>
+                  <div className="text-[11px] text-ink3 mt-1 max-w-[6.5rem]">{p.unit}</div>
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-bold">{p.title}</div>
+                  <div className="text-xs text-ink3 mt-0.5">{p.body}</div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-ink3 mt-1">Where you’ll see it · {p.where}</div>
+                </div>
+              </div>
+            );
+          })()}
           <p className="text-[11px] font-bold uppercase tracking-wider text-ink3 pt-1">Do you also ride, run or race?</p>
           <div className="flex flex-wrap gap-2" role="group" aria-label="Endurance sport">
             {SPORTS.map(o=> (
@@ -428,7 +482,20 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
 
   return (
     <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Onboarding" onClick={(e)=>{ if(e.target===e.currentTarget) onClose(); }}>
-      <div ref={dialogRef} className="w-full max-w-lg rounded-2xl bg-surface border border-line overflow-hidden max-h-[90dvh] flex flex-col">
+      <div ref={dialogRef} className={`w-full max-w-lg rounded-2xl bg-surface border border-line overflow-hidden max-h-[90dvh] flex flex-col ${phase==='tour' ? 'h-[min(90dvh,760px)]' : ''}`}>
+      {phase === 'tour' ? (
+        <Suspense fallback={<div className="flex-1 grid place-items-center text-xs text-ink3">Loading…</div>}>
+          <OnboardingTour
+            days={days}
+            setDays={setDays}
+            unit={unit}
+            onUnits={onUnits}
+            onDone={()=> setPhase('form')}
+            onSkip={()=> setPhase('form')}
+            onLoadDemo={onLoadDemo}
+          />
+        </Suspense>
+      ) : (<>
         <div className="px-6 pt-6 pb-3 border-b border-line">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold tracking-tight">{cur.title}</h2>
@@ -466,6 +533,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             )}
           </div>
         </div>
+      </>)}
       </div>
     </div>
   );

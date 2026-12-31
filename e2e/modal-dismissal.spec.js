@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // Keyboard dismissal for the modals that mount their own a11y hook
 // (useDialogA11y) rather than the shared Dialog.jsx primitives.
@@ -24,6 +25,7 @@ async function completeOnboarding(page){
   await page.reload();
 
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();

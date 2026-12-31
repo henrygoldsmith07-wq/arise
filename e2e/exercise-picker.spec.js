@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { measureHitArea, gateVerdict } from './hit-target.js';
 
 // Onboarding's exercise-preference step: the flat ~60-row list with ~24px
@@ -18,6 +19,7 @@ test.describe('Onboarding exercise preference picker', () => {
   test('search, like, clear search keeps the like; Like/Avoid are 44px', async ({ page }) => {
     const dialog = page.getByRole('dialog', { name: 'Onboarding' });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     await dialog.getByRole('button', { name: /Get stronger/i }).click();
     await dialog.getByRole('button', { name: 'Next' }).click(); // goal
     await dialog.getByRole('button', { name: 'Gym' }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 test.describe('Arise — new user journey', () => {
   test.beforeEach(async ({ page }) => {
@@ -12,6 +13,7 @@ test.describe('Arise — new user journey', () => {
     await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
 
     // Step 1: goal
+    await skipTour(page);
     await page.getByRole('button', { name: /Get stronger/i }).click();
     await page.getByRole('button', { name: 'Next' }).click();
 
@@ -107,6 +109,7 @@ test.describe('Arise — new user journey', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     // Onboarding next button should be visible and not off-screen
     const next = page.getByRole('button', { name: 'Next' });
     await expect(next).toBeVisible();

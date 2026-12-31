@@ -348,6 +348,16 @@ export function addBackoffSetToBlock(block, loadKg, makeId) {
   };
 }
 
+/** Add a user set already tagged as a set type ('' regular, 'drop', 'failure'). */
+export function addTypedSetToBlock(block, setType, makeId) {
+  const withSet = addUserSetToBlock(block, makeId);
+  const i = withSet.sets.length - 1;
+  return {
+    ...withSet,
+    sets: withSet.sets.map((s, k) => (k === i ? { ...s, ...(setType ? { setType } : {}) } : s)),
+  };
+}
+
 export function duplicateUnilateralSetInBlock(block, makeId) {
   if (!block?.unilateral) return block;
   const last = block.sets[block.sets.length - 1];

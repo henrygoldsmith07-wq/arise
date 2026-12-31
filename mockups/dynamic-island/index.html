@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Arise — Dynamic Island mockup</title>
+<style>
+  :root{--bg:#12100d;--surface:#1c1814;--surface2:#26201a;--line:#3a322a;--ink:#f6eee0;--ink2:#c2b6a3;--ink3:#8f8474;--amber:#e6b45c;--blue:#5b8fe0;--green:#56b17e;--red:#b3403f;--spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.22,1,.36,1)}
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0b0a08;color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{display:grid;grid-template-columns:320px 1fr;min-height:100vh}
+  @media(max-width:860px){.wrap{grid-template-columns:1fr}}
+  aside{padding:22px 20px;border-right:1px solid var(--line);background:linear-gradient(180deg,#14110d,#0d0b09);display:flex;flex-direction:column;gap:18px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-size:22px;margin:0;letter-spacing:-.01em}
+  .sub{font-size:12px;color:var(--ink3);margin-top:4px;line-height:1.45}
+  .label{font-size:10px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3);margin-bottom:8px}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  button.ctl{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:9px 13px;cursor:pointer;min-height:38px;transition:background .2s,border-color .2s,transform .18s var(--spring)}
+  button.ctl:hover{border-color:#5b5044}
+  button.ctl:active{transform:scale(.96)}
+  button.ctl[aria-pressed="true"]{background:var(--amber);color:#12100d;border-color:var(--amber)}
+  button.ctl.var{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border-radius:14px;padding:10px 12px;text-align:left;width:100%}
+  button.ctl.var small{font-weight:500;font-size:11px;color:var(--ink3)}
+  button.ctl.var[aria-pressed="true"] small{color:rgba(18,16,13,.72)}
+  .vars{display:grid;gap:6px}
+  .note{font-size:11px;color:var(--ink3);line-height:1.5;border-top:1px solid var(--line);padding-top:12px}
+  .note b{color:var(--ink2)}
+  main{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:22px;padding:28px 20px 40px;background:radial-gradient(120% 60% at 50% 0%,#1a1611 0%,#0b0a08 70%)}
+  .phone{position:relative;width:423px;height:882px;border-radius:62px;background:linear-gradient(145deg,#3b3631,#17140f 40%,#2a2622);padding:15px;box-shadow:0 40px 90px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,255,255,.06)}
+  .screen{position:relative;width:393px;height:852px;border-radius:48px;overflow:hidden;background:radial-gradient(90% 60% at 50% 105%,#7a3a12 0%,#2a160c 44%,#0f0d0a 80%)}
+  .screen:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.3),rgba(0,0,0,0) 30%);pointer-events:none}
+  .status{position:absolute;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 30px;font-size:15px;font-weight:600;color:#f6eee0;z-index:3}
+  .batt{display:flex;align-items:center;gap:5px;font-size:12px}
+  .batt i{display:block;width:24px;height:12px;border-radius:4px;border:1.5px solid rgba(246,238,224,.7);position:relative}
+  .batt i:before{content:"";position:absolute;inset:2px;width:70%;border-radius:2px;background:#f6eee0}
+  .clock{position:absolute;top:136px;left:0;right:0;text-align:center;color:#f6eee0;z-index:1}
+  .clock .t{font-size:78px;font-weight:200;letter-spacing:-.02em;line-height:1}
+  .clock .d{font-size:15px;font-weight:500;opacity:.85;margin-top:6px}
+  .home-dock{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;z-index:1}
+  .home-dock div{display:flex;gap:22px}
+  .home-dock span{width:64px;height:64px;border-radius:18px;background:rgba(255,255,255,.09);display:grid;place-items:center;font-size:11px;color:rgba(246,238,224,.8)}
+  .island{position:absolute;top:11px;left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:stretch;justify-content:center;color:#fff;background:#000;border-radius:999px;transition:width .5s var(--spring),height .5s var(--spring),border-radius .4s var(--ease),opacity .25s;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.05)}
+  .island .mini,.island .comp,.island .exp{display:none}
+  .island[data-mode="minimal"]{width:37px;height:37px}
+  .island[data-mode="minimal"] .mini{display:flex}
+  .island[data-mode="compact"]{width:371px;height:37px}
+  .island[data-mode="compact"] .comp{display:flex}
+  .island[data-mode="expanded"]{width:371px;height:auto;min-height:88px;border-radius:42px}
+  .island[data-mode="expanded"] .exp{display:block}
+  .mini{width:37px;height:37px;align-items:center;justify-content:center}
+  .comp{width:371px;height:37px;align-items:center;justify-content:space-between;padding:0 12px}
+  .comp .side{display:flex;align-items:center;gap:6px;min-width:52px}
+  .comp .side.right{justify-content:flex-end}
+  .comp .side.left{justify-content:flex-start}
+  .comp .num{font-size:15px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .exp{padding:14px 18px}
+    .exp .cap{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(246,238,224,.62)}
+  .exp .cap .acc{color:var(--acc,var(--amber));white-space:nowrap}
+  .exp .big{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:12px}
+  .exp .timer{font-size:46px;font-weight:700;letter-spacing:-.02em;line-height:.95;font-variant-numeric:tabular-nums}
+  .exp .timer.small{font-size:38px;color:rgba(246,238,224,.55)}
+  .exp .obj{display:flex;align-items:center;gap:12px;margin-top:10px}
+  .exp .obj .txt{min-width:0;flex:1}
+  .exp .obj .t1{font-size:14px;font-weight:700;color:#f6eee0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .exp .obj .t2{font-size:11px;color:rgba(246,238,224,.58);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .exp .btn{appearance:none;border:0;border-radius:999px;background:var(--amber);color:#12100d;font:inherit;font-size:13px;font-weight:800;min-height:40px;padding:0 18px;cursor:pointer;flex-shrink:0;transition:transform .2s var(--spring),background .2s}
+  .exp .btn:active{transform:scale(.94)}
+  .exp .btn.ghost{background:rgba(255,255,255,.14);color:#f6eee0}
+  .exp .btn.green{background:var(--green)}
+  .pips{display:flex;gap:4px;margin-top:12px}
+  .pips i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.16);transition:background .35s var(--ease),transform .35s var(--spring)}
+  .pips i.on{background:var(--acc,var(--amber))}
+  .pips i.pop{transform:scaleY(1.9)}
+  .lab{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;width:100%;max-width:960px}
+  .card{flex:1 1 260px;min-width:240px;max-width:300px;border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:12px}
+  .card h3{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink3)}
+  .card .stage{min-height:186px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(80% 80% at 50% 100%,#2a160c,#0d0b09);border-radius:12px;padding:14px 10px;overflow:hidden}
+  .card .cap{font-size:11px;color:var(--ink3);line-height:1.45}
+  .island.static{position:static;transform:none;transition:none}
+  .island.static[data-mode="compact"]{transform:scale(.7);transform-origin:center}
+  .island.static[data-mode="expanded"]{transform:scale(.7);transform-origin:top center}
+  .island.static[data-mode="expanded"] .exp{min-height:190px}
+  .lp{font-size:12px;color:var(--ink2);line-height:1.55;max-width:940px}
+  .lp b{color:var(--ink)}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(1.06)}100%{transform:scale(1)}}
+  .flash{animation:pop .5s var(--spring)}
+  svg{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <aside>
+    <div>
+      <h1>Arise · Dynamic Island</h1>
+      <p class="sub">Live Activity, three variations, all three Island presentations. Real data from the app's own workout: Hinge + Pull, 8 sets, 90 s rest.</p>
+    </div>
+    <div>
+      <div class="label">Variation</div>
+      <div class="vars" id="vars" role="group" aria-label="Variation"></div>
+    </div>
+    <div>
+      <div class="label">State</div>
+      <div class="row" id="states" role="group" aria-label="State"></div>
+    </div>
+    <div>
+      <div class="label">Presentation</div>
+      <div class="row" id="modes" role="group" aria-label="Presentation"></div>
+    </div>
+    <div class="note">
+      <b>Apple's Live Activity rules followed:</b> minimal is one 37 pt circle that carries the single glanceable thing; compact puts a leading and a trailing view either side of the Island (52 pt each, 37 pt tall); expanded is 371 pt wide, 84–160 pt tall, with one action. Round shapes are concentric with the Island. No looping animation: state changes pop in and hold; the timer ticks on the system clock.
+    </div>
+    <div class="note">
+      <b>Pick one.</b> A is the clock (fastest to read, timer first like Bao's stopwatch). B is the plate — the object fills one segment per set logged (urvak / animated-apps recipe: the object shows the data). C is the rest countdown, matching the in-app rest dock's blue → amber → red shift.
+    </div>
+  </aside>
+  <main>
+    <div class="phone" id="phone">
+      <div class="screen">
+        <div class="status"><span id="statusTime">9:41</span><span class="batt">5G <i></i></span></div>
+        <div class="clock"><div class="t" id="wallTime">9:41</div><div class="d">Monday 29 December</div></div>
+        <div class="island" id="island" data-mode="expanded" style="opacity:0"></div>
+        <div class="home-dock"><div><span>Arise</span><span>Music</span><span>Maps</span><span>Camera</span></div></div>
+      </div>
+    </div>
+    <div class="lab" id="lab"></div>
+    <p class="lp"><b>How to read the lab:</b> each card is the same live state at the three presentations the system chooses between — minimal (when another Live Activity is on screen), compact (default, locked or in another app) and expanded (long-press or tap). The phone above follows the Presentation control.</p>
+  </main>
+</div>
+<script>
+(() => {
+  const SETS_TOTAL = 8;
+  const REST_SECONDS = 90;
+  const EXERCISES = ['Romanian Deadlift','Banded Row','Glute Bridge','Dead Bug','Romanian Deadlift','Banded Row','Glute Bridge','Dead Bug'];
+  const VARIATIONS = [
+    { id:'A', name:'A · The clock', hint:'Timer first, one button. Nothing to parse.' },
+    { id:'B', name:'B · The plate', hint:'A plate fills one segment per set logged.' },
+    { id:'C', name:'C · Rest countdown', hint:'The rest timer, colour-shifting like the app.' },
+  ];
+  const STATES = [
+    { id:'idle', name:'No activity' },
+    { id:'started', name:'Workout started' },
+    { id:'logged', name:'Set logged' },
+    { id:'rest', name:'Rest countdown' },
+    { id:'skipped', name:'Skipped' },
+    { id:'reset', name:'Reset' },
+  ];
+  const MODES = [
+    { id:'expanded', name:'Expanded' },
+    { id:'compact', name:'Compact' },
+    { id:'minimal', name:'Minimal' },
+  ];
+  const s = { variation:'A', state:'idle', mode:'expanded', sets:0, elapsed:0, restLeft:null, restFrac:1 };
+  let restTimer = null;
+  const $ = (id) => document.getElementById(id);
+  const mmss = (sec) => { const m = Math.floor(sec/60), r = sec%60; return m + ':' + String(r).padStart(2,'0'); };
+  const restTone = (frac) => {
+    const blue=[47,95,208], amber=[154,91,18], red=[179,64,63];
+    const mix=(a,b,t)=>{const k=Math.max(0,Math.min(1,t));return a.map((v,i)=>Math.round(v+(b[i]-v)*k));};
+    let rgb;
+    if(frac>=0.6) rgb=blue; else if(frac>=0.3) rgb=mix(amber,blue,(frac-0.3)/0.3);
+    else if(frac>=0.12) rgb=mix(red,amber,(frac-0.12)/0.18); else rgb=red;
+    return 'rgb('+rgb.join(',')+')';
+  };
+  const accFor = () => s.variation==='B' ? 'var(--green)' : s.variation==='C' ? (s.state==='rest' ? restTone(s.restFrac) : 'var(--blue)') : 'var(--amber)';
+  function ringSvg({ size=37, stroke=3.5, frac=0, color='var(--amber)', track='rgba(255,255,255,.16)', text='', sub='' }) {
+    const r = (size - stroke) / 2, c = 2 * Math.PI * r;
+    const off = c * (1 - Math.max(0, Math.min(1, frac)));
+    return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" aria-hidden="true">' +
+      '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+track+'" stroke-width="'+stroke+'"/>' +
+      '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+color+'" stroke-width="'+stroke+'" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+off+'" transform="rotate(-90 '+size/2+' '+size/2+')" style="transition:stroke-dashoffset .5s var(--ease),stroke .5s linear"/>' +
+      (text ? '<text x="50%" y="'+(sub? '44%':'54%')+'" text-anchor="middle" dominant-baseline="middle" fill="#f6eee0" font-size="'+(size>60?16:10)+'" font-weight="800" font-family="-apple-system,SF Pro Text,sans-serif">'+text+'</text>' : '') +
+      (sub ? '<text x="50%" y="74%" text-anchor="middle" fill="rgba(246,238,224,.55)" font-size="7" font-weight="700" font-family="-apple-system,SF Pro Text,sans-serif">'+sub+'</text>' : '') +
+      '</svg>';
+  }
+  function minimalView() {
+    if (s.state === 'idle') return '';
+    const frac = s.sets / SETS_TOTAL;
+    if (s.variation === 'A') {
+      const txt = s.state === 'skipped' ? '—' : s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : String(s.sets);
+      return ringSvg({ frac: s.state === 'rest' ? s.restFrac : frac, color: accFor(), text: txt });
+    }
+    if (s.variation === 'B') return ringSvg({ frac, color: s.state==='skipped' ? 'var(--ink3)' : 'var(--green)', text: String(s.sets) });
+    const restFrac = s.state === 'rest' ? s.restFrac : (s.state === 'skipped' ? 0 : 1);
+    return ringSvg({ frac: restFrac, color: accFor(), text: s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : String(s.sets) });
+  }
+  function compactView() {
+    if (s.state === 'idle') return '';
+    const frac = s.sets / SETS_TOTAL;
+    if (s.variation === 'A') {
+      const right = s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : mmss(s.elapsed);
+      const left = s.state === 'skipped' ? '✕' : String(s.sets) + '/' + SETS_TOTAL;
+      return '<div class="side left"><span class="num" style="color:'+accFor()+'">'+left+'</span></div><div class="side right"><span class="num">'+right+'</span></div>';
+    }
+    if (s.variation === 'B') {
+      return '<div class="side left">'+ringSvg({ size:28, stroke:3.4, frac, color: s.state==='skipped' ? 'var(--ink3)' : 'var(--green)' })+'</div><div class="side right"><span class="num">'+(s.state==='skipped'?0:s.sets)+'/'+SETS_TOTAL+'</span></div>';
+    }
+    const restFrac = s.state === 'rest' ? s.restFrac : (s.state==='skipped' ? 0 : 1);
+    return '<div class="side left">'+ringSvg({ size:28, stroke:3.4, frac: restFrac, color: accFor() })+'</div><div class="side right"><span class="num">'+mmss(s.state === 'rest' ? (s.restLeft ?? REST_SECONDS) : s.elapsed)+'</span></div>';
+  }
+  function expandedView() {
+    if (s.state === 'idle') return '';
+    const frac = s.sets / SETS_TOTAL;
+    const nextEx = EXERCISES[Math.min(s.sets, SETS_TOTAL-1)];
+    const cap = (left, right) => '<div class="cap"><span>'+left+'</span><span class="acc">'+right+'</span></div>';
+    const pips = (n) => '<div class="pips">' + Array.from({length:SETS_TOTAL},(_,i)=>'<i class="'+(i<n?'on':'')+(i===n-1?' pop':'')+'"></i>').join('') + '</div>';
+    const wrapper = (inner) => '<div class="exp" style="--acc:'+accFor()+'">'+inner+'</div>';
+    if (s.state === 'skipped') {
+      if (s.variation === 'A') return wrapper(cap('Hinge + Pull','Ended') + '<div class="big"><div class="timer small">'+mmss(s.elapsed)+'</div><span class="btn ghost" id="islandBtn">Start again</span></div>' + pips(s.sets));
+      if (s.variation === 'B') return wrapper(cap('Hinge + Pull','Session skipped') + '<div class="obj"><div>'+ringSvg({size:56,stroke:5,frac:0,color:'var(--ink3)',text:'—'})+'</div><div class="txt"><div class="t1">'+s.sets+' of '+SETS_TOTAL+' sets logged</div><div class="t2">Streak paused at 18 days</div></div><span class="btn ghost" id="islandBtn">Start again</span></div>');
+      return wrapper(cap('Rest','Ended') + '<div class="big"><div class="timer small">—</div><span class="btn ghost" id="islandBtn">Start again</span></div>');
+    }
+    if (s.state === 'rest') {
+      if (s.variation === 'A') return wrapper(cap('Rest · next '+nextEx, mmss(s.restLeft ?? REST_SECONDS)) + '<div class="big"><div class="timer">'+mmss(s.restLeft ?? REST_SECONDS)+'</div><span class="btn green" id="islandBtn">Skip rest</span></div>' + pips(s.sets));
+      if (s.variation === 'B') return wrapper(cap('Rest · next '+nextEx, s.sets+' of '+SETS_TOTAL) + '<div class="obj"><div>'+ringSvg({size:56,stroke:5,frac,color:'var(--green)',text:String(s.sets),sub:'of '+SETS_TOTAL})+'</div><div class="txt"><div class="t1">'+mmss(s.restLeft ?? REST_SECONDS)+' left</div><div class="t2">Next: '+nextEx+' · 20 kg × 8</div></div><span class="btn green" id="islandBtn">Skip rest</span></div>');
+      return wrapper(cap('Rest · next '+nextEx, mmss(s.restLeft ?? REST_SECONDS)) + '<div class="big"><div class="timer">'+mmss(s.restLeft ?? REST_SECONDS)+'</div><span class="btn" id="islandBtn">Skip rest</span></div>' + pips(s.sets));
+    }
+    const loggedLabel = s.state==='logged' ? 'Set '+s.sets+' logged' : 'Set '+(s.sets+1)+' of '+SETS_TOTAL;
+    if (s.variation === 'A') return wrapper(cap('Hinge + Pull', loggedLabel) + '<div class="big"><div class="timer">'+mmss(s.elapsed)+'</div><span class="btn" id="islandBtn">'+(s.state==='logged' ? 'Undo' : 'Log set')+'</span></div>' + pips(s.sets));
+    if (s.variation === 'B') return wrapper(cap('Hinge + Pull', s.sets+' of '+SETS_TOTAL) + '<div class="obj"><div>'+ringSvg({size:56,stroke:5,frac,color:'var(--green)',text:String(s.sets),sub:'of '+SETS_TOTAL})+'</div><div class="txt"><div class="t1">'+(s.state==='logged' ? 'Set '+s.sets+' logged' : 'Next: '+nextEx)+'</div><div class="t2">'+(s.state==='logged' ? 'Rest 90 s or log the next' : '20 kg × 8 · '+mmss(s.elapsed)+' in')+'</div></div><span class="btn" id="islandBtn">'+(s.state==='logged' ? 'Undo' : 'Log set')+'</span></div>');
+    return wrapper(cap('Hinge + Pull', 'Set '+(s.sets+1)+' of '+SETS_TOTAL) + '<div class="big"><div class="timer">'+mmss(s.elapsed)+'</div><span class="btn" id="islandBtn">'+(s.state==='logged' ? 'Undo' : 'Log set')+'</span></div>' + pips(s.sets));
+  }
+  let lastLogged = false;
+  function islandHtml(mode, isStatic) {
+    const inner = mode === 'minimal' ? '<div class="mini">'+minimalView()+'</div>' : mode === 'compact' ? '<div class="comp">'+compactView()+'</div>' : expandedView();
+    return '<div class="island'+(isStatic?' static':'')+'" data-mode="'+mode+'">'+inner+'</div>';
+  }
+  function render() {
+    const island = $('island');
+    if (s.state === 'idle') { island.style.opacity = '0'; island.innerHTML = ''; }
+    else {
+      island.style.opacity = '1'; island.dataset.mode = s.mode;
+      island.innerHTML = s.mode==='minimal' ? '<div class="mini">'+minimalView()+'</div>' : s.mode==='compact' ? '<div class="comp">'+compactView()+'</div>' : expandedView();
+    }
+    $('lab').innerHTML = [
+      ['minimal','Minimal · 37 pt circle','When another Live Activity is on screen. One glanceable number.'],
+      ['compact','Compact · 371 × 37 pt','Default while locked or in another app. Leading and trailing either side of the Island.'],
+      ['expanded','Expanded · 371 × 84–160 pt','Long-press or tap. One action, one object, nothing else.'],
+    ].map(([m,t,c]) => '<div class="card"><h3>'+t+'</h3><div class="stage">'+islandHtml(m,true)+'</div><span class="cap">'+c+'</span></div>').join('');
+    const btn = document.getElementById('islandBtn');
+    if (btn) btn.addEventListener('click', onIslandAction);
+    if (lastLogged) { const el = document.querySelector('#island .exp'); if (el) el.classList.add('flash'); lastLogged = false; }
+    document.querySelectorAll('#vars button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === s.variation)));
+    document.querySelectorAll('#states button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === s.state)));
+    document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.id === s.mode)));
+  }
+  function onIslandAction() {
+    if (s.state === 'started') setState('logged');
+    else if (s.state === 'logged') { s.sets = Math.max(0, s.sets - 1); s.state = 'started'; render(); }
+    else if (s.state === 'rest') { s.state = 'started'; stopRest(); render(); }
+    else if (s.state === 'skipped') { s.sets = 0; s.elapsed = 0; setState('started'); }
+  }
+  function stopRest() { if (restTimer) { clearInterval(restTimer); restTimer = null; } s.restLeft = null; }
+  function startRest() {
+    stopRest(); s.restLeft = REST_SECONDS; s.restFrac = 1;
+    restTimer = setInterval(() => {
+      s.restLeft -= 1; s.restFrac = Math.max(0, s.restLeft / REST_SECONDS);
+      if (s.restLeft <= 0) { stopRest(); s.state = 'started'; render(); return; }
+      render();
+    }, 1000);
+  }
+  function setState(id) {
+    if (id === 'reset') { stopRest(); s.state = 'idle'; s.sets = 0; s.elapsed = 0; render(); return; }
+    s.state = id;
+    if (id === 'started') { s.sets = 0; s.elapsed = 0; }
+    if (id === 'logged') { s.sets = Math.min(SETS_TOTAL, s.sets + 1); lastLogged = true; }
+    if (id === 'rest') startRest();
+    if (id === 'skipped') stopRest();
+    render();
+  }
+  $('vars').innerHTML = VARIATIONS.map((v) => '<button class="ctl var" data-id="'+v.id+'" aria-pressed="false">'+v.name+'<small>'+v.hint+'</small></button>').join('');
+  $('states').innerHTML = STATES.map((v) => '<button class="ctl" data-id="'+v.id+'" aria-pressed="false">'+v.name+'</button>').join('');
+  $('modes').innerHTML = MODES.map((v) => '<button class="ctl" data-id="'+v.id+'" aria-pressed="false">'+v.name+'</button>').join('');
+  $('vars').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.variation = b.dataset.id; render(); });
+  $('states').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; setState(b.dataset.id); });
+  $('modes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; s.mode = b.dataset.id; render(); });
+  function tickText() {
+    const t = document.querySelector('#island .timer');
+    if (t) t.textContent = s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : mmss(s.elapsed);
+    const nums = document.querySelectorAll('#island .comp .num');
+    if (nums.length === 2) nums[1].textContent = s.state === 'rest' ? mmss(s.restLeft ?? REST_SECONDS) : mmss(s.elapsed);
+  }
+  setInterval(() => {
+    if (s.state === 'started' || s.state === 'logged' || s.state === 'skipped') { s.elapsed += 1; tickText(); }
+  }, 1000);
+  render();
+  window.__arise = { state: s, setState, render };
+})();
+</script>
+</body>
+</html>

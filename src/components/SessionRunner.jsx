@@ -37,6 +37,7 @@ import { asUnit, fmtWeight, weightInputToKg } from '../lib/units.ts';
 import {
   addUserSetToBlock,
   addBackoffSetToBlock,
+  addTypedSetToBlock,
   applyAllRecommendations as applyAllRunnerRecommendations,
   applyRecommendationToBlock,
   buildRunnerSwapTransition,
@@ -86,6 +87,7 @@ export default function SessionRunner({ session, history = [], availableEquipmen
   const [gym,setGym]=useState(()=> draft?.gym ?? gyms[0] ?? '');
   const [clock,setClock]=useWorkoutClock(true);
   const [swapOpen,setSwapOpen]=useState(null);
+  const [addMenuFor,setAddMenuFor]=useState(null);
   // RIR suggestion (never a silent observation): { bi, si, value, exerciseId }
   // set when a set completes with a measured RIR and the next row has none.
   // The suggestion writes NOTHING until the user confirms (Same/stepper) or
@@ -598,6 +600,14 @@ export default function SessionRunner({ session, history = [], availableEquipmen
     try{ recordEvent('add-set', { sessionId:session.id, exerciseId:blocks[bi]?.exerciseId, mode: gymMode ? 'gym' : 'standard' }); }catch{}
     setBlocks(prev=> prev.map((b,i)=> i!==bi ? b : addUserSetToBlock(b, makeSetId)));
   };
+  // Push-style add-set menu: regular, drop-set or to failure — all three are
+  // set types the runner, the export and the engine already understand.
+  const addTypedSet = (bi, setType)=>{
+    markUserEdited();
+    try{ recordEvent('add-set', { sessionId:session.id, exerciseId:blocks[bi]?.exerciseId, mode: gymMode ? 'gym' : 'standard' }); }catch{}
+    setBlocks(prev=> prev.map((b,i)=> i!==bi ? b : addTypedSetToBlock(b, setType, makeSetId)));
+    setAddMenuFor(null);
+  };
   // One-thumb adjustment for the set being logged: reps move in whole reps,
   // clamped at zero. The stepper carries the tap; the input stays typable.
   const adjustReps = (bi, si, delta)=>{
@@ -975,7 +985,16 @@ export default function SessionRunner({ session, history = [], availableEquipmen
                       className={`relative min-h-11 min-w-11 grid place-items-center text-xs font-bold px-3 py-1.5 rounded-full border before:absolute before:inset-x-0 before:-inset-y-1.5 before:content-[''] ${dictating===bi ? 'bg-ink text-bg border-ink' : 'border-line bg-surface2'}`}><svg viewBox="0 0 24 24" className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5" /></svg></button>
                   )}
                   <button onClick={()=> { if(swapOpen!==bi){ swapOpenedAtRef.current = Date.now(); try{ recordEvent('swap-open', { sessionId:session.id, exerciseId:blocks[bi]?.exerciseId, mode: gymMode ? 'gym' : 'standard' }); }catch{} } setSwapOpen(swapOpen===bi ? null : bi); }} aria-expanded={swapOpen===bi} className="text-xs font-bold px-3 py-1.5 rounded-full border border-line bg-surface2 min-h-11">Swap</button>
-                  <button onClick={()=> addSet(bi)} className="text-xs font-bold px-3 py-1.5 rounded-full bg-ink text-bg min-h-11">+ Set</button>
+                  <div className="relative">
+                    <button type="button" onClick={()=> setAddMenuFor(addMenuFor===bi ? null : bi)} aria-expanded={addMenuFor===bi} aria-haspopup="menu" className="text-xs font-bold px-3 py-1.5 rounded-full bg-ink text-bg min-h-11">+ Set</button>
+                    {addMenuFor===bi && (
+                      <div role="menu" aria-label="Add set" className="absolute right-0 z-20 mt-1 w-44 rounded-xl border border-line bg-surface p-1 shadow-lg">
+                        <button type="button" role="menuitem" onClick={()=> addTypedSet(bi, '')} className="w-full text-left min-h-11 px-3 rounded-lg text-xs font-bold hover:bg-surface2">Add regular set</button>
+                        <button type="button" role="menuitem" onClick={()=> addTypedSet(bi, 'drop')} className="w-full text-left min-h-11 px-3 rounded-lg text-xs font-bold hover:bg-surface2">Add drop-set</button>
+                        <button type="button" role="menuitem" onClick={()=> addTypedSet(bi, 'failure')} className="w-full text-left min-h-11 px-3 rounded-lg text-xs font-bold hover:bg-surface2">Add set to failure</button>
+                      </div>
+                    )}
+                  </div>
                   {b.unilateral ? <button onClick={()=> duplicateUnilateral(bi)} className="text-xs font-bold px-3 py-1.5 rounded-full border border-line bg-surface2 min-h-11">+ other side</button> : null}
                 </div>
               </div>

@@ -24,6 +24,8 @@ function readinessTrendLine(read){
   return null;
 }
 import WhatChangedPanel from './WhatChangedPanel.jsx';
+import MuscleBalanceCard from './MuscleBalanceCard.jsx';
+import YearDots from './visuals/YearDots.jsx';
 import { strengthTrends, workCapacity, consistencyReport, confidenceLanguage } from '../lib/performance.js';
 import { totalVolumeKg } from '../lib/store.js';
 import { fmtWeight } from '../lib/units.ts';
@@ -388,6 +390,16 @@ export default function ProgressView({ store, setStore = null, onStart = null, o
 
       {/* Lift goals with an honest projected date (lazy). */}
       {history.length > 0 && <Suspense fallback={null}><WeeklyVolumeCard store={store} setStore={setStore} /></Suspense>}
+      {history.length > 0 && <MuscleBalanceCard store={store} />}
+      {history.length > 0 && (
+        <section className="rounded-xl border border-line bg-surface p-3 space-y-2" aria-label="Year in dots" data-testid="year-dots">
+          <div>
+            <h3 className="text-sm font-bold">Year in dots</h3>
+            <p className="text-[11px] text-ink3">One dot per day — lit on the days you trained, coloured by the main muscle.</p>
+          </div>
+          <YearDots history={history} todayISO={today} />
+        </section>
+      )}
       {setStore && history.length > 0 && <Suspense fallback={null}><LiftGoalsCard store={store} setStore={setStore} /></Suspense>}
 
       {/* Optional body-weight log + strength for your size (lazy). */}
