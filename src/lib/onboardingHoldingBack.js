@@ -69,3 +69,15 @@ export function holdingBackPayoff(id){
 export function sanitiseHoldingBack(id){
   return holdingBackOption(id) ? id : null;
 }
+
+/**
+ * One quiet line for Today: the answer the user gave at onboarding and the
+ * payoff it buys. Null when they never answered (or the id is unknown), so
+ * the screen stays silent instead of guessing.
+ */
+export function holdingBackLine(id){
+  const o = holdingBackOption(id);
+  if(!o) return null;
+  const payoff = o.title.charAt(0).toLowerCase() + o.title.slice(1);
+  return `You said "${o.label}" — ${payoff}.`;
+}
