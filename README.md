@@ -29,6 +29,7 @@ Full walkthrough: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) · Screenshots: [`d
 | **Legal** | [Terms of use](docs/TERMS.md) · [Privacy policy (hosted)](docs/PRIVACY_POLICY.md) · [Disclaimers (medical/safety/age/ownership)](docs/DISCLAIMERS.md) · [Branding audit](docs/BRANDING.md) |
 | **Project** | [Roadmap & backlog](docs/ROADMAP.md) · [Product strategy](docs/PRODUCT.md) · [Design overview](docs/DESIGN.md) · [Testing](docs/TESTING.md) · [Mobile testing checklist](docs/mobile-testing.md) · [Contributing](CONTRIBUTING.md) · [License (MIT)](LICENSE) |
 | **Architecture** | [Architecture map](docs/architecture-map.md) · [ADRs](docs/adr/) · [Native wrapper (optional)](docs/capacitor-wrapper.md) · [Device test matrix](docs/device-test-matrix.md) |
+| **AI assistants** | [MCP server](docs/MCP.md) — let Claude, Cursor or any MCP client read and change your workouts, sets, programmes and schedule from the local store |
 
 Your training data is yours: export is always available in open formats,
 and there is no account to delete. See the [privacy guide](docs/PRIVACY.md).
@@ -67,6 +68,7 @@ and there is no account to delete. See the [privacy guide](docs/PRIVACY.md).
 25. **Real-participant study layer (`fieldStudy.js` + `cohortOps.js` + `participation.js`)** — pseudonymous participant ids fold repeated weekly exports into ONE person; self-service onboarding covers the full lifecycle (eligibility → consent → enrolled → withdrawn); withdrawal stops treatment but keeps observed history; the cohort-operations report (`npm run study:report`) audits arm balance, data quality and analysis-gate eligibility, and never ranks arms before the participant/session gates are met.
 26. **Sync (optional)** — bring your own WebDAV storage, end-to-end encrypted: [sync guide](docs/SYNC_GUIDE.md). Hosted accounts (including hosted Google-account sync) are deliberately rejected — see [product strategy](docs/PRODUCT.md).
 27. **Before any public/commercial release — rename franchise-adjacent terminology.** The codebase is already neutral fitness language. Audit app name, copy, icon and store listing before publishing.
+28. **MCP server for AI assistants (`mcp/`)** — a zero-dependency Model Context Protocol server with the same scope PUSH's MCP gives its users: 26 tools (17 read, 9 write) over workouts, exercises, sets, history, programmes and the schedule, reusing the app's own engine modules. Stdio or bearer-token Streamable HTTP, dry-run writes, confirmed deletes, audit log, and backups that move between the app and the server through the `arise.export.v1` contract. See [`docs/MCP.md`](docs/MCP.md) and [`mcp/README.md`](mcp/README.md).
 
 ## Roadmap
 
@@ -84,6 +86,7 @@ npm run build      # → dist/
 npm run lint:content
 npm run type-check # tsc --noEmit (jsconfig.json, src + scripts)
 npm test           # node:test — 2000+ unit/integration/property/fuzz tests
+npm run test:mcp   # arise-mcp server suite (in-process + spawned stdio + HTTP, no network)
 npm run benchmark  # seeded engine gates + determinism artifacts (also in CI)
 npm run verify     # lint:content && lint:encoding && type-check && screenshots:check && exercise-images:check && test && integrations && bundle:budget && build  (also in CI)
 npm run e2e        # Playwright browser E2E (dev server)
