@@ -78,7 +78,7 @@ export function createServer({ paths, today, readOnly = false, dryRun = false, l
   async function handle(message, override = {}) {
     const effectiveReadOnly = override.readOnly ?? readOnly;
     const effectiveDryRun = override.dryRun ?? dryRun;
-    const callCtx = { ...ctx, readOnly: effectiveReadOnly, dryRun: effectiveDryRun };
+    const callCtx = { ...ctx, today: typeof today === 'function' ? today() : today, readOnly: effectiveReadOnly, dryRun: effectiveDryRun };
     if (!message || typeof message !== 'object' || Array.isArray(message)) {
       return jsonRpcError(null, -32600, 'Invalid Request: expected a single JSON-RPC object.');
     }

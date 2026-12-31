@@ -137,15 +137,18 @@ export function mergeImportedStore(current, imported, { replace = false } = {}) 
   );
   summary.added.templates = next.customTemplates.length - cur.customTemplates.length;
 
-  if (replace || !cur.onboarding) {
-    if (inc.onboarding) next.onboarding = inc.onboarding;
-  } else if (inc.onboarding) {
-    summary.kept.push('onboarding');
-  }
-  if (replace || !cur.activeSchedule) {
-    if (inc.activeSchedule) next.activeSchedule = inc.activeSchedule;
-  } else if (inc.activeSchedule) {
-    summary.kept.push('activeSchedule');
+  if (replace) {
+    next.onboarding = inc.onboarding ?? null;
+    next.activeSchedule = inc.activeSchedule ?? null;
+  } else {
+    if (inc.onboarding) {
+      if (cur.onboarding) summary.kept.push('onboarding');
+      else next.onboarding = inc.onboarding;
+    }
+    if (inc.activeSchedule) {
+      if (cur.activeSchedule) summary.kept.push('activeSchedule');
+      else next.activeSchedule = inc.activeSchedule;
+    }
   }
   if (replace) {
     next.preferences = { ...cur.preferences, ...inc.preferences };
@@ -159,7 +162,11 @@ export function mergeImportedStore(current, imported, { replace = false } = {}) 
   if (replace) {
     next.experiments = inc.experiments;
     next.tombstones = inc.tombstones;
+    next.eventHistory = inc.eventHistory;
     next.healthSummary = inc.healthSummary ?? null;
+    for (const key of ['evaluationLedger', 'studyParticipantId']) {
+      if (inc[key] !== undefined) next[key] = inc[key];
+    }
   }
   return { store: next, summary };
 }

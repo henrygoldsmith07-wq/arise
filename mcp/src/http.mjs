@@ -129,6 +129,15 @@ export function createHttpHandler({
     const ip = req.socket?.remoteAddress || 'unknown';
     const url = new URL(req.url || '/', 'http://localhost');
 
+    const requestOrigin = typeof req.headers.origin === 'string' ? req.headers.origin : '';
+    if (requestOrigin && originAllowed(req)) {
+      res.setHeader('Access-Control-Allow-Origin', requestOrigin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'POST, GET, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Mcp-Session-Id, MCP-Protocol-Version');
+      res.setHeader('Access-Control-Expose-Headers', 'Mcp-Session-Id');
+    }
+
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { Allow: 'POST, GET, DELETE, OPTIONS' });
       res.end();
@@ -160,7 +169,8 @@ export function createHttpHandler({
       return;
     }
 
-    const verified = authenticateHeader(req.headers.authorization, auth);
+    const currentAuth = typeof auth === 'function' ? auth() : auth;
+    const verified = authenticateHeader(req.headers.authorization, currentAuth);
     if (!verified.ok) {
       if (verified.reason === 'invalid' || verified.reason === 'malformed') noteAuthFailure(ip);
       sendJson(

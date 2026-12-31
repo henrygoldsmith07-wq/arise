@@ -25,6 +25,7 @@ import { prEvents, sessionPrs } from '../../src/lib/personalRecords.js';
 import { daysSinceByMuscle } from '../../src/lib/quickWorkout.js';
 import { volumeLandmarks, volumeBalanceAdvice } from '../../src/lib/analytics.js';
 import { adaptScheduleForEquipment } from '../../src/lib/programming.js';
+import { makeTombstone } from '../../src/lib/domain.js';
 import { generateProgramme as generateProgrammePlan } from '../../src/lib/programmeGenerator.js';
 import { localDateISO, isDateOnly, daysBetweenDateOnly } from '../../src/lib/dateOnly.js';
 import { EXPERIENCE_LEVELS } from '../../src/lib/experienceMode.js';
@@ -1321,8 +1322,6 @@ function applyExerciseOperations({ blocks, operations, source, store, args }) {
         list[at] = { ...list[at], sets };
         break;
       }
-      case 'set_title':
-        break;
       default:
         throw new ToolError(`${label}: unknown op "${op.op}". Supported: add_exercise, remove_exercise, replace_exercise, move_exercise, update_exercise, add_set, update_set, remove_set.`);
     }
@@ -1512,7 +1511,7 @@ export function logSet(store, args = {}, ctx) {
 }
 
 export function logWorkout(store, args = {}, ctx) {
-  const dateISO = validDateOrThrow(args.dateISO, 'dateISO', ctx);
+  let dateISO = args.dateISO == null ? null : validDateOrThrow(args.dateISO, 'dateISO', ctx);
   const exercises = Array.isArray(args.exercises) ? args.exercises : [];
   if (!exercises.length) throw new ToolError('Pass exercises: [{ exerciseId, sets: [{ reps, weightKg, rpe }] }].');
   if (exercises.length > 30) throw new ToolError('A workout can hold at most 30 exercises.');
@@ -1546,6 +1545,7 @@ export function logWorkout(store, args = {}, ctx) {
       seed = scheduledToHistorySeed(store, scheduled, ctx);
     }
   }
+  if (dateISO == null) dateISO = validDateOrThrow(seed?.dateISO, 'dateISO', ctx);
   const { nextStore, entry } = recordLoggedSession(store, {
     sessionSeed: seed,
     blocks,
@@ -1596,12 +1596,15 @@ export function deleteWorkout(store, args = {}, ctx) {
   let history = store.history || [];
   let activeSchedule = store.activeSchedule;
   let removedFrom = [];
+  let tombstones = store.tombstones || [];
   if (historyRow) {
     history = history.filter((h) => h.id !== id);
     removedFrom.push('history');
+    const tombstone = makeTombstone('sessions', id);
+    tombstones = [...tombstones.filter((t) => t.id !== tombstone.id), tombstone];
   }
   if (scheduled) {
-    if (args.removeFromSchedule === true) {
+    if (args.removeFromSchedule === true || !historyRow) {
       activeSchedule = { ...activeSchedule, sessions: (activeSchedule.sessions || []).filter((s) => s.id !== id) };
       removedFrom.push('schedule');
     } else if (historyRow && scheduled.status === 'done') {
@@ -1610,7 +1613,7 @@ export function deleteWorkout(store, args = {}, ctx) {
     }
   }
   return {
-    store: { ...store, history, activeSchedule },
+    store: { ...store, history, activeSchedule, tombstones },
     result: { deleted: true, id, removedFrom, today: ctx.today },
   };
 }

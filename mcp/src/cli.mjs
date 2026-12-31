@@ -83,7 +83,8 @@ export function parseArgs(argv) {
 
 function buildConfig(flags, env = process.env) {
   const paths = resolvePaths({ dataFile: flags.data || null, home: flags.home || null, env });
-  const today = resolveToday({ ...env, ...(flags.today ? { ARISE_MCP_TODAY: flags.today } : {}) });
+  const todayPinned = flags.today || env.ARISE_MCP_TODAY;
+  const today = todayPinned ? resolveToday({ ...env, ...(flags.today ? { ARISE_MCP_TODAY: flags.today } : {}) }) : () => resolveToday(env);
   const readOnly = Boolean(flags['read-only']) || ['1', 'true', 'on', 'yes'].includes(String(env.ARISE_MCP_READ_ONLY || '').toLowerCase());
   const dryRun = Boolean(flags['dry-run']);
   const allowOrigins = [
@@ -130,6 +131,7 @@ export async function runCli(argv, { env = process.env, io = process, logger = c
     return 2;
   }
   const { paths, today, readOnly, dryRun, allowOrigins } = config;
+  const currentToday = () => (typeof today === 'function' ? today() : today);
   const audit = createAuditLogger(paths.auditFile);
 
   try {
@@ -137,21 +139,22 @@ export async function runCli(argv, { env = process.env, io = process, logger = c
       case 'serve': {
         const server = createServer({ paths, today, readOnly, dryRun, logger, audit });
         startStdioServer({ server, logger });
-        err(logger, `arise-mcp ${VERSION} stdio server · store ${paths.dataFile}${readOnly ? ' · read-only' : ''}${dryRun ? ' · dry-run' : ''}`);
+        err(io, `arise-mcp ${VERSION} stdio server · store ${paths.dataFile}${readOnly ? ' · read-only' : ''}${dryRun ? ' · dry-run' : ''}`);
         return await new Promise((resolve) => {
           process.stdin.on('end', () => resolve(0));
           process.stdin.on('close', () => resolve(0));
         });
       }
       case 'http': {
-        const auth = loadOrCreateAuth(paths.authFile, { env });
+        const loadAuth = () => loadOrCreateAuth(paths.authFile, { env });
+        const auth = loadAuth();
         const port = Number(flags.port ?? env.ARISE_MCP_PORT ?? 7341);
         const host = String(flags.host ?? env.ARISE_MCP_HOST ?? '127.0.0.1');
         if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`Invalid port: ${flags.port}`);
         const server = createServer({ paths, today, readOnly, dryRun, logger, audit });
         const started = await startHttpServer({
           server,
-          auth,
+          auth: loadAuth,
           host,
           port,
           readOnly,
@@ -204,7 +207,7 @@ export async function runCli(argv, { env = process.env, io = process, logger = c
           authFile: paths.authFile,
           auditLog: paths.auditFile,
           tools: TOOLS.length,
-          today,
+          today: currentToday(),
           readOnly,
         };
         out(io, flags.json ? JSON.stringify(summary, null, 2) : Object.entries(summary).map(([k, v]) => `${k}: ${typeof v === 'object' && v !== null ? JSON.stringify(v) : v}`).join('\n'));
@@ -250,7 +253,7 @@ export async function runCli(argv, { env = process.env, io = process, logger = c
             throw new Error('Tool arguments must be a JSON object.');
           }
         }
-        const result = await executeTool(toolName, args, { paths, today, dryRun, readOnly, logger });
+        const result = await executeTool(toolName, args, { paths, today: currentToday(), dryRun, readOnly, logger });
         if (flags.json) out(io, JSON.stringify(result.structuredContent ?? result, null, 2));
         else out(io, result.content?.[0]?.text ?? '');
         return result.isError ? 1 : 0;

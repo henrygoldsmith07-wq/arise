@@ -239,8 +239,41 @@ export function withFileLock(key, fn) {
  * back only when `changed` is true (or a new `store` is returned) and the
  * caller did not ask for a dry run.
  */
+const LOCK_STALE_MS = 30000;
+const LOCK_TIMEOUT_MS = 15000;
+
+/** Cross-process lock so two servers on the same file cannot clobber each other's writes. */
+async function withProcessLock(file, fn) {
+  const lockPath = file + '.lock';
+  const started = Date.now();
+  let handle = null;
+  while (handle == null) {
+    try {
+      handle = await fs.promises.open(lockPath, 'wx');
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error;
+      const stat = await fs.promises.stat(lockPath).catch(() => null);
+      if (stat && Date.now() - stat.mtimeMs > LOCK_STALE_MS) {
+        await fs.promises.unlink(lockPath).catch(() => {});
+        continue;
+      }
+      if (Date.now() - started > LOCK_TIMEOUT_MS) {
+        throw new Error('Store is busy: could not lock ' + lockPath + ' within ' + LOCK_TIMEOUT_MS + ' ms.');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 15 + Math.floor(Math.random() * 25)));
+    }
+  }
+  try {
+    await handle.writeFile(String(process.pid) + '\n');
+    return await fn();
+  } finally {
+    await handle.close().catch(() => {});
+    await fs.promises.unlink(lockPath).catch(() => {});
+  }
+}
+
 export function runWithStore({ file, dryRun = false }, fn) {
-  return withFileLock(file, async () => {
+  return withFileLock(file, () => withProcessLock(file, async () => {
     const loaded = readStoreFile(file);
     const outcome = await fn(loaded.store, loaded);
     const next = outcome?.store;
@@ -250,5 +283,5 @@ export function runWithStore({ file, dryRun = false }, fn) {
       return { ...outcome, persisted: true, revision: saved.revision };
     }
     return { ...outcome, persisted: false, dryRun: Boolean(dryRun && changed), revision: loaded.revision };
-  });
+  }));
 }
