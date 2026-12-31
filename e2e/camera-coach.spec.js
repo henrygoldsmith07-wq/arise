@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { dismissConsent, awaitPersisted } from './helpers.js';
+import { skipTour } from './tour.js';
 
 // Camera Coach end-to-end: entry from Today, privacy-first camera permission
 // flow, manual fallback, the real self-hosted MediaPipe pose pipeline on a
@@ -17,6 +18,7 @@ async function completeOnboarding(page){
   await page.reload();
 
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next', exact: true }).click();
   await page.getByRole('button', { name: /Gym/ }).click();
