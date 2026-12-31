@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { measureHitArea, gateVerdict } from './hit-target.js';
 
 // Touch-target regression gate for CONTROLS THAT ARE NOT BUTTONS.
@@ -25,6 +26,7 @@ const KIT_STEP = async (page) => {
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();

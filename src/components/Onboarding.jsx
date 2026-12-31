@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useDialogA11y } from '../lib/a11y.js';
 import { saveDraft, loadDraft, clearDraft, draftDiffers } from '../lib/onboardingDraft.js';
 import { EQUIPMENT, EQUIPMENT_PRESETS, LOCATIONS, defaultKitForLocation, GOALS, LEVELS, EXERCISES, exerciseAvailable } from '../lib/data.js';
@@ -6,6 +6,8 @@ import { DEFAULT_PLATE_DENOMINATIONS_KG, coarseStackWarning } from '../lib/plate
 import { asUnit, weightInputToKg, weightInputValue } from '../lib/units.ts';
 import ExercisePreferencePicker from './ExercisePreferencePicker.jsx';
 import { HOLDING_BACK, holdingBackPayoff, sanitiseHoldingBack } from '../lib/onboardingHoldingBack.js';
+
+const OnboardingTour = lazy(()=> import('./OnboardingTour.jsx'));
 
 
 const SPORTS = [
@@ -15,10 +17,14 @@ const SPORTS = [
   { id:'triathlon', label:'Triathlon' },
 ];
 
-export default function Onboarding({ open, onClose, onComplete, initial, units = 'kg', onLoadDemo = null }){
+export default function Onboarding({ open, onClose, onComplete, initial, units = 'kg', onUnits = null, onLoadDemo = null }){
   const unit = asUnit(units);
   const toKg = (value)=> Number(weightInputToKg(value, unit));
   const displayList = (values)=> (values || []).map((value)=> weightInputValue(value, unit)).join(', ');
+  // First run opens on the one-shot tour (six screens, then the setup form);
+  // editing an existing profile goes straight to the form. "Skip tour" jumps
+  // to the form too, so every form path stays one tap away.
+  const [phase,setPhase]=useState(()=> initial ? 'form' : 'tour');
   const [step,setStep]=useState(0);
   const [saving,setSaving]=useState(false);
   const [goal,setGoal]=useState(initial?.goal || 'general');
@@ -44,6 +50,21 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
   // parent re-creates onClose, which would silently wipe in-progress edits.
   useEffect(()=>{
     if(!open) return;
+    // Restore answers left behind by an accidental close (Esc / outside tap).
+    const draft = loadDraft();
+    const baseline = {
+      goal: initial?.goal || 'general', holdingBack: initial?.holdingBack || null, equipment: initial?.equipment || ['bodyweight'],
+      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
+      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
+      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
+      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
+      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
+      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
+      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
+    };
+    const hasDraft = draftDiffers(draft, baseline);
+    // First run opens on the tour unless a draft is waiting to be picked up.
+    setPhase(initial || hasDraft ? 'form' : 'tour');
     setStep(0);
     setGoal(initial?.goal || 'general');
     setHoldingBack(sanitiseHoldingBack(initial?.holdingBack));
@@ -60,19 +81,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     setPlateDenominationsKg(initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG);
     setDumbbellsInput(Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '');
     setMachineIncrementInput(initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '');
-    // Restore answers left behind by an accidental close (Esc / outside tap).
-    const draft = loadDraft();
-    const baseline = {
-      goal: initial?.goal || 'general', holdingBack: initial?.holdingBack || null, equipment: initial?.equipment || ['bodyweight'],
-      location: initial?.location || 'home', sport: initial?.sport || 'none', rideDaysPerWeek: Number(initial?.rideDaysPerWeek) || 0, level: initial?.level || 'Beginner',
-      days: initial?.daysPerWeek || 3, minutes: initial?.availableMinutes || 45,
-      preferredExerciseIds: initial?.preferredExerciseIds || [], dislikedExerciseIds: initial?.dislikedExerciseIds || [],
-      barWeightKg: Number(initial?.plateConfig?.barWeightKg ?? 20) || 0,
-      plateDenominationsKg: initial?.plateConfig?.platesKg || DEFAULT_PLATE_DENOMINATIONS_KG,
-      dumbbellsInput: Array.isArray(initial?.plateConfig?.dumbbellsKg) ? displayList(initial.plateConfig.dumbbellsKg) : '',
-      machineIncrementInput: initial?.plateConfig?.machineIncrementKg != null ? weightInputValue(initial.plateConfig.machineIncrementKg, unit) : '',
-    };
-    if(draftDiffers(draft, baseline)){
+    if(hasDraft){
       if(draft.goal) setGoal(draft.goal);
       if(draft.holdingBack) setHoldingBack(sanitiseHoldingBack(draft.holdingBack));
       if(draft.equipment) setEquipment(draft.equipment);
@@ -99,10 +108,15 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
     if(!open) return;
     const onKey = (e)=>{ if(e.key==='Escape') onClose(); };
     window.addEventListener('keydown', onKey);
-    // focus close button for keyboard users
-    requestAnimationFrame(()=> dialogRef.current?.querySelector('button[aria-label="Close"]')?.focus());
+    // Focus the close button for keyboard users; the lazy tour autofocuses
+    // its own primary button when it mounts, and skipping it lands here.
+    requestAnimationFrame(()=>{
+      const root = dialogRef.current;
+      if(!root) return;
+      (root.querySelector('button[aria-label="Close"]') || root.querySelector('button'))?.focus();
+    });
     return ()=> window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
+  }, [open, onClose, phase]);
 
   // Autosave on every change so closing never loses answers.
   useEffect(()=>{
@@ -468,7 +482,20 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
 
   return (
     <div ref={rootRef} onKeyDown={trapTab} className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm grid place-items-center p-4" role="dialog" aria-modal="true" aria-label="Onboarding" onClick={(e)=>{ if(e.target===e.currentTarget) onClose(); }}>
-      <div ref={dialogRef} className="w-full max-w-lg rounded-2xl bg-surface border border-line overflow-hidden max-h-[90dvh] flex flex-col">
+      <div ref={dialogRef} className={`w-full max-w-lg rounded-2xl bg-surface border border-line overflow-hidden max-h-[90dvh] flex flex-col ${phase==='tour' ? 'h-[min(90dvh,760px)]' : ''}`}>
+      {phase === 'tour' ? (
+        <Suspense fallback={<div className="flex-1 grid place-items-center text-xs text-ink3">Loading…</div>}>
+          <OnboardingTour
+            days={days}
+            setDays={setDays}
+            unit={unit}
+            onUnits={onUnits}
+            onDone={()=> setPhase('form')}
+            onSkip={()=> setPhase('form')}
+            onLoadDemo={onLoadDemo}
+          />
+        </Suspense>
+      ) : (<>
         <div className="px-6 pt-6 pb-3 border-b border-line">
           <div className="flex items-center justify-between gap-3">
             <h2 className="text-lg font-extrabold tracking-tight">{cur.title}</h2>
@@ -506,6 +533,7 @@ export default function Onboarding({ open, onClose, onComplete, initial, units =
             )}
           </div>
         </div>
+      </>)}
       </div>
     </div>
   );

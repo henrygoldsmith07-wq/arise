@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // CoachPanel e2e — the on-device coach in the MAIN LOOP.
 //
@@ -150,6 +151,7 @@ test.describe('on-device coach in the main loop', () => {
     await page.reload();
     const dialog = page.getByRole('dialog', { name: 'Onboarding' });
     await expect(dialog).toBeVisible({ timeout: 15_000 });
+    await skipTour(page);
     await dialog.getByRole('button', { name: /Get stronger/i }).click();
     await dialog.getByRole('button', { name: 'Next', exact: true }).click();
     await dialog.getByRole('button', { name: 'Gym' }).click();

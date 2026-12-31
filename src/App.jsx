@@ -868,6 +868,7 @@ export default function App(){
           onComplete={handleCompleteOnboarding}
           initial={store.onboarding}
           units={store.preferences?.units || 'kg'}
+          onUnits={(units)=> setStore(prev=> ({ ...prev, preferences:{ ...(prev.preferences||{}), units } }))}
           onLoadDemo={isDemo ? null : loadDemo}
         /></Suspense>
       )}

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { measureHitArea, gateVerdict } from './hit-target.js';
 
 // Dawn Ledger design pass (2026-12-11, docs/DESIGN.md): the browser contract
@@ -145,6 +146,7 @@ test('onboarding kit step gates Next when nothing is ticked', async ({ page }) =
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   const next = dialog.getByRole('button', { name: 'Next', exact: true });
   await next.click();
   await next.click();
@@ -368,7 +370,7 @@ test('gym mode search, completed tick and rest dock label fit their targets', as
   const doneBox = await done.boundingBox();
   expect(doneBox.width).toBeGreaterThanOrEqual(43.5);
   await expect.poll(() => runner.evaluate((rootEl) => {
-    const dock = [...rootEl.querySelectorAll('.bg-ink')].find((el) => el.querySelector('p.break-words'));
+    const dock = rootEl.querySelector('[data-testid="rest-dock"]');
     const el = dock && dock.querySelector('p.break-words');
     return el ? el.scrollWidth <= el.clientWidth + 1 : false;
   }), { timeout: 15_000 }).toBe(true);
@@ -421,6 +423,7 @@ test('why-explainer nested summary is a 44px target', async ({ page }) => {
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Get stronger/i }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Gym' }).click();
@@ -474,6 +477,7 @@ test('larger text preference persists and bumps the smallest type', async ({ pag
   await page.reload();
   const dialog = page.getByRole('dialog', { name: 'Onboarding' });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
+  await skipTour(page);
   await dialog.getByRole('button', { name: /Get stronger/i }).click();
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Gym' }).click();

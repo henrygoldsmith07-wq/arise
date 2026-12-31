@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { dismissConsent } from './helpers.js';
 import { INTEGRATIONS_ON, NEEDS_DEFAULT_BUILD } from './helpers/integrations.js';
 
@@ -74,6 +75,7 @@ async function withCrossOriginRecorder(page, run){
 async function completeOnboarding(page){
   await page.goto('/');
   await expect(page.getByRole('dialog', { name:'Onboarding' })).toBeVisible({ timeout:15_000 });
+  await skipTour(page);
   await page.getByRole('button', { name:/Get stronger/i }).click();
   await page.getByRole('button', { name:'Next', exact:true }).click();
   await page.getByRole('button', { name:'Gym' }).click();
