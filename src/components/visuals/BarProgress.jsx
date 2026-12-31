@@ -1,12 +1,11 @@
 // BarProgress — the loaded bar: one plate per completed session of the
 // programme, an outlined slot for every remaining one. The plates carry the
 // count (`done` of `total`) so the bar and the number always agree. Capped at
-// 12 slots: beyond that the bar fills proportionally.
+// 12 slots (see lib/barProgress.js): beyond that the bar fills proportionally.
+import { barSlots } from '../../lib/barProgress.js';
+
 export default function BarProgress({ done = 0, total = 0, className = '', label }) {
-  const t = Math.max(1, Number(total) || 0);
-  const d = Math.max(0, Math.min(Number(done) || 0, Number(total) || 0));
-  const slots = Math.min(12, t);
-  const filled = Math.round((d / t) * slots);
+  const { slots, filled, done: d, total: t } = barSlots(done, total);
   return (
     <svg viewBox="0 0 320 40" className={className} role="img"
       aria-label={label || `${d} of ${t} programme sessions done`}>
