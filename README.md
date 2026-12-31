@@ -16,6 +16,27 @@ have a full offline training app in under a minute. First run walks you
 through onboarding (goal → location → equipment → level → schedule); then
 **Train → pick a program** and today's session appears on **Today**.
 
+## Camera Coach (auto rep counting)
+
+Prop up your phone and let Arise count. **Today → Camera Coach** runs a
+self-hosted MediaPipe Pose Landmarker (Apache-2.0) in WebAssembly on the
+device, counts reps from joint angles for squat, bench press, push-up,
+deadlift, overhead press, pull-up and lunge, and gives live tempo,
+range-of-motion and form cues beside a muscle map. Video frames never leave
+the device and are never recorded; the model downloads once (about 15 MB) from
+the app's own origin and is cached for offline use. Deny the camera and manual
+counting works the same way.
+
+- Engine: `src/lib/poseMetrics.js` (landmark geometry), `src/lib/repCounter.js`
+  (median/EMA smoothing, hysteresis, set detection, form rules),
+  `src/lib/cameraLog.js` (workout-log payload), `src/lib/poseDetector.js`
+  (MediaPipe adapter).
+- UI: `src/components/CameraCoach.jsx`, `src/components/MuscleBody.jsx`.
+- Tests: `tests/repCounter.test.js` (synthetic angle sequences) and
+  `e2e/camera-coach.spec.js` (manual fallback, denied permission, fake-camera
+  pipeline).
+- Design record: [`docs/adr/0014-camera-coach-on-device-pose.md`](docs/adr/0014-camera-coach-on-device-pose.md).
+
 Full walkthrough: [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) · Screenshots: [`docs/screenshots/`](docs/screenshots/README.md)
 
 ## Documentation

@@ -22,6 +22,19 @@ app can construct at runtime.
 There is no other `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon` or
 `EventSource` in `src/`.
 
+## Camera Coach pose assets (same-origin, on demand)
+
+Camera Coach fetches its pose model and WebAssembly runtime from this app's own
+origin only, the first time the coach is opened with the camera:
+`./pose/vision_bundle.mjs`, `./pose/wasm/vision_wasm_*`, and
+`./pose/pose_landmarker_lite.task` (about 15 MB total, cached by the service
+worker afterwards so later visits work offline). They are static files, not
+outbound endpoints — no third-party host is contacted. The shipped CSP allows
+them with `script-src 'self' 'wasm-unsafe-eval'`: `'wasm-unsafe-eval'` lets
+the local WebAssembly runtime instantiate without enabling `eval()` or any
+remote script. Camera frames are never fetched, uploaded or recorded; only
+joint angles leave the local model.
+
 ## Why rows 1–3 are different from rows 4–5
 
 Rows 4 and 5 are gated by **user consent**, which is appropriate for a feature

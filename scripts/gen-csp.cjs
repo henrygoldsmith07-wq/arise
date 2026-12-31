@@ -54,7 +54,10 @@ function buildCsp(integrationsOn){
   ];
   return [
     "default-src 'self'",
-    "script-src 'self'",
+    // 'wasm-unsafe-eval' lets the same-origin MediaPipe pose model instantiate
+    // WebAssembly for on-device Camera Coach tracking. It does not enable
+    // eval() or remote scripts — every pose asset is self-hosted under /pose.
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' ${ILLUSTRATION_HOST} data:`,
     "font-src 'self' data:",
