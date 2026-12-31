@@ -105,7 +105,7 @@ export function mergeImportedStore(current, imported, { replace = false } = {}) 
   const tombstonesById = new Map(cur.tombstones.map((t) => [t.id, t]));
   for (const t of inc.tombstones) if (t?.id && !tombstonesById.has(t.id)) tombstonesById.set(t.id, t);
   next.tombstones = replace ? inc.tombstones : [...tombstonesById.values()];
-  const deletedSessionIds = new Set(next.tombstones.filter((t) => t?.entity === 'sessions').map((t) => t.refId));
+  const deletedSessionAt = new Map(next.tombstones.filter((t) => t?.entity === 'sessions').map((t) => [t.refId, t.deletedAt || '']));
 
   const historyById = new Map(cur.history.map((row) => [row.id, row]));
   let added = 0;
@@ -120,7 +120,13 @@ export function mergeImportedStore(current, imported, { replace = false } = {}) 
       historyById.set(row.id, row);
     }
   }
-  next.history = [...historyById.values()].filter((row) => !deletedSessionIds.has(row.id)).sort(
+  next.history = [...historyById.values()]
+    .filter((row) => {
+      const deletedAt = deletedSessionAt.get(row.id);
+      if (deletedAt === undefined) return true;
+      return rowTime(row, 'savedAt', 'finishedAt') > Date.parse(deletedAt);
+    })
+    .sort(
     (a, b) => String(a.dateISO || '').localeCompare(String(b.dateISO || '')) || rowTime(a, 'savedAt') - rowTime(b, 'savedAt'),
   );
   summary.added.sessions = added;
