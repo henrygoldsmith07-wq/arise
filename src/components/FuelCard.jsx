@@ -127,7 +127,7 @@ export default function FuelCard({ store = null }){
                   return (
                     <button key={food.id} type="button" onClick={()=> toggle(food.id)} aria-pressed={active}
                       className={`min-h-11 rounded-full border px-3 text-[11px] font-bold transition-colors ${active ? 'bg-ascentsoft border-ascent text-ascent' : 'bg-surface border-line text-ink2 hover:border-ink3'}`}>
-                      {food.name} <span className="font-mono tabular-nums font-normal text-ink3">{food.kcal}</span>
+                      {food.name} <span className="font-normal text-ink3">· {food.portion}</span> <span className="font-mono tabular-nums font-normal text-ink3">{food.kcal}</span>
                     </button>
                   );
                 })}

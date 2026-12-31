@@ -132,7 +132,9 @@ export function weeklySetsByMuscle(history, todayISO, { days = 7, exercises = EX
   for (const set of performedSets(history)) {
     const ago = daysBetween(set.dateISO, todayISO);
     if (ago == null || ago < 0 || ago >= days) continue;
-    const muscle = byId.get(set.exerciseId)?.muscle;
+    const entry = byId.get(set.exerciseId);
+    if (!entry || entry.isStretch) continue;
+    const muscle = entry.muscle;
     if (!muscle) continue;
     counts.set(muscle, (counts.get(muscle) || 0) + 1);
   }
