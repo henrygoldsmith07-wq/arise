@@ -580,8 +580,12 @@ export function createRepCounter(modeId, options = {}){
         }
       }
     } else {
-      cycle.minAngle = Math.min(cycle.minAngle, s);
+      const prevMin = cycle.minAngle;
+      cycle.minAngle = Math.min(prevMin, s);
       cycle.maxAngle = Math.max(cycle.maxAngle, s);
+      // The turning point is the last frame at the lowest angle, not the first
+      // frame that crossed downAngle, so the bottom pause stays out of tempo.
+      if(s < prevMin) cycle.bottomT = t;
       trackAux(cycle, cfg, aux);
       if(cfg.hipEarly && !cycle.hipEarly && Number.isFinite(aux.kneeAngle)
         && s > cfg.hipEarly.hipAbove && aux.kneeAngle < cfg.hipEarly.kneeBelow){

@@ -287,8 +287,12 @@ describe('rep counter — good reps', ()=>{
     assert.equal(state.lastRep.quality, 'full');
     assert.deepEqual(state.lastRep.cues, []);
     assert.ok(state.lastRep.durationMs > 2600 && state.lastRep.durationMs < 3400, `duration ${state.lastRep.durationMs}`);
-    assert.ok(state.lastRep.eccentricMs > 1200 && state.lastRep.eccentricMs < 1800, `eccentric ${state.lastRep.eccentricMs}`);
-    assert.ok(state.lastRep.concentricMs > 1300 && state.lastRep.concentricMs < 1900, `concentric ${state.lastRep.concentricMs}`);
+    // The split is at the true turning point, so the eccentric phase covers the
+    // whole 2 s descent; the old bounds assumed a split at the down threshold.
+    assert.ok(state.lastRep.eccentricMs > 1700 && state.lastRep.eccentricMs < 2300, `eccentric ${state.lastRep.eccentricMs}`);
+    // Concentric runs from the true turning point to the up-threshold crossing,
+    // which is reached before the top of a 1.5 s ascent.
+    assert.ok(state.lastRep.concentricMs > 900 && state.lastRep.concentricMs < 1300, `concentric ${state.lastRep.concentricMs}`);
     const cfg = CAMERA_MODES.squat;
     const high = Math.min(178, cfg.upAngle + 16);
     const low = Math.max(20, cfg.fullDepth - 6);
@@ -475,7 +479,9 @@ describe('rep counter — form cues', ()=>{
   });
 
   it('fast lowering triggers the tempo cue, controlled lowering does not', ()=>{
-    const fast = goodRepSequence('squat', { downSec: 0.3, upSec: 1.6 });
+    // Tempo now splits at the true turning point, so 0.3 s of descent plus EMA
+    // lag measures past the 420 ms fast threshold; 0.15 s stays clearly fast.
+    const fast = goodRepSequence('squat', { downSec: 0.15, upSec: 1.6 });
     const counter = createRepCounter('squat');
     const { state } = feed(counter, fast);
     assert.equal(state.reps, 1);

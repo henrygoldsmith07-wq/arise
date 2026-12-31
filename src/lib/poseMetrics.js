@@ -47,6 +47,15 @@ export function midpoint(a, b){
 }
 
 /** Angle ABC at vertex b in degrees (0–180). Returns NaN for degenerate input. */
+/** MediaPipe landmarks are normalized per axis (0-1 of the frame width and
+ * height). Angles and ratios need equal-scale units, so scale into pixel space. */
+export function scaleLandmarks(landmarks, width, height){
+  if(!Array.isArray(landmarks)) return [];
+  const w = Number.isFinite(width) && width > 0 ? width : 1;
+  const h = Number.isFinite(height) && height > 0 ? height : 1;
+  return landmarks.map((point)=> (point ? { ...point, x: point.x * w, y: point.y * h } : point));
+}
+
 export function angleAt(a, b, c){
   if(!a || !b || !c) return NaN;
   if(![a.x, a.y, b.x, b.y, c.x, c.y].every(Number.isFinite)) return NaN;

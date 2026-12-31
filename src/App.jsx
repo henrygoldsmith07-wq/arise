@@ -557,7 +557,13 @@ export default function App(){
         saveStartedAt,
         performanceNow:saveStartedAt != null && typeof performance !== 'undefined' && performance.now ? ()=> performance.now() : null,
       });
-      const { store:next, history:hist, events, toast:saveToast } = completed;
+      const { store:savedStore, history:hist, events, toast:saveToast } = completed;
+      // completeWorkout clears activeWorkout for the session it completes; an
+      // unrelated resumable draft must survive a camera-coach finish.
+      const unrelatedDraft = storeRef.current.activeWorkout && storeRef.current.activeWorkout.session?.id !== payload?.id
+        ? storeRef.current.activeWorkout
+        : null;
+      const next = unrelatedDraft ? { ...savedStore, activeWorkout: unrelatedDraft } : savedStore;
       // Workout completion is durability-critical: do not dismiss the runner,
       // clear its recoverable draft, or announce success until IndexedDB has
       // committed the completed snapshot. storage.js rolls its cache back if
@@ -576,7 +582,7 @@ export default function App(){
       runPostSaveIntegrations({ store:committedStore, payload, history:committedStore.history || hist, setStore });
       localDraftProtectedRef.current = false;
       setActiveSession(null);
-      setRecoveryOpen(false);
+      setRecoveryOpen(Boolean(unrelatedDraft));
       setTab('progress');
       setToast(saveToast);
       recordWorkoutEvents(events);

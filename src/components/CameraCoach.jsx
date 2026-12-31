@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EXERCISE_BY_ID } from '../lib/data.js';
 import { CAMERA_MODES, CAMERA_MODE_IDS, createRepCounter } from '../lib/repCounter.js';
-import { frameMetrics, SKELETON_EDGES } from '../lib/poseMetrics.js';
+import { frameMetrics, SKELETON_EDGES, scaleLandmarks } from '../lib/poseMetrics.js';
 import {
   cameraErrorMessage, cameraSupport, detectPose, loadPoseLandmarker,
   requestCameraStream, stopCameraStream,
@@ -111,7 +111,8 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
   }, []);
 
   const requestClose = useCallback(()=>{
-    if(snapshotRef.current.sets.length > 0 && !savedRef.current){
+    const live = snapshotRef.current;
+    if((live.sets.length > 0 || live.reps > 0) && !savedRef.current){
       setConfirmClose(true);
       return;
     }
@@ -167,6 +168,10 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
         if(!landmarker){
           setModelStatus('Loading pose model');
           landmarker = await loadPoseLandmarker({ onStatus: setModelStatus });
+          if(flowRef.current !== token || !mountedRef.current){
+            try{ landmarker?.close?.(); }catch{}
+            return;
+          }
           landmarkerRef.current = landmarker;
         }
         if(flowRef.current !== token || !mountedRef.current) return;
@@ -212,7 +217,7 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
             poseSeenRef.current = true;
             setPoseSeen(true);
           }
-          const metrics = frameMetrics(mode, landmarks);
+          const metrics = frameMetrics(mode, scaleLandmarks(landmarks, width, height));
           drawOverlay(canvas, ctx, landmarks, width, height, metrics.valid);
           if(angleRef.current) angleRef.current.textContent = metrics.valid ? `${Math.round(metrics.primary)}°` : '—';
           applyCounterState(counter.update({ t: now, angle: metrics.primary, aux: metrics.aux, valid: metrics.valid }));
@@ -262,12 +267,14 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
   const startCamera = useCallback(()=>{
     setCameraError(null);
     setSaveError(null);
+    setManual(false);
     setCameraState('requesting');
   }, []);
 
   const selectMode = useCallback((nextMode)=>{
     if(nextMode === mode) return;
-    if(snapshotRef.current.sets.length > 0){
+    const live = snapshotRef.current;
+    if(live.sets.length > 0 || live.reps > 0){
       setNotice('Finish this workout to switch exercise.');
       return;
     }
@@ -285,7 +292,8 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
   }, [mode, store]);
 
   const selectExercise = useCallback((id)=>{
-    if(snapshotRef.current.sets.length > 0) return;
+    const live = snapshotRef.current;
+    if(live.sets.length > 0 || live.reps > 0) return;
     setExerciseId(id);
     setWeightInput(prefillWeight(store, id));
   }, [store]);
@@ -324,14 +332,21 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
   }, [applyCounterState]);
 
   const handleFinish = useCallback(async ()=>{
-    if(saving || snapshotRef.current.sets.length === 0) return;
+    if(saving) return;
+    const live = snapshotRef.current;
+    if(live.sets.length === 0 && live.reps === 0) return;
+    if(live.reps > 0){
+      counterRef.current.logSet(performance.now());
+      applyCounterState(counterRef.current.getState());
+    }
+    const sets = counterRef.current.getState().sets;
     setSaving(true);
     setSaveError(null);
     const nowISO = new Date().toISOString();
     const payload = buildCameraSessionPayload({
       modeId: mode,
       exerciseId,
-      sets: snapshotRef.current.sets,
+      sets,
       weightKg: weightInput,
       startedAt: new Date(sessionStartRef.current).toISOString(),
       finishedAt: nowISO,
@@ -349,7 +364,7 @@ export default function CameraCoach({ store, onClose, onSaveSession }){
     } else {
       setSaveError('Workout not saved — your sets are still here. Try again.');
     }
-  }, [saving, mode, exerciseId, weightInput, store, onSaveSession, onClose]);
+  }, [saving, mode, exerciseId, weightInput, store, onSaveSession, onClose, applyCounterState]);
 
   const showExplainer = cameraState === 'idle' && !manual;
   const showCameraStage = !manual && (cameraState === 'requesting' || cameraState === 'loading' || cameraState === 'ready');
