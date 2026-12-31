@@ -11,3 +11,5 @@ reports/
 
 docs/baseline/*.txt
 !docs/baseline/README.md
+
+public/exercise3d/data/

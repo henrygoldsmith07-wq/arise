@@ -12,6 +12,7 @@
 // operation reloads the file when another process changed it since boot.
 
 import fs from 'node:fs';
+import path from 'node:path';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -245,6 +246,7 @@ const LOCK_TIMEOUT_MS = 15000;
 /** Cross-process lock so two servers on the same file cannot clobber each other's writes. */
 async function withProcessLock(file, fn) {
   const lockPath = file + '.lock';
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
   const started = Date.now();
   let handle = null;
   while (handle == null) {
