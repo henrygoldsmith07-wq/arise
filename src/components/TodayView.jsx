@@ -72,7 +72,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
     // them would hand a new user a "usual range" of zero and call their first
     // workout above usual. Start the series at the first week with any training.
     const firstTrained = weeks.findIndex((w)=> w.total > 0 || (w.sessions || []).length > 0);
-    const weeksWithHistory = firstTrained > 0 ? weeks.slice(firstTrained) : weeks;
+    const weeksWithHistory = firstTrained >= 0 ? weeks.slice(firstTrained) : [];
     const volume = usualRange(weeksWithHistory.map((w)=> w.total));
     if(volume) out.push({ id:'volume', question:'Is your weekly volume in its usual range?', range: volume, unit: 'sets', format: (v)=> `${Math.round(v)}` });
     const sessions = usualRange(weeksWithHistory.map((w)=> (w.sessions || []).length));
@@ -244,9 +244,8 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
         const el = document.querySelector('[data-testid="readiness-open"], [data-testid="readiness-checkin"], [aria-label="Readiness check-in"]');
         if(!el) return;
         el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        const opener = el.matches('button') ? el : el.querySelector('button, input, textarea');
-        opener?.click?.();
-        opener?.focus?.();
+        if(el.matches('button')) { el.click(); el.focus?.(); return; }
+        el.querySelector('input, textarea')?.focus?.();
       },
     }] : []),
     ...(today && heroSession && dayNoteKey(heroSession) && !hasNote ? [{
