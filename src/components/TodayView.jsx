@@ -13,6 +13,7 @@ import { isSimpleView } from '../lib/experienceMode.js';
 import { buildCoachingState } from '../lib/coach/coachingState.js';
 import { legRideWarning } from '../lib/rideAwareSchedule.js';
 import { storedWorkoutMode, workoutModePatch, workoutModeLabel } from '../lib/workoutMode.js';
+import { holdingBackLine } from '../lib/onboardingHoldingBack.js';
 
 // Lazy: the panel pulls the full coaching-state graph, which must never
 // inflate this route chunk or the boot bundle (see coach-panel.test.js).
@@ -133,6 +134,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
   //    line — where/when/how long/level plus the kit restriction that shaped
   //    it. Same onboarding answers the scorer consumed; no new derivation.
   const ob = store.onboarding || null;
+  const payoffLine = holdingBackLine(ob?.holdingBack);
   const builtForYou = ob && coach.programmeWhy ? {
     line: [
       ob.location && (LOCATIONS.find(l=> l.id === ob.location)?.label || ob.location),
@@ -220,6 +222,7 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
               <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight break-words">{heroSession.title}</h2>
               <p className="text-xs text-ink3">{today ? 'Today' : heroSession.dateISO}{prog ? ` · ${prog.name}` : ''}{sched ? ` · Week ${sched.sessions.find(s=> s.status!=='done')?.week || '?'}` : ''}</p>
               <p className="text-[11px] text-ink2 mt-0.5">{coach.nextSession.objective}</p>
+              {payoffLine && <p className="text-[11px] text-ink3 mt-1" data-testid="today-payoff">{payoffLine}</p>}
               <DayNote store={store} setStore={setStore} session={heroSession} />
               {rideWarning && <p role="status" data-testid="leg-ride-warning" className="text-[11px] text-ink2 mt-1.5 rounded-lg bg-surface2 px-2 py-1.5">{rideWarning.message}</p>}
             </div>
