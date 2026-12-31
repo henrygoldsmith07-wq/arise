@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { awaitPersisted } from './helpers.js';
 
 // Resilience + inclusivity e2e: the active-workout draft must survive a hard
@@ -22,6 +23,7 @@ async function resetFreshUserState(page){
 async function completeOnboarding(page){
   await resetFreshUserState(page);
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Get stronger/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Gym' }).click();
@@ -205,6 +207,7 @@ test.describe('accessibility', () => {
     await resetFreshUserState(page);
     const dialog = page.getByRole('dialog', { name: 'Onboarding' });
     await expect(dialog).toBeVisible({ timeout: 10_000 });
+    await skipTour(page);
     // Interactive controls live inside the dialog; tabbing stays within the
     // modal surface while it is open.
     for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');

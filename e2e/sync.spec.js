@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 
 // Cross-device sync e2e: configure a (route-mocked) WebDAV remote, run one
 // sync cycle, and verify the status screen plus the central privacy guarantee —
@@ -22,6 +23,7 @@ async function completeOnboarding(page){
   }));
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();

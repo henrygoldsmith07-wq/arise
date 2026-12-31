@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { skipTour } from './tour.js';
 import { dismissConsent } from './helpers.js';
 
 // Save My Programme edits as a template (backlog 34): edit a day → "Save as
@@ -16,6 +17,7 @@ async function completeOnboarding(page){
   }));
   await page.reload();
   await expect(page.getByRole('dialog', { name: 'Onboarding' })).toBeVisible({ timeout: 10_000 });
+  await skipTour(page);
   await page.getByRole('button', { name: /Feel better/i }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: /Gym/ }).click();
