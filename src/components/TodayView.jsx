@@ -481,6 +481,11 @@ export default function TodayView({ store, setStore, onStartSession, onOpenTrain
         <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4 space-y-3">
           <h2 className="font-display text-[28px] leading-tight font-bold tracking-tight">{prog ? 'Program complete' : 'No program scheduled'}</h2>
           <p className="text-sm text-ink3">{prog ? 'You finished every scheduled session — pick your next program in Train.' : 'Pick a program in Train — it becomes a dated schedule so you always know what’s next.'}</p>
+          {programmeTotal > 0 && (
+            <div data-testid="hero-bar">
+              <BarProgress done={programmeDone} total={programmeTotal} className="w-full" />
+            </div>
+          )}
           {sched && <NextBlockFromEdits schedule={sched} store={store} setStore={setStore} />}
           <button onClick={onOpenTrain} className="btn btn-primary w-full min-h-12 rounded-lg">Choose a program</button>
         </div>
