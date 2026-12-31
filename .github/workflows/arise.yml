@@ -51,6 +51,8 @@ jobs:
       # (see scripts/format-check.cjs) — no prettier dependency, no churn.
       - name: Verify (lint, types, tests, build)
         run: npm run verify
+      - name: Factory check (recurring miss classes)
+        run: npm run check:factory
       - name: Formatting check
         run: npm run format:check
       - name: License compliance (production deps)
